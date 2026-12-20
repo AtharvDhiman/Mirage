@@ -19,7 +19,7 @@ function camera({ failure = false, readiness, connect } = {}) {
     MetricType: { PULSE_RATE: 15 },
     PixelFormat: { kBGR: 1 },
     CameraSelection: { default: { kind: 'default' }, byId: (id) => ({ kind: 'byId', id }) },
-    ValidationCode: { kOk: 0, kMultipleFacesFound: 2 },
+    ValidationCode: { kOk: 0, kMultipleFacesFound: 2, kChestNotVisible: 7 },
     ProcessingStatus: { kIdle: 1, kRunning: 3, kError: 5 },
     SmartSpectraLogLevel: { kNone: 4 },
     decodeMetrics: messages.decodeMetrics,
@@ -85,8 +85,42 @@ function camera({ failure = false, readiness, connect } = {}) {
     }))
     device.emit('metrics', messages.Metrics.encode({ cardio: { pulseRate } }).finish())
   }
-  return { device, events, output, stop, pulse, epoch }
+  return {
+    device,
+    events,
+    output,
+    stop,
+    pulse,
+    epoch,
+    advance: (ms) => {
+      time += ms
+    },
+  }
 }
+
+test('timeout distinguishes interrupted video, missing estimates and unstable estimates', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  for (const [scenario, reason] of [
+    ['missing', /received video but returned no pulse/],
+    ['interrupted', /stopped receiving frames/],
+    ['unstable', /none met the live signal checks/],
+    ['empty', /sensor data without a pulse/],
+    ['warning', /centering your face and shoulders/],
+  ]) {
+    const { device, output, pulse, advance, stop } = camera()
+    device.emit('frameSentThrough', true, 0)
+    if (scenario === 'unstable') pulse(13000, [{ stable: false }])
+    if (scenario === 'empty') pulse(13000, [])
+    if (scenario === 'warning') device.emit('validationStatus', 7)
+    advance(scenario === 'unstable' || scenario === 'empty' ? 27000 : 40000)
+    if (scenario !== 'interrupted') device.emit('frameSentThrough', true, 40_000_000)
+    t.mock.timers.tick(40_000)
+    await stop()
+    assert.equal(output.at(-1).type, 'error')
+    assert.match(output.at(-1).message, reason)
+    assert.ok(output.every((e) => e.type !== 'pulse'))
+  }
+})
 
 test('Windows camera handshake requires SDK start, delivers fresh local frames and clears on stop', async () => {
   const proc = Object.assign(new EventEmitter(), {
@@ -172,6 +206,23 @@ test('only fresh stable high-confidence pulse is relayed, in native percentage u
   )
   assert.doesNotMatch(JSON.stringify(output), /test-only|do not forward/)
   assert.deepEqual(events, ['selected', 'started', 'stop', 'destroy'])
+})
+test('a chest-only warning allows only fresh stable pulse readings and keeps face checks active', async () => {
+  const { device, stop, output, pulse } = camera()
+  device.emit('validationStatus', 7)
+  pulse(12000, [{ stable: false }])
+  pulse(12100, [{ confidence: 69 }])
+  pulse(12200, [{}])
+  device.emit('validationStatus', 1)
+  pulse(12300, [{}])
+  device.emit('validationStatus', 7)
+  pulse(12400, [{}])
+  device.emit('validationStatus', 2)
+  pulse(12500, [{}])
+  await stop()
+  assert.equal(output.filter((e) => e.type === 'pulse').length, 2)
+  assert.doesNotMatch(JSON.stringify(output), /shoulders/)
+  assert.match(output.at(-1).message, /More than one face/)
 })
 test('multiple faces terminate capture before another sample can reach the game', async () => {
   const { device, stop, output, pulse, events } = camera()

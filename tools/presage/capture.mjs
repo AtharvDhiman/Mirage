@@ -22,7 +22,6 @@ const hints = new Map([
   [4, 'Adjust your distance so your whole face is in view.'],
   [5, 'Too dark. Add light in front of you.'],
   [6, 'Too bright. Avoid direct light on your face.'],
-  [7, 'Move back to include your shoulders.'],
   [10, 'Camera adjusting. Hold still in steady light.'],
   [11, 'Camera frame rate low. Close other camera apps.'],
   [12, 'Too much movement. Keep the camera and your head still.'],
@@ -124,7 +123,26 @@ export function capture(
   try {
     sdk.on('error', (code) => fail(code))
     let frameSeen = false,
-      delivered = false
+      delivered = false,
+      lastFrame,
+      receivedEstimate = false,
+      chestWarning = false
+    function firstReadingTimeout() {
+      if (!ready && previous) return previous
+      if (receivedEstimate)
+        return 'SmartSpectra returned estimates, but none met the live signal checks. Keep still in even light or use Practice.'
+      if (frameSeen && now() - lastFrame > 3000)
+        return 'SmartSpectra stopped receiving frames. Close other camera apps and check your webcam.'
+      if (chestWarning)
+        return 'No pulse estimate arrived. Try centering your face and shoulders in even light.'
+      if (receivedMetrics)
+        return 'SmartSpectra sent sensor data without a pulse estimate. Check pulse access in your developer portal.'
+      if (frameSeen)
+        return 'SmartSpectra received video but returned no pulse estimate in 40 seconds. No round started.'
+      if (delivered)
+        return 'The webcam delivered video but SmartSpectra did not process it. Check Presage service access.'
+      return 'No usable camera frames arrived. Free the webcam and check desktop camera permissions.'
+    }
     function processing(code) {
       if (closing) return
       // An initial idle callback can still be queued when start() returns running.
@@ -141,7 +159,9 @@ export function capture(
     }
     sdk.on('processingStatus', processing)
     sdk.on('frameSentThrough', (sent) => {
-      if (!sent || frameSeen || closing) return
+      if (!sent || closing) return
+      lastFrame = now()
+      if (frameSeen) return
       frameSeen = true
       if (ready && !receivedMetrics) status('Camera frames received. Hold still in even light.')
     })
@@ -154,7 +174,10 @@ export function capture(
         )
       }
       const before = ready
-      ready = code === ValidationCode.kOk
+      // CHEST_NOT_VISIBLE is specific to breathing and torso metrics.
+      // Only PULSE_RATE is requested. Always verify the estimate itself below.
+      chestWarning = code === ValidationCode.kChestNotVisible
+      ready = code === ValidationCode.kOk || chestWarning
       if (!ready) status(hints.get(code) ?? 'Center one face in steady light and hold still.')
       else if (!before) status('Position looks good. Hold still for a stable pulse.')
     })
@@ -168,6 +191,7 @@ export function capture(
           status('Sensor data received. Waiting for a pulse estimate.')
         }
         if (!rates?.length) return
+        receivedEstimate = true
         // SDK timestamps are Unix microseconds (protobuf Long). Read only
         // the newest estimate, even if an older one has better confidence.
         const sample = rates.reduce((a, b) => (Number(b.timestamp) > Number(a.timestamp) ? b : a))
@@ -267,13 +291,15 @@ export function capture(
             processing(sdk.processingStatus)
             if (ready && !closing)
               status(
-                frameSeen
-                  ? 'Frames are arriving. Waiting for SmartSpectra estimates.'
-                  : delivered
-                    ? 'Webcam frames sent. Still waiting for SmartSpectra startup.'
-                    : running
-                      ? 'No sensor data yet. Close Windows Camera and other apps using the webcam.'
-                      : 'Still starting. Check internet access and close other camera apps.',
+                chestWarning
+                  ? 'Waiting for a pulse estimate. Keep your whole face in view with your shoulders below it.'
+                  : frameSeen
+                    ? 'Frames are arriving. Waiting for SmartSpectra estimates.'
+                    : delivered
+                      ? 'Webcam frames sent. Still waiting for SmartSpectra startup.'
+                      : running
+                        ? 'No sensor data yet. Close Windows Camera and other apps using the webcam.'
+                        : 'Still starting. Check internet access and close other camera apps.',
               )
           } catch (error) {
             fail(error?.code)
@@ -283,17 +309,7 @@ export function capture(
       }
       if (!closing) {
         deadline = setTimeout(() => {
-          if (!closing)
-            fail(
-              null,
-              !ready && previous
-                ? previous
-                : delivered && !frameSeen && !receivedMetrics
-                  ? 'The webcam delivered video but SmartSpectra did not process it. Check Presage service access.'
-                  : !frameSeen && !receivedMetrics
-                    ? 'Camera started but no usable frames reached the SDK. Free the webcam and check desktop camera permissions.'
-                    : 'No stable pulse was available. Sit in even light, or use Practice.',
-            )
+          if (!closing) fail(null, firstReadingTimeout())
         }, 40_000)
         deadline.unref()
       }

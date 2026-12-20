@@ -65,7 +65,7 @@ MIRAGE_PRESAGE_FREE=yes
 
 ### How the clock works
 
-[The camera adapter](../tools/presage/capture.mjs) requests only `PULSE_RATE`. It uses the newest [SmartSpectra measurement](https://presagetech.com/docs/smartspectra-sdk/data-types) from the current session. The timestamp must advance, be in Unix microseconds and be at most three seconds old. The rate must be finite and positive, marked stable, and meet Mirage's confidence threshold of 70 out of 100. The adapter suppresses readings while the SDK flags a validation issue.
+[The camera adapter](../tools/presage/capture.mjs) requests only `PULSE_RATE`. It uses the newest [SmartSpectra measurement](https://presagetech.com/docs/smartspectra-sdk/data-types) from the current session. The timestamp must advance, be in Unix microseconds and be at most three seconds old. The rate must be finite and positive, marked stable, and meet Mirage's confidence threshold of 70 out of 100. The adapter suppresses readings during face, motion and lighting warnings. A chest visibility warning alone can pass because [Presage associates it with breathing and chest metrics](https://presagetech.com/docs/smartspectra-sdk/measurement-quality). All pulse checks still apply.
 
 [The game](../apps/web/src/pulse/game.ts) uses estimated BPM to pace arrivals, bounded to 36–150 ticks per minute. At 75 BPM, an arrival takes about 0.8 seconds. Ticks follow the rate estimate and can fall between actual heartbeats. The rate changes only the timing. The simulated fills and correct answer stay the same for that round.
 
