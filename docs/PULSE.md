@@ -62,6 +62,23 @@ After you opt in, look for **SmartSpectra · Live**, a changing BPM estimate and
 
 For a separate stop check, confirm free credits again, start a new round and switch tabs. Returning should show a stopped round with no reading. A live demo video should show actual SDK gameplay with permission to publish the displayed information. Keep setup files, credentials and unrelated windows out of the recording.
 
+## Record a private demo on Windows
+
+This optional tool records a silent **1440 × 900 WebM of the Pulse page**. It captures anything visible on that page, including sensitive pulse values during live play. It captures no desktop, microphone, other applications or raw camera feed. It never uploads or publishes a recording. Read the [camera notice](#camera-notice) before recording. The tool disables page links during recording.
+
+1. Complete the installation and build above. Stop any existing server on port 4179. From the project root in an interactive PowerShell terminal, install Playwright Chromium once if missing, then start the recorder.
+
+```powershell
+node_modules/.bin/playwright.cmd install chromium
+node tools/presage/record.mjs
+```
+
+2. Type `RECORD` and press Enter only if you consent to saving this video locally. Press Enter with an empty line to cancel. The tool starts its own local server and opens an isolated Chromium window on Practice. **Camera use is a separate choice.** You can rehearse in Practice. For real footage, check your free credits, choose **Live pulse**, review and accept the in-game notice and start the camera yourself. The recorder never plays or accepts consent for you.
+3. Finish the round or select **Stop camera**. Press Enter in the terminal or close the game page to finish recording. Recording stops automatically after 180 seconds. The camera still has its separate 90-second limit. Wait for the terminal to print the finished file path.
+4. Review the WebM privately. It stays in the Git-ignored `.tmp/pulse-…/` directory until you delete it. After an interruption, check the printed directory for partial files too. To delete a video in PowerShell, replace the example path in `Remove-Item -LiteralPath '.tmp/pulse-EXAMPLE/EXAMPLE.webm'` with the exact printed path. Deleting the video has no effect on provider records or copies already shared.
+
+**Get separate permission before sharing any visible readings.** Local recording consent covers only creation of the file. Share a reviewed video only if you agree to making its contents public.
+
 ## Camera notice
 
 **Live pulse is for adults aged 18+ who agree to processing by Presage and Anthropic.** If you do not accept this, use Practice.

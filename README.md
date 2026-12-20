@@ -4,6 +4,17 @@
 
 A competition organizer can rank trading signals by one person's paper return. That leaves out the people who arrive after the cheapest offers disappear. Mirage gives every strategy its own finite book, sends the entire crowd through it in order, and tests whether those buyers could get out an hour later.
 
+## Two ways to try Mirage
+
+| Experience | What to try now | Run the integration locally |
+| --- | --- | --- |
+| [Mirage Pulse](https://atharvdhiman.github.io/Mirage/#/pulse) | Play one 20-arrival round and tap when Harbor first takes the lead. Practice uses a simulated clock. | [SmartSpectra setup, consent and privacy](docs/PULSE.md) · Requires an adult, webcam and a developer key with available free credits |
+| [Mirage Lens](https://atharvdhiman.github.io/Mirage/#/lens) | Review three recorded QVAC answers. Check the masked amount against the replay. | [VisionPsy2-850M setup](tools/vision/README.md) · [Raw outputs and evaluation](tools/vision/RESULTS.md) |
+
+[Submission status](submission/READINESS.md) · [DEV draft](submission/DEV.md) · [DoraHacks draft](submission/DORAHACKS.md)
+
+The public site runs the simulator and examples in the browser. Only the separate loopback servers can process a new image or start a consenting player's camera. Both experiences use fictional orders. No wallet, blockchain deployment or market data subscription is needed.
+
 ![Mirage comparing Flash and Harbor at 100 hypothetical followers](submission/ASSETS/comparison.png)
 
 ## Open Mirage
@@ -119,8 +130,8 @@ npm run leaderboard -- 1 60
 - [Checks and measured results](docs/VERIFICATION.md), [deployment](docs/DEPLOY.md), [rules](docs/RULES.md) and [build history](docs/BUILD_LOG.md)
 - [Readiness](submission/READINESS.md), [TAIKAI draft](submission/TAIKAI.md), [offline pitch](submission/PITCH.html), [judge questions](submission/QA.md), [video](submission/REHEARSAL.webm) and [narration](submission/DEMO.md)
 
-## Release boundary
+## Earlier testnet rehearsal
 
 Before publishing, review the [third-party notices](docs/NOTICES.md) and confirm the owner's approval and rights for the code, branding, any market data and submission materials.
 
-This December 2026 baseline predates the January 2027 build window. The public site runs the synthetic demo. The [RPC probe](evidence/chain-probe.json) observed advancing blocks on Elysium Testnet 99801. No supported native spot call was established. Only the local adapter was used. The CoinGecko relay is implemented, but no approved API credential was available. Observed sponsor evidence, native deployment, registration and award eligibility remain open. The static release used no funds or blockchain transactions.
+The earlier Elysium materials are archived separately from the Pulse and Lens entries. The public site runs the synthetic demo. The [RPC probe](evidence/chain-probe.json) observed advancing blocks on Elysium Testnet 99801. No supported native spot call was established. Only the local adapter was used. The CoinGecko relay is implemented, but no approved API credential was available. Observed sponsor evidence, native deployment, registration and award eligibility remain open. The static release used no funds or blockchain transactions.

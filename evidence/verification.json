@@ -1,114 +1,114 @@
 {
-  "revision": "b56c684a5b36a0d6efbf21426a14aaa0a99949ff",
-  "started": "2026-12-20T04:12:15.170Z",
+  "revision": "c78b0dc0ed3e69cc95b3758fd7416dc8746a6a7b",
+  "started": "2026-12-20T05:14:18.838Z",
   "node": "v22.19.0",
   "npm": "npm@11.6.2",
   "checks": [
     {
       "command": "npm run doctor",
-      "utc": "2026-12-20T04:12:15.171Z",
+      "utc": "2026-12-20T05:14:18.840Z",
       "exit": 0,
-      "ms": 5679,
+      "ms": 5593,
       "result": "7 checks"
     },
     {
       "command": "npm run typecheck",
-      "utc": "2026-12-20T04:12:20.851Z",
+      "utc": "2026-12-20T05:14:24.438Z",
       "exit": 0,
-      "ms": 7344,
+      "ms": 7927,
       "result": "Strict TypeScript"
     },
     {
       "command": "npm run lint",
-      "utc": "2026-12-20T04:12:28.196Z",
+      "utc": "2026-12-20T05:14:32.366Z",
       "exit": 0,
-      "ms": 4785,
+      "ms": 3828,
       "result": "ESLint"
     },
     {
       "command": "npm run test",
-      "utc": "2026-12-20T04:12:32.982Z",
+      "utc": "2026-12-20T05:14:36.194Z",
       "exit": 0,
-      "ms": 7590,
-      "result": "52 passed"
+      "ms": 7852,
+      "result": "54 passed"
     },
     {
       "command": "npm run test:contracts",
-      "utc": "2026-12-20T04:12:40.573Z",
+      "utc": "2026-12-20T05:14:44.048Z",
       "exit": 0,
-      "ms": 11134,
+      "ms": 12060,
       "result": "20 groups"
     },
     {
       "command": "npm run deploy:dry-run",
-      "utc": "2026-12-20T04:12:51.710Z",
+      "utc": "2026-12-20T05:14:56.111Z",
       "exit": 0,
-      "ms": 10463,
+      "ms": 11018,
       "result": "Identical log evidence"
     },
     {
       "command": "npm run verify:receipt -- --examples",
-      "utc": "2026-12-20T04:13:02.175Z",
+      "utc": "2026-12-20T05:15:07.130Z",
       "exit": 0,
-      "ms": 1553,
+      "ms": 1638,
       "result": "Regenerated public examples"
     },
     {
       "command": "npm run verify:receipt -- evidence/mirage-flash-100.json",
-      "utc": "2026-12-20T04:13:03.728Z",
+      "utc": "2026-12-20T05:15:08.769Z",
       "exit": 0,
-      "ms": 1460,
+      "ms": 1503,
       "result": "Matched synthetic receipt"
     },
     {
       "command": "npm run verify:receipt -- evidence/mirage-harbor-100.json",
-      "utc": "2026-12-20T04:13:05.189Z",
+      "utc": "2026-12-20T05:15:10.273Z",
       "exit": 0,
-      "ms": 1479,
+      "ms": 1506,
       "result": "Matched synthetic receipt"
     },
     {
       "command": "npm run leaderboard -- 1 10",
-      "utc": "2026-12-20T04:13:06.669Z",
+      "utc": "2026-12-20T05:15:11.779Z",
       "exit": 0,
-      "ms": 1499,
+      "ms": 1514,
       "result": "Synthetic calibration"
     },
     {
       "command": "npm run leaderboard -- 1 60",
-      "utc": "2026-12-20T04:13:08.168Z",
+      "utc": "2026-12-20T05:15:13.294Z",
       "exit": 0,
-      "ms": 1501,
+      "ms": 1556,
       "result": "Synthetic calibration"
     },
     {
       "command": "npm run benchmark",
-      "utc": "2026-12-20T04:13:09.669Z",
+      "utc": "2026-12-20T05:15:14.851Z",
       "exit": 0,
-      "ms": 856,
+      "ms": 855,
       "result": "Two scenarios, nine timed runs each"
     },
     {
       "command": "npm run build",
-      "utc": "2026-12-20T04:13:10.525Z",
+      "utc": "2026-12-20T05:15:15.706Z",
       "exit": 0,
-      "ms": 6608,
+      "ms": 7490,
       "result": "Static site and standalone HTML with procedural 3D scenes"
     },
     {
       "command": "npm run test:e2e",
-      "utc": "2026-12-20T04:13:17.140Z",
+      "utc": "2026-12-20T05:15:23.209Z",
       "exit": 0,
-      "ms": 162258,
-      "result": "39 passed"
+      "ms": 151772,
+      "result": "45 passed"
     },
     {
       "command": "npm run deck",
-      "utc": "2026-12-20T04:15:59.403Z",
+      "utc": "2026-12-20T05:17:54.983Z",
       "exit": 0,
-      "ms": 4565,
+      "ms": 3435,
       "result": "5 slides and share image"
     }
   ],
-  "finished": "2026-12-20T04:16:04.485Z"
+  "finished": "2026-12-20T05:17:58.456Z"
 }

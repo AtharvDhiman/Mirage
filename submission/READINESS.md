@@ -1,4 +1,21 @@
-# Mirage readiness
+# Mirage · two submissions
+
+**20 December 2026. Neither entry has been submitted.** The public site and the same repository support two separate demonstrations. The December simulator is shared work. Each submission must explain its own new contribution.
+
+| Target | What works | Remaining dependencies |
+| --- | --- | --- |
+| [DEV Presage Round Two](https://dev.to/challenges/presage-2026-12-09) · Best Game or Interactive Experience | [Pulse practice](https://atharvdhiman.github.io/Mirage/#/pulse), [game and local SDK bridge](../docs/PULSE.md), [article draft](DEV.md), simulated socket and clock checks, Windows SDK load check | Solo entrant aged 18+ confirms eligibility, account and rights. Get free key access, consent, run a real live round, record and review the video, add its public link and publish using the required tags by **28 Dec 2026, 13:29 IST**. |
+| [DoraHacks VisionPsy](https://dorahacks.io/hackathon/2527/detail) · Everyday Apps | [Lens viewer](https://atharvdhiman.github.io/Mirage/#/lens), [local reader](../tools/vision/README.md), [three measured cases](../tools/vision/RESULTS.md), [draft and filming plan](DORAHACKS.md) | Confirm registration. Record new work in the event week and identify the entire December baseline. Repeat evaluation on that revision. Attach a public video of up to two minutes. Submit during **11 Jan 2027, 17:30 IST through 17 Jan 2027, 21:30 IST**. |
+
+## Final checks
+
+1. **Pulse.** [Get developer access](https://physiology.presagetech.com/auth/login) privately. Confirm available free credits and read [Presage’s handling of measurements](https://presagetech.com/legal/privacy-policy#b). Keep secrets out of posts and videos. Practice cannot demonstrate a live signal. The recording utility saves only a local browser video, which may show a sensitive reading. Review and approve any sharing separately.
+2. **Lens.** The [December source](https://github.com/AtharvDhiman/Mirage/tree/c78b0dc0ed3e69cc95b3758fd7416dc8746a6a7b) documents the pre-event baseline. A useful January experiment would test partially cropped minus signs, unfamiliar layouts and compressed images. Record every original answer, including failures, and the corrections actually made. Demonstrate how the new work affects the reviewer's decision.
+3. **Both.** Check the exact [rules and dates](../docs/RULES.md) again, review credits and AI assistance, remove draft notes, test every final link signed out, then save the actual post or submission URL. No wallet, blockchain transaction or market-data key is required for these two demos.
+
+---
+
+## Archive · earlier Elysium rehearsal
 
 Last local evidence refresh 20 December 2026 at 04:16 UTC. **Local rehearsal ready. Competition submission incomplete.** All work in this repository predates the stated build window. No funds were spent.
 

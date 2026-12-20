@@ -1,6 +1,6 @@
 # Mirage verification
 
-**20 December 2026 UTC · Mirage.** Local checks finished at 04:16:04. The [machine report](../evidence/verification.json) records commands, exit codes and elapsed times. The [manifest](../evidence/manifest.json) binds 17 artifacts to source revision `b56c684a`. The [captioned walkthrough](../submission/REHEARSAL.webm) starts at `#/casebook/07`, opens a replay and lasts [176.36 seconds](../evidence/recording.json). All scenarios use synthetic data. The demo runs without a viewer account, payment or live trade. The owner’s GitHub account hosted the static site.
+**20 December 2026 UTC · Mirage.** Local checks finished at 05:17:58. The [machine report](../evidence/verification.json) records commands, exit codes and elapsed times. The [manifest](../evidence/manifest.json) binds 17 artifacts to source revision `c78b0dc0`. The [captioned walkthrough](../submission/REHEARSAL.webm) starts at `#/casebook/07`, opens a replay and lasts [176.36 seconds](../evidence/recording.json). All scenarios use synthetic data. The demo runs without a viewer account, payment or live trade. The owner’s GitHub account hosted the static site.
 
 Windows x64, 12 logical cores, Node 22.19.0, npm 11.6.2, TypeScript 5.9.3, Vite 7.3.1, React 19.2.4, viem 2.47.5, Vitest 3.2.6, fast-check 4.5.3, Hardhat 2.26.3, solc 0.8.30, Playwright 1.58.2 and Chromium 145.0.7632.6. The [lockfile](../package-lock.json) pins the tree. npm reported deprecation notices for inflight, glob 8, uuid 8 and ESLint 9.39.2 during install. This was a functional verification, with no security audit or certification.
 
@@ -10,21 +10,35 @@ Run `npm run evidence` to regenerate the offline checks, browser captures, examp
 
 | UTC | Command | Exit | Observed result |
 | --- | --- | ---: | --- |
-| 04:12:15 | `npm run doctor` | 0 | 7 checks |
-| 04:12:20 | `npm run typecheck` | 0 | Strict TypeScript |
-| 04:12:28 | `npm run lint` | 0 | ESLint |
-| 04:12:32 | `npm run test` | 0 | 52 passed |
-| 04:12:40 | `npm run test:contracts` | 0 | 20 groups |
-| 04:12:51 | `npm run deploy:dry-run` | 0 | Identical log evidence |
-| 04:13:02 | `npm run verify:receipt -- --examples` | 0 | Regenerated public examples |
-| 04:13:03 | `npm run verify:receipt -- evidence/mirage-flash-100.json` | 0 | Matched synthetic receipt |
-| 04:13:05 | `npm run verify:receipt -- evidence/mirage-harbor-100.json` | 0 | Matched synthetic receipt |
-| 04:13:06 | `npm run leaderboard -- 1 10` | 0 | Synthetic calibration |
-| 04:13:08 | `npm run leaderboard -- 1 60` | 0 | Synthetic calibration |
-| 04:13:09 | `npm run benchmark` | 0 | Two scenarios, nine timed runs each |
-| 04:13:10 | `npm run build` | 0 | Static site and standalone HTML with procedural 3D scenes |
-| 04:13:17 | `npm run test:e2e` | 0 | 39 passed |
-| 04:15:59 | `npm run deck` | 0 | 5 slides and share image |
+| 05:14:18 | `npm run doctor` | 0 | 7 checks |
+| 05:14:24 | `npm run typecheck` | 0 | Strict TypeScript |
+| 05:14:32 | `npm run lint` | 0 | ESLint |
+| 05:14:36 | `npm run test` | 0 | 54 passed |
+| 05:14:44 | `npm run test:contracts` | 0 | 20 groups |
+| 05:14:56 | `npm run deploy:dry-run` | 0 | Identical log evidence |
+| 05:15:07 | `npm run verify:receipt -- --examples` | 0 | Regenerated public examples |
+| 05:15:08 | `npm run verify:receipt -- evidence/mirage-flash-100.json` | 0 | Matched synthetic receipt |
+| 05:15:10 | `npm run verify:receipt -- evidence/mirage-harbor-100.json` | 0 | Matched synthetic receipt |
+| 05:15:11 | `npm run leaderboard -- 1 10` | 0 | Synthetic calibration |
+| 05:15:13 | `npm run leaderboard -- 1 60` | 0 | Synthetic calibration |
+| 05:15:14 | `npm run benchmark` | 0 | Two scenarios, nine timed runs each |
+| 05:15:15 | `npm run build` | 0 | Static site and standalone HTML with procedural 3D scenes |
+| 05:15:23 | `npm run test:e2e` | 0 | 45 passed |
+| 05:17:54 | `npm run deck` | 0 | 5 slides and share image |
+
+**Pulse and Lens.** The [browser checks](../tests/labs.spec.ts) exercise mobile practice by tap and keyboard, a mocked loopback socket with consent, stale signal, recovery and stop, all three offline Lens examples and axe WCAG A/AA scans. The game tests cover each round and rate limits. Six separate bridge tests and a SmartSpectra 3.5.0 native module load passed without a camera session. A real sensor reading and video remain unverified. The opt-in recorder was tested in camera-free mode. Five reader and seven HTTP tests passed in Python. The real local VisionPsy2 model ran on the [three pre-event cards](../tools/vision/RESULTS.md). The loopback service returned the same raw answers for Flash, Harbor and the covered card. A browser recording of the first and last checks played through in Chromium at 1440 × 900, 46.84 s, 1,171 frames.
+
+**Mobile interaction.** The [touch suite](../tests/touch.spec.ts) sends browser-level swipes, reverses the pinned queue, pans the draggable Evidence scene, and returns to a scrollable home page. In a separate comparison, Chromium emulated a 390 × 844 touch device at DPR 3 with 3× CPU throttling on AMD Radeon D3D11. A scripted scroll reached 1,200 CSS pixels or the bottom and returned. The table shows one paired run of the standalone viewer before and after the touch changes. These are requestAnimationFrame samples on a PC, sensitive to background load. They do not establish a physical phone frame rate.
+
+| Screen | Prior FPS | Updated FPS | Updated p95 interval |
+| --- | ---: | ---: | ---: |
+| Compare at 100 followers | 39 | 50 | 25 ms |
+| Run lab | 26 | 59 | 22 ms |
+| Evidence | 13 | 39 | 41 ms |
+| History | 36 | 56 | 24 ms |
+| Method | 52 | 58 | 21 ms |
+
+The Compare to Run lab change first appeared at 89 ms, down from 105 ms. Its single longest interval rose from 105 to 126 ms. Opening the app from the story still produced a 168 ms outlier. Evidence had the slowest scrolling. The native touch path avoids full-frame transition snapshots and a second layer of scroll interpolation. Projected shapes and display resolution retain their original settings.
 
 **Story.** [Four browser tests](../tests/story.spec.ts) cover chapter navigation, order book rotation, entry to Compare, phone layout, opt-in audio, the Casebook and graphics context loss. The accessible link text uses the correct singular and plural, and the previous route redirects to Mirage. The story and dashboard agree on the crossover and results at 100 followers. Separate offline Chromium runs exercised WebGL 2 at 1440×900 and an emulated 390×844, plus the Canvas fallback with WebGL disabled. The local 32-second preview uses scripted scrolling and a stepped browser clock. We checked playback and seeking at seven points in the video.
 
@@ -36,7 +50,7 @@ Run `npm run evidence` to regenerate the offline checks, browser captures, examp
 
 **Integrated models.** [Five browser tests](../tests/explore.spec.ts) check natural scroll in both directions, drag, keyboard control, the shared URL, edited caps, invalid inputs, imported signals, filtered scenarios and reduced motion. A 320×568 touch check keeps the canvas above the scrolling content. The [queue tests](../tests/depth.spec.ts) cover the two 100-place boards alongside the graph and cards. The controls keep the selected comparison unchanged until the viewer applies a preview count.
 
-**Public site.** [Mirage](https://atharvdhiman.github.io/Mirage/) opened in fresh signed-out Chromium profiles at 1366×820 and an emulated 390×844. Both profiles reached all four animated landing chapters in WebGL 2 and opened Compare. All five dashboard routes showed the relevant scene immediately, reached their final step and returned to the initial state with reverse scrolling. Hard reload preserved the route. Casebook advanced to Case 08 and opened its replay. With animation enabled, each of the 200 rank buttons was the hit target at its center on both layouts. Both grids opened rank 9 by click or tap and rank 10 by keyboard. All 20 current public file hashes matched the build. The previous 26-second local preview uses a stepped browser clock and passed playback and twelve seek checks. A separate desktop check covered the crossover, Case 09, ranks 9 and 21, a shared URL opened in a second context and a receipt download. The original matched on import and a copy with changed quantity was rejected.
+**Public site before the mobile changes.** [Mirage](https://atharvdhiman.github.io/Mirage/) opened in fresh signed-out Chromium profiles at 1366×820 and an emulated 390×844. Both profiles reached all four animated landing chapters in WebGL 2 and opened Compare. All five dashboard routes showed the relevant scene immediately, reached their final step and returned to the initial state with reverse scrolling. Hard reload preserved the route. Casebook advanced to Case 08 and opened its replay. With animation enabled, each of the 200 rank buttons was the hit target at its center on both layouts. Both grids opened rank 9 by click or tap and rank 10 by keyboard. All 20 prior public file hashes matched the build. The previous 26-second local preview uses a stepped browser clock and passed playback and twelve seek checks. A separate desktop check covered the crossover, Case 09, ranks 9 and 21, a shared URL opened in a second context and a receipt download. The original matched on import and a copy with changed quantity was rejected.
 
 **Interaction.** Two [scene tests](../tests/journey.spec.ts) sample actual browser pixels during playback and while paused. They cover Enter and Space, reduced motion, the switch between 11 and 12, and the response to 100 and 10,000 followers. The offline test also samples the animation before checking receipt export. Simulated touch paused the scene before the rank inspection.
 
@@ -70,7 +84,7 @@ The test sampled browser animation callbacks. The wheel measurement includes inp
 
 ## What was reviewed
 
-**Correctness.** Compared every golden boundary, independent reference replay, seeded properties, stale or truncated depth and held basis. The reversal occurs at 12. The local preview changes from 8 to 20 accepted on the same book. Gas was 182,354 at entry and 192,362 at exit. See [contract measurements](CHAIN.md). Median 10,000-rank builds measured 3.081 ms on crossing and 9.099 ms on the fully matched fixture. Scanning all 10,000 cached prefixes took 0.383 and 0.074 ms respectively. These are Node wall times on the local development machine. They exclude layout and device-specific rendering.
+**Correctness.** Compared every golden boundary, independent reference replay, seeded properties, stale or truncated depth and held basis. The reversal occurs at 12. The local preview changes from 8 to 20 accepted on the same book. Gas was 182,354 at entry and 192,362 at exit. See [contract measurements](CHAIN.md). Median 10,000-rank builds measured 2.945 ms on crossing and 7.887 ms on the fully matched fixture. Scanning all 10,000 cached prefixes took 0.498 and 0.158 ms respectively. These are Node wall times on the local development machine. They exclude layout and device-specific rendering.
 
 **Product.** Fresh browser contexts exercised 1 → 11 → 12 → 100, ranks 9 and 21, fees, both shock histories, export, reload, tamper, offline and incomplete results, invalid links, wrong chain, unavailable relay, thin exits and 10,000 followers. The file-only test disables networking and checks for HTTP attempts. Tested 1440×900, 1280×720, 768×1024, 390×844 and 360×800. Reviewed [desktop](../submission/ASSETS/desktop.png), [comparison](../submission/ASSETS/comparison.png), [phone](../submission/ASSETS/mobile-100.png), [inspector](../submission/ASSETS/rank-9.png) and [stress](../submission/ASSETS/stress.png). Keyboard focus, simulated touch and reduced motion were exercised. Automated axe checks covered WCAG 2.0/2.1 A and AA tags on the five views. No physical device, manual screen-reader or other browser certification is implied.
 

@@ -1,7 +1,7 @@
 {
   "version": "0.1.0",
-  "revision": "b56c684a5b36a0d6efbf21426a14aaa0a99949ff",
-  "utc": "2026-12-20T04:16:04.485Z",
+  "revision": "c78b0dc0ed3e69cc95b3758fd7416dc8746a6a7b",
+  "utc": "2026-12-20T05:17:58.456Z",
   "mode": "Synthetic replay",
   "recording": {
     "opening": "Casebook → Open replay",
@@ -60,22 +60,22 @@
     }
   ],
   "sha256": {
-    "dist/Mirage.html": "70b90bbcd202ba09f3bed8f63d9e1eda108f159d3fd234821a19bdfc5183bdcd",
+    "dist/Mirage.html": "d2b767f044e3d664d81e4a07976a7286f56cdf4d21a26b7457c06d1c45d148dd",
     "submission/REHEARSAL.webm": "e9e0ef8ed30f00f4a2a862b764c8f54697b3f42f684d394ebc85f8c76789002c",
     "submission/PITCH.html": "0e9d0fec32deabecf900fc4c333da0cc7c16fc4adb412b1fe0c93ae86ac214cb",
     "evidence/chain-local.json": "d6d28bb007c807fb544c248c2f770266b3bee4bebbf07c4e072dff0b3ca3cad0",
     "evidence/chain-history.json": "247b5fdfbc57b56d428ce6e785f00666b32707a66084f5a5ed35f5081934a398",
     "evidence/mirage-agent.json": "441d45a6959677b9e7915ac5020161c091cc2644fdecbdc01a6f8540582adb80",
-    "evidence/mirage-flash-100.json": "02c19d656c51d24c57b2b1286c2f000fef3b53455be1aafe7451beecb7636c4b",
-    "evidence/mirage-harbor-100.json": "1fd8254ca72710dcee219e481678b6bf604f1fd67890ded8fe5ca0773dd6506d",
-    "evidence/benchmark.json": "c46d5b710f64f6b9d14d309c8ef4bbf20e1ff1dc9fede7d557cb1080d9f00d56",
+    "evidence/mirage-flash-100.json": "96e69eccf1374df77c64338508cfd1b0ff168e7d07bd28e1e307186cdb2698c1",
+    "evidence/mirage-harbor-100.json": "12660e55da52c3334cdec6e91b2b43c8dec5b7a1fbd09ab91e5ca1d9b42f6288",
+    "evidence/benchmark.json": "e1e0659d3fe3810aae344feee41bc3cb3ae84e289bffc83bd1e2dad8335cf72d",
     "evidence/recording.json": "4765d42db1e5df5ba9e7a26c8ca36ad34cbba430111fd1909f16fd802c27fd4f",
-    "submission/ASSETS/desktop.png": "f2a7369b8b185667429a8194363fa620efdf3583cba2f3cfac699ef7d87e0155",
-    "submission/ASSETS/mobile.png": "26e47498c062ee4edf13f4b90d463106b8a23348a82b849ec91f5e5ba910ccba",
-    "submission/ASSETS/comparison.png": "efa4429286ce1376895eb427ac57cd206160bcfea9b2ed654e5b3e7c59c4aa1e",
-    "submission/ASSETS/mobile-100.png": "12a9632b93e3b7726da200e836e4d69d1ba9924d7aed1a33fd6cef94ada795a2",
-    "submission/ASSETS/stress.png": "cb9fb36d913896ad0ec4607970686159d03ea3dba09d080d033e8f4bd7bc1ab1",
-    "submission/ASSETS/rank-9.png": "5e03b6cf13d7477f33f8dfd83364a1342b6e13992987b64a6e3d5321f6c1372b",
+    "submission/ASSETS/desktop.png": "54571735460d234717d4a86b71a25888d271a2650af652f09861cafcacb26231",
+    "submission/ASSETS/mobile.png": "7467dbbcf565886aadf09d3b365aa0f8a8da0ea478686db8e10e49715203ef51",
+    "submission/ASSETS/comparison.png": "918a2c46a42adcb3200c840ad5c16158669bb3f445a1995d2ba02bd4a5b4c41e",
+    "submission/ASSETS/mobile-100.png": "cf177dee66ec8f960a29d24fa85d2b935f9b5b7ab75460d3930888611ae69ec6",
+    "submission/ASSETS/stress.png": "5d667b5438a33008fdc15feb264f8fd254d5d2f6bdec87c7ac510becbf76aa2a",
+    "submission/ASSETS/rank-9.png": "d5200c36e4078ad64315dc5da8ae59e513236a502e1baec60a0952ac9ae02cfd",
     "submission/ASSETS/share.png": "fa4a24ed1668e490d2341d850f4bbe688b70c8b8324159da80ceead8e3a21a06"
   }
 }

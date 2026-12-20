@@ -22,6 +22,10 @@ const allow = [
     src/caseAura.ts src/caseInput.ts src/caseLens.ts src/Casebook.tsx
     src/casebook.css src/JournalBook.tsx src/ledger.css
   `),
+  ...group('apps/web/src/pulse/', 'Arena.tsx game.ts Pulse.tsx pulse.css'),
+  ...group('apps/web/src/lens/', 'examples.ts Lens.tsx lens.css'),
+  ...group('tools/presage/', 'package.json package-lock.json capture.mjs server.mjs server.test.mjs smoke.mjs record.mjs'),
+  ...group('tools/vision/', 'README.md RESULTS.md results.json cards.mjs reader.py requirements.txt serve.py test_server.py test_reader.py examples/covered.png examples/flash.png examples/harbor.png'),
   ...group('apps/web/src/explore/', 'types.ts Explorer.tsx explore.css pages.css useChapterScroll.ts method.ts lab.ts receipt.ts history.ts'),
   ...group('apps/web/src/story/', `
     benchmark.ts compositor.ts market.ts story.css Story.tsx overlay.css
@@ -40,17 +44,17 @@ const allow = [
     local/evm.ts local/Rehearsal.sol
   `),
   ...group('tools/', 'benchmark.ts deck.ts doctor.mjs evidence.mjs handoff.mjs receipt.ts record.ts'),
-  ...group('tests/', 'casebook.spec.ts depth.spec.ts explore.spec.ts journey.spec.ts motion.spec.ts story.spec.ts'),
+  ...group('tests/', 'labs.spec.ts pulse.test.ts touch.spec.ts casebook.spec.ts depth.spec.ts explore.spec.ts journey.spec.ts motion.spec.ts story.spec.ts'),
   ...group('docs/', `
     ARCHITECTURE.md BUILD_LOG.md CHAIN.md COINGECKO.md DEPLOY.md ENABLE_EL1READ.md
-    METHOD.md NOTICES.md PRODUCT.md RULES.md THREAT_MODEL.md VERIFICATION.md
+    PULSE.md METHOD.md NOTICES.md PRODUCT.md RULES.md THREAT_MODEL.md VERIFICATION.md
   `),
   ...group('evidence/', `
     benchmark.json chain-history.json chain-local.json chain-probe.json
     manifest.json mirage-agent.json mirage-flash-100.json mirage-harbor-100.json
     recording.json verification.json
   `),
-  ...group('submission/', 'DEMO.md PITCH.md PITCH.html QA.md READINESS.md REHEARSAL.webm TAIKAI.md'),
+  ...group('submission/', 'DEV.md DORAHACKS.md DEMO.md PITCH.md PITCH.html QA.md READINESS.md REHEARSAL.webm TAIKAI.md'),
   ...group('submission/ASSETS/', `
     comparison.png desktop.png mobile.png mobile-100.png rank-9.png stress.png
     share.png favicon.svg logo.svg
@@ -73,7 +77,7 @@ const blocked = [
   /(?:[a-z]:[\\/](?:users|documents and settings)[\\/]|\/(?:users|home)\/)[^\s/\\]+/i,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[a-zA-Z0-9_]{30,}|sk-[a-zA-Z0-9_-]{24,}|CG-[A-Za-z0-9_-]{17,}|AKIA[A-Z0-9]{16})\b/,
-  /\b(?:mnemonic|seed.?phrase|password|private.?key|COINGECKO_DEMO_KEY|_authToken|client.?secret)\b["']?\s*[:=][ \t]*["']?[a-z0-9+-][a-z0-9/+_. -]{6,}/i,
+  /\b(?:mnemonic|seed.?phrase|password|private.?key|PRESAGE_API_KEY|COINGECKO_DEMO_KEY|_authToken|client.?secret)\b["']?\s*[:=][ \t]*["']?[a-z0-9+-][a-z0-9/+_. -]{6,}/i,
   /\b(?:authorization\s*:\s*bearer\s+\S+|https?:\/\/[^/\s]*:[^/\s]+@|[?&](?:key|token|api_key|apiKey|secret|auth|access_token|signature|x-cg-demo-api-key)=[^&\s]+)/i,
   /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
 ]
@@ -111,7 +115,10 @@ function inspect(name, data) {
     : text
   const scan = (name === 'package-lock.json'
     ? text.replace(/by contacting i@izs\.me"/,'by contacting package support"')
-    : reviewed).replace(/currency=usd&token[=](?:quote'|base'|' \+ side|\{base or quote\})/g,'pool-side')
+    : reviewed)
+    .replace(/^PRESAGE_API_KEY[=]replace_with_your_own_key\r?$/gm,'Example SDK setting')
+    .replace(/mailto:support@presagetech\.com/g,'Presage public support')
+    .replace(/currency=usd&token[=](?:quote'|base'|' \+ side|\{base or quote\})/g,'pool-side')
   ensure(!text.includes('\u0000') && !blocked.some(pattern => pattern.test(scan)),bad)
   if (name === '.npmrc') {
     const safe = /^(audit=false|fund=false|save-exact=true|fetch-retries=2|fetch-timeout=25000)$/

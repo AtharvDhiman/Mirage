@@ -1,4 +1,20 @@
-# Elysium Precompiles Hackathon · entry checks
+# Mirage · competition scope
+
+Checked 20 December 2026. Dates below use India Standard Time. Recheck the organizers’ pages when submitting.
+
+## DEV · Mirage Pulse
+
+[Presage Round Two](https://dev.to/challenges/presage-2026-12-09) opened 9 December at 19:30 IST and closes **28 December 2026 at 13:29 IST**. The published time is 27 December 23:59 Pacific. Read [DEV’s official rules](https://dev.to/page/official-hackathon-rules) for location, eligibility, rights and entry-period requirements. Confirm one adult solo entrant and original work started during this round. A November entry is ineligible for reuse. State what came from Mirage and what was built for Pulse. Use the English template, public code, setup instructions and a video of the live SDK signal. Include camera permission, retention, sharing, deletion and AI use. [SDK policy](https://presagetech.com/legal/privacy-policy#b) and [terms](https://presagetech.com/legal/terms-of-service) apply to live mode.
+
+## DoraHacks · Mirage Lens
+
+[VisionPsy Hackathon](https://dorahacks.io/hackathon/2527/detail) lists the submission window as **11 January 2027 at 17:30 IST to 17 January at 21:30 IST**. Select Everyday Apps. Disclose the pre-event baseline, including the full December Lens prototype. Record the work actually carried out during the event. Provide a public repository, setup instructions, model version, tools and device, prompt, three or more examples including a hard case, original answers, corrections and feedback. Include a public demonstration of at most two minutes. See the [working draft](../submission/DORAHACKS.md).
+
+The two entries share a replay engine. Each has a different task, integration, evaluation and demo. Neither entry needs a TAIKAI registration, wallet or paid market data. Participation and acceptance remain unconfirmed.
+
+---
+
+## Archive · Elysium Precompiles Hackathon
 
 **Checked 19 December 2026 UTC.** This entire implementation is a pre-window baseline. No registration, acceptance of terms, deployment, publishing, award claim or submission was performed.
 

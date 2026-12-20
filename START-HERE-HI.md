@@ -2,7 +2,13 @@
 
 **One signal. Who gets filled?**
 
-[Mirage ka live demo kholiye](https://atharvdhiman.github.io/Mirage/) ya [seedha Compare par jaiye](https://atharvdhiman.github.io/Mirage/#/compare). Saare trades kalpanik hain. Demo ke liye wallet, API key, card ya paise ki zaroorat nahi hai. Public website par synthetic replay hai. Asli testnet recording abhi baaki hai.
+[Mirage ka live demo kholiye](https://atharvdhiman.github.io/Mirage/) ya [seedha Compare par jaiye](https://atharvdhiman.github.io/Mirage/#/compare). Saare trades kalpanik hain. Demo ke liye wallet, API key, card ya paise ki zaroorat nahi hai. Public website par synthetic replay hai. In dono entries ke liye testnet ki zaroorat nahi hai.
+
+## Dono competitions
+
+- **DEV** ke liye [Pulse](https://atharvdhiman.github.io/Mirage/#/pulse) par Practice khelo. Blue Harbor pehli baar Flash se aage nikle tab tap karo. Asli video ke liye [local setup aur consent](docs/PULSE.md) padho. Apni free key sirf apne computer par rakho. Free credits confirm hone par hi camera start karo. Presage derived measurements Anthropic ke saath share karta hai.
+- **DoraHacks** ke liye [Lens](https://atharvdhiman.github.io/Mirage/#/lens) mein Hidden net select karo. Khaali amount ko khaali chhodkar Compare dabao. Apne screenshot par model chalane ke liye [local setup](tools/vision/README.md) use karo. January mein jo kaam hoga uska alag record chahiye.
+- [Dono drafts aur pending kaam](submission/READINESS.md) dekho. Purane TAIKAI, wallet aur CoinGecko steps alag hain.
 
 ## Seedha demo
 
