@@ -23,9 +23,16 @@ function mount(
   software: boolean,
   recover: () => void,
 ) {
+  // Prefer the projected ribbons to software-emulated WebGL when the browser
+  // reports a serious performance penalty.
   const gl = software
     ? null
-    : canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })
+    : canvas.getContext('webgl2', {
+        alpha: true,
+        antialias: true,
+        powerPreference: 'low-power',
+        failIfMajorPerformanceCaveat: true,
+      })
   const gpu = gl ? ribbon(canvas, gl) : null
   const ctx = gl ? null : canvas.getContext('2d')
   const draw = ctx && canvasFlow(ctx)
@@ -34,6 +41,7 @@ function mount(
   let state = initial,
     width = 0,
     height = 0,
+    ratio = 0,
     last = 0,
     time = 0,
     frame = 0,
@@ -57,7 +65,16 @@ function mount(
   function tick(now: number) {
     frame = requestAnimationFrame(tick)
     const ms = now - last
-    if (ms < (gpu ? 14 : 31)) return
+    // Give input and transitions every display frame. The canvas fallback
+    // can idle at a lower cadence when only the slow current is moving.
+    const moving =
+      weights !== target ||
+      Math.abs(aimX - x) +
+        Math.abs(aimY - y) +
+        Math.abs(biasOf(state) - bias) +
+        Math.abs(crowdOf(state) - crowd) >
+        0.01
+    if (ms < (gpu || moving ? 14 : 31)) return
     last = now
     const dt = Math.min(0.08, ms / 1000),
       smooth = 1 - Math.exp(-dt * 7.5)
@@ -67,7 +84,7 @@ function mount(
     bias += (biasOf(state) - bias) * smooth
     crowd += (crowdOf(state) - crowd) * smooth
     if (weights !== target) {
-      const t = Math.min(1, Math.max(0, (now - since) / 720))
+      const t = Math.min(1, Math.max(0, (now - since) / 480))
       const mix = t * t * (3 - 2 * t)
       weights = t === 1 ? target : from.map((w, i) => w + (target[i] - w) * mix)
     }
@@ -85,10 +102,16 @@ function mount(
     }
   }
   function resize() {
-    width = canvas.clientWidth
-    height = canvas.clientHeight
-    if (!width || !height) return
-    const ratio = Math.min(window.devicePixelRatio || 1, 2)
+    const w = canvas.clientWidth
+    const h = canvas.clientHeight
+    if (!w || !h) return
+    // Preserve the fine lines on small high-DPI displays, and bound the
+    // cost of multisampling a larger header. Avoid reallocating on first RO.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(340000 / (w * h)))
+    if (w === width && h === height && dpr === ratio) return
+    width = w
+    height = h
+    ratio = dpr
     if (ctx) {
       canvas.width = Math.round(width * ratio)
       canvas.height = Math.round(height * ratio)
@@ -98,10 +121,9 @@ function mount(
     render()
   }
   function pointer(e: PointerEvent) {
-    if (!state.playing || e.pointerType === 'touch') return
-    const box = canvas.getBoundingClientRect()
-    aimX = ((e.clientX - box.left) / box.width) * 2 - 1
-    aimY = ((e.clientY - box.top) / box.height) * 2 - 1
+    if (!state.playing || e.pointerType === 'touch' || !width || !height) return
+    aimX = (e.offsetX / width) * 2 - 1
+    aimY = (e.offsetY / height) * 2 - 1
   }
   const reset = () => {
     aimX = aimY = 0

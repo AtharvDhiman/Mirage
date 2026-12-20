@@ -22,6 +22,8 @@ export function caseAura(canvas: HTMLCanvasElement) {
   let held = true
   let visible = true
   let compact = false
+  let constrained = false
+  let slowFrames = 0
   let pitch = 0
   let yaw = 0
   let mouseX = 0
@@ -155,13 +157,15 @@ export function caseAura(canvas: HTMLCanvasElement) {
   function stop() {
     cancelAnimationFrame(frame)
     frame = previous = 0
+    slowFrames = 0
   }
   function request() {
     if (!frame && !held && visible && !document.hidden) frame = requestAnimationFrame(tick)
   }
   function tick(now: number) {
     frame = 0
-    if (!previous || now - previous >= (compact ? 31 : 22)) {
+    if (!previous || now - previous >= 31) {
+      slowFrames = previous && now - previous > 52 ? slowFrames + 1 : 0
       const dt = previous ? Math.min(0.065, (now - previous) / 1000) : 0
       previous = now
       time += dt * (1 + Math.abs(turn) * 2.8)
@@ -176,7 +180,12 @@ export function caseAura(canvas: HTMLCanvasElement) {
       const step = (velocity + rate * turn) * dt
       turn = (turn + step) * decay
       velocity = (velocity - rate * step) * decay
-      draw()
+      // Back off once if even the 30 Hz background repeatedly misses its slot.
+      // Keep the foreground book and magnifier at native resolution.
+      if (!constrained && slowFrames >= 5) {
+        constrained = true
+        resize()
+      } else draw()
     }
     request()
   }
@@ -184,8 +193,9 @@ export function caseAura(canvas: HTMLCanvasElement) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
     if (!w || !h) return
-    compact = w < 1000
-    const dpr = Math.min(devicePixelRatio, 2, Math.sqrt(1500000 / (w * h)))
+    compact = constrained || w < 1000
+    const pixelBudget = constrained ? 420000 : 900000
+    const dpr = Math.min(devicePixelRatio, 1.5, Math.sqrt(pixelBudget / (w * h)))
     if (canvas.width === Math.round(w * dpr) && canvas.height === Math.round(h * dpr)) return
     canvas.width = Math.round(w * dpr)
     canvas.height = Math.round(h * dpr)
@@ -233,7 +243,7 @@ export function caseAura(canvas: HTMLCanvasElement) {
       target = index
       held = paused
       if (held) stop()
-      if (!document.hidden) draw()
+      if (held && !document.hidden) draw()
       request()
     },
     dispose() {

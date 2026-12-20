@@ -21,7 +21,12 @@ const expo = gsap.parseEase('expo.out')
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
 const stops = [0, 1, 2, 3] as const
 type Stop = (typeof stops)[number]
-const labels = { 0: 'The signal', 1: 'Order book', 2: 'Crossover', 3: 'The crowd' }
+const labels = {
+  0: 'The signal',
+  1: 'Order book',
+  2: 'Crossover',
+  3: 'The crowd',
+}
 export type OverlayHandle = {
   setLoad: (fraction: number) => void
   frame: (paths: number[], lensProgress: number, introSeconds: number, origin: Vector2) => void
@@ -169,6 +174,9 @@ function motion(root: HTMLDivElement, still: boolean) {
     oy = 0.5
   let dirty = true,
     alive = true
+  const previousPaths = [-1, -1, -1, -1]
+  let previousLens = -1,
+    previousIntro = -1
   let previousPrompt = -1,
     previousPercent = -1
   const resize = () => {
@@ -202,7 +210,17 @@ function motion(root: HTMLDivElement, still: boolean) {
       ring.setAttribute('aria-valuenow', String(percent))
     },
     frame(paths: number[], lensProgress: number, introSeconds: number, origin: Vector2) {
+      if (
+        !dirty &&
+        previousIntro === introSeconds &&
+        previousLens === lensProgress &&
+        previousPaths.every((v, i) => v === paths[i])
+      )
+        return
       if (dirty) measure()
+      previousIntro = introSeconds
+      previousLens = lensProgress
+      for (let i = 0; i < paths.length; i++) previousPaths[i] = paths[i]
       origin.set(ox, oy)
       const t = still && introSeconds >= 0 ? 5 : introSeconds
       loading.time(Math.max(0, t + 0.2), true)

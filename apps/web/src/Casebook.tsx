@@ -42,6 +42,8 @@ export const caseOf = (scenario: Scenario) =>
 
 const compact = '(max-aspect-ratio: 11/10), (max-width: 820px), (max-height: 500px)'
 const reduce = '(prefers-reduced-motion: reduce)'
+const liftMs = 560
+const turnMs = 580
 let viewed = false
 
 type Props = {
@@ -96,13 +98,13 @@ export function Casebook({ initial, onOpen }: Props) {
     viewed = true
     if (ready) return
     if (still) return setReady(true)
-    const timer = window.setTimeout(() => setReady(true), 960)
+    const timer = window.setTimeout(() => setReady(true), liftMs)
     return () => clearTimeout(timer)
   }, [ready, still])
   useLayoutEffect(() => {
     if (turn === null) return
     if (still) return change(null)
-    const timer = window.setTimeout(() => change(null), 1020)
+    const timer = window.setTimeout(() => change(null), turnMs)
     return () => clearTimeout(timer)
   }, [turn, still])
 
@@ -155,7 +157,13 @@ export function Casebook({ initial, onOpen }: Props) {
         <div
           className="stage-box"
           ref={stageBox}
-          style={{ '--book-scale': scale } as CSSProperties}
+          style={
+            {
+              '--book-scale': scale,
+              '--lift-time': liftMs + 'ms',
+              '--turn-time': turnMs + 'ms',
+            } as CSSProperties
+          }
         >
           <canvas ref={halo} className="case-aura" aria-hidden="true" />
           <JournalBook {...{ index, turn, stacked, still, ready }} />

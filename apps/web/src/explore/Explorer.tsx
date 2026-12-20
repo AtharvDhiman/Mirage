@@ -97,7 +97,9 @@ export function Explorer({ chapter, action, onAction, children }: Props) {
       draw(ctx, w, h, progress.current, yaw, pitch)
       ctx.restore()
     }
-    redraw.current = render
+    redraw.current = () => {
+      if (!frame) render()
+    }
     function wake() {
       if (!frame) frame = requestAnimationFrame(rotate)
     }
@@ -114,7 +116,8 @@ export function Explorer({ chapter, action, onAction, children }: Props) {
     const resize = new ResizeObserver(() => {
       w = canvas.clientWidth
       h = canvas.clientHeight
-      const scale = Math.min(devicePixelRatio, 2)
+      if (!w || !h) return
+      const scale = Math.min(devicePixelRatio, 1.7, Math.sqrt(440000 / (w * h)))
       canvas.width = Math.round(w * scale)
       canvas.height = Math.round(h * scale)
       ctx?.setTransform(scale, 0, 0, scale, 0, 0)

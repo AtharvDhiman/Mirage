@@ -11,31 +11,44 @@ const spine = `
   const float tau = 6.283185307;
   vec3 path(float s, float side) {
     float x = 2.*s-1., a=uAspect, t=uTime, p=tau*s;
-    float phase = x*4.52 - t*.42 + .28*sin(3.*x+t*.33);
-    float wave = sin(phase);
+    // The branch conditions are uniform across the draw. Only the two
+    // participating curves need to be evaluated during a normal transition.
+    vec3 v=vec3(0.);
     // Flash & Harbor. The current leader comes forward at the crossing.
-    vec3 v=uMix[0]*vec3(x*1.09*a,
-       side*(.38+.11*uCrowd)*wave+.13*cos(phase*1.44+t*.31)+side*.095*uLead,
-       side*(.5*cos(phase)+.21*uLead));
+    if (uMix[0]>0.) {
+      float phase = x*4.52 - t*.42 + .28*sin(3.*x+t*.33);
+      v=uMix[0]*vec3(x*1.09*a,
+         side*(.38+.11*uCrowd)*sin(phase)+.13*cos(phase*1.44+t*.31)+side*.095*uLead,
+         side*(.5*cos(phase)+.21*uLead));
+    }
     // Lab. Twinned price paths wind around the same horizontal axis.
-    float h=x*9.65+t*.69;
-    float r=.47+.12*cos(x*4.+t*.41);
-    v+=uMix[1]*vec3(1.04*a*x,side*r*sin(h)+x*.16,side*r*cos(h));
+    if (uMix[1]>0.) {
+      float h=x*9.65+t*.69;
+      float r=.47+.12*cos(x*4.+t*.41);
+      v+=uMix[1]*vec3(1.04*a*x,side*r*sin(h)+x*.16,side*r*cos(h));
+    }
     // Evidence. An interlocking pair of receipt links.
-    float q=p+side*.19*sin(t*.31);
-    v+=uMix[2]*vec3(a*(side*.306+.458*cos(q)),
-       .58*sin(q)+side*.26*cos(q)+side*.035,.61*side*sin(q-.38));
+    if (uMix[2]>0.) {
+      float q=p+side*.19*sin(t*.31);
+      v+=uMix[2]*vec3(a*(side*.306+.458*cos(q)),
+         .58*sin(q)+side*.26*cos(q)+side*.035,.61*side*sin(q-.38));
+    }
     // History. Ordered samples sweep from left to right as a rolling envelope.
-    float k=x*7.1-t*.49;
-    float peaks=pow(.5+.5*cos(k+.33*side),3.);
-    v+=uMix[3]*vec3(a*x*1.035,
-       -.32+.80*peaks+side*.14+.18*sin(x*3.+t*.46),.38*side+.3*sin(k));
+    if (uMix[3]>0.) {
+      float k=x*7.1-t*.49;
+      float peaks=.5+.5*cos(k+.33*side);
+      v+=uMix[3]*vec3(a*x*1.035,
+         -.32+.80*peaks*peaks*peaks+side*.14+.18*sin(x*3.+t*.46),.38*side+.3*sin(k));
+    }
     // Method. Both streams follow the same commit, decision and replay loop.
-    v+=uMix[4]*vec3(.80*a*sin(p)+side*.05,
-       .486*sin(p*2.)+.11*side+.128*sin(p+t*.4),.46*cos(p)+side*.105);
-    float f=1.-abs(x);
-    v.y+=uTurn*.26*side*cos(p)*sin(3.14*f);
-    v.z+=uTurn*.42*cos(p*2.);
+    if (uMix[4]>0.) {
+      v+=uMix[4]*vec3(.80*a*sin(p)+side*.05,
+         .486*sin(p*2.)+.11*side+.128*sin(p+t*.4),.46*cos(p)+side*.105);
+    }
+    if (uTurn>0.) {
+      v.y+=uTurn*.26*side*cos(p)*sin(3.14*(1.-abs(x)));
+      v.z+=uTurn*.42*cos(p*2.);
+    }
     return v;
   }
   void section(float u, float side, out vec3 pt, out vec3 ax, out vec3 ay, out float rad) {
@@ -138,11 +151,12 @@ const hairline = `
 `
 
 function geometry(compact: boolean) {
-  const steps = compact ? 112 : 192,
-    edges = compact ? 14 : 24
+  const steps = compact ? 84 : 128,
+    edges = compact ? 14 : 18
   const vertices: number[] = [],
     faces: number[] = [],
     lines: number[] = [],
+    segments: number[] = [],
     lights: number[] = []
   for (const side of [1, -1]) {
     for (let i = 0; i <= steps; i++) {
@@ -153,18 +167,23 @@ function geometry(compact: boolean) {
         if (i < steps) faces.push(a, b, a + edges, b, b + edges, a + edges)
       }
     }
-    for (let i = 0; i < (compact ? 23 : 40); i++) {
+    // Share endpoints between successive segments so the animated section
+    // and its tangent are evaluated once per point on each fine strand.
+    for (let i = 0; i < (compact ? 18 : 30); i++) {
       const seed = (i + 1) * 2.39996
-      const samples = compact ? 70 : 120
-      for (let j = 0; j < samples; j++)
-        lines.push(j / samples, seed, side, (j + 1) / samples, seed, side)
+      const samples = compact ? 56 : 88
+      for (let j = 0; j <= samples; j++) {
+        const index = lines.length / 3
+        lines.push(j / samples, seed, side)
+        if (j) segments.push(index - 1, index)
+      }
     }
     for (let i = 0; i < (compact ? 145 : 350); i++)
       lights.push((i * 0.61803) % 1, 2.39996 * i, side)
   }
   const buffer = (points: number[]) =>
     new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  return [buffer(vertices).setIndex(faces), buffer(lines), buffer(lights)]
+  return [buffer(vertices).setIndex(faces), buffer(lines).setIndex(segments), buffer(lights)]
 }
 
 export function ribbon(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {

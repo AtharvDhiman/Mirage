@@ -41,14 +41,15 @@ export function usePageMotion(screen: Screen) {
     window.scrollTo(0, 0)
     if (quiet.matches) return
     const steps: Animation[] = []
-    const animate = (node: Element, from: Keyframe, duration: number, delay = 0) => {
+    const animate = (node: Element, dx: number, opacity: number, duration: number) => {
       steps.push(
-        node.animate([from, { opacity: 1, transform: 'none' }], {
-          duration,
-          delay,
-          easing: curve,
-          fill: 'backwards',
-        }),
+        node.animate(
+          [
+            { opacity, translate: `${dx}px 0` },
+            { opacity: 1, translate: 'none' },
+          ],
+          { duration, easing: curve },
+        ),
       )
     }
     const main = document.querySelector('.ledger main')
@@ -56,26 +57,16 @@ export function usePageMotion(screen: Screen) {
     if (outside(screen) || outside(before)) {
       // Browsers without snapshot transitions still get an entrance.
       const next = document.querySelector('.ledger, .case-frame, .ms-overlay')
-      if (!active && next) animate(next, { opacity: 0, transform: 'translateY(9px)' }, 390)
+      if (!active && next) animate(next, 0, 0.25, 260)
     } else if (main) {
       const sign = routes.indexOf(screen as Page) > routes.indexOf(before as Page) ? 1 : -1
+      // Animate the visible columns together. Keep panel transforms and the
+      // vertical coordinates used for sticky scenes and chart input intact.
       const title = main.querySelector('.flow-copy')
-      if (title) animate(title, { opacity: 0, transform: `translate3d(${sign * 18}px,5px,0)` }, 390)
-      // A transformed chapter can shift the destination of an immediate Explore click.
-      const rows = main.querySelectorAll(
-        ':scope > :not(.alerts,.hero,.flow-scene,.explorer,.queue-chapter,dialog)',
-      )
-      rows.forEach((row, i) => {
-        animate(
-          row,
-          {
-            opacity: 0.12,
-            transform: `perspective(1400px) translate3d(${sign * 12}px,12px,-20px) rotateX(-1.1deg)`,
-          },
-          440,
-          Math.min(i, 3) * 36,
-        )
-      })
+      if (title) animate(title, sign * 12, 0.08, 250)
+      for (const column of main.querySelectorAll('.scene-stage, .scene-copy, :scope > .controls')) {
+        animate(column, sign * 7, 0.38, 280)
+      }
     }
     const cancel = () => steps.forEach((step) => step.cancel())
     quiet.addEventListener('change', cancel)

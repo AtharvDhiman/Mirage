@@ -12,9 +12,25 @@ function gloss(fold: number, pitch: number) {
 // Two queues of orders seen edge-on. Each packet shares a section of the
 // projected strip, so the thread lines and execution lights stay attached to
 // the surface as its folds turn. The precise values live in the chart below.
-export function canvasFlow(ctx: CanvasRenderingContext2D) {
-  const count = 192
-  const strands = 23
+export function canvasFlow(ctx: CanvasRenderingContext2D, mode: 'hero' | 'background' = 'hero') {
+  const background = mode === 'background'
+  const count = background ? 72 : 128
+  const strands = background ? 15 : 23
+  const first = background ? 2 : 4,
+    last = strands - first - 1,
+    mid = (strands - 1) / 2
+  // Only the outer threads flutter. The rest have a fixed displacement
+  // across every fold. Skip unused interior samples on the hero mesh.
+  const threads = Array.from({ length: strands }, (_, j) => {
+    const v = ((j - first) / (last - first)) * 2 - 1
+    return {
+      j,
+      v,
+      flare: Math.sign(v) * max(0, Math.abs(v) - 1),
+      dy: 0.018 * v * v,
+      dz: 0.03 * sin(v * PI),
+    }
+  }).filter(({ j }) => j <= first || j >= last || j === mid || j % 2 === 0)
   const lanes = ['#f0c6a2', '#c6d9e9']
   // Both halves meet in silver at the crossing of the continuous loop.
   const silver = [230, 230, 232]
@@ -45,14 +61,12 @@ export function canvasFlow(ctx: CanvasRenderingContext2D) {
   // Stable seeds keep the stopped and reduced-motion frames reproducible.
   let seed = 137
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  const particles = Array.from({ length: 650 }, () => ({
+  const particles = Array.from({ length: background ? 144 : 440 }, () => ({
     x: random(),
     y: random(),
     z: random(),
     phase: random() * turn,
   }))
-  const first = 4,
-    last = strands - 5
   return (
     width: number,
     height: number,
@@ -176,14 +190,13 @@ export function canvasFlow(ctx: CanvasRenderingContext2D) {
         s.weight = (0.83 + 0.14 * bias * side * (1 - joint)) * (0.83 + 0.25 * z)
         s.z = z * coX * coY + y * siX - (x * siY) / span
         const halo = bend * open + a * (evidence + method)
-        for (let j = 0; j < strands; j++) {
-          const v = ((j - first) / (last - first)) * 2 - 1
-          const flare = Math.sign(v) * max(0, Math.abs(v) - 1)
-          const across = v + flare * (0.5 + 0.8 * sin(halo + j * 0.13 + t * 0.25))
+        const flutter = 0.055 * sin(halo + t * 0.6)
+        for (const thread of threads) {
+          const { j, v, flare } = thread
+          const across = flare ? v + flare * (0.5 + 0.8 * sin(halo + j * 0.13 + t * 0.25)) : v
           const localX = x + across * dx * span
-          const localY =
-            (y + across * dy + flare * 0.055 * sin(halo + t * 0.6) + 0.018 * v * v) * span
-          const localZ = (z + across * dz + 0.03 * sin(v * PI)) * span
+          const localY = (y + across * dy + flare * flutter + thread.dy) * span
+          const localZ = (z + across * dz + thread.dz) * span
           const rx = localX * coY + localZ * siY
           const rz = localZ * coY - localX * siY
           const k = lens / (lens - rz * coX - localY * siX)
@@ -192,7 +205,6 @@ export function canvasFlow(ctx: CanvasRenderingContext2D) {
         }
       }
     }
-    const mid = (strands - 1) / 2
     if (lab) {
       ctx.strokeStyle = '#eff2f8'
       ctx.fillStyle = '#eff2f8'
@@ -274,7 +286,7 @@ export function canvasFlow(ctx: CanvasRenderingContext2D) {
       ctx.stroke()
     }
     // A sparse halo of individual order points breaks up the silhouette.
-    const dots = (small ? 125 : 325) * (1 + crowd)
+    const dots = particles.length * (small ? 0.24 : 0.5) * (1 + crowd)
     for (let i = 0; i < dots; i++) {
       const m = particles[i]
       const offset = m.x + t * (0.028 + m.z * 0.025)

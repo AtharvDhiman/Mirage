@@ -219,14 +219,13 @@
   transition: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ledger[data-depth-motion='running'] .bot[data-in-view] {
+  .ledger[data-depth-motion='running'] .bot[data-in-view] .fill-dial {
     --sweep: var(--travel, 0.5);
     --rank-rise: var(--reveal, 1);
   }
   .ledger[data-depth-motion='running'] .bot[data-in-view] .fill-dial svg {
     transform: translateY(-50%) perspective(130px) rotateX(calc(57deg - 39deg * var(--sweep)))
       rotateY(calc(24deg * var(--sweep) - 12deg)) scale(calc(0.78 + 0.22 * var(--rank-rise)));
-    transition: transform 0.32s var(--settle);
   }
   .ledger[data-depth-motion='running'] .bot[data-in-view] .filled-arc {
     transition: stroke-dashoffset 0.57s var(--settle);
@@ -237,7 +236,10 @@
   .ledger[data-depth-motion='running'] .bot[data-in-view] .totals strong {
     animation: value-settle 0.45s var(--settle);
   }
-  .ledger[data-depth-motion='running'] .bot[data-in-view] .mark:is(:hover, :focus-visible) .rank-face {
+  .ledger[data-depth-motion='running']
+    .bot[data-in-view]
+    .mark:is(:hover, :focus-visible)
+    .rank-face {
     --lift: 4px;
     transition:
       transform 0.24s var(--settle),
@@ -251,7 +253,16 @@
     background: linear-gradient(110deg, transparent 41%, #ffffff14 46%, #fff4 50%, transparent 56%);
     mask-image: linear-gradient(transparent, black 15% 82%, transparent);
     background-size: 280% 100%;
-    background-position: calc(100% - var(--sweep) * 100%) 0;
+    background-position: 30% 0;
+    animation: rank-sheen 0.48s ease-out both;
+  }
+  @keyframes rank-sheen {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
   }
   @keyframes value-settle {
     from {

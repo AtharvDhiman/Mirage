@@ -89,10 +89,11 @@ export function attachLens(
   options: LensOptions,
 ): () => void {
   const [restU, restV] = unproject(neutral, ...neutral(...options.focus, 0), lensDepth)
-  const rx = spring(0, 40, 11),
-    ry = spring(0, 40, 11)
-  const u = spring(restU, 120, 20),
-    v = spring(restV, 120, 20)
+  const ink = lens.querySelector<HTMLElement>('.lens-ink')!
+  const rx = spring(0, 78, 16),
+    ry = spring(0, 78, 16)
+  const u = spring(restU, 260, 29),
+    v = spring(restV, 260, 29)
   const angle = spring(-23, 80, 16)
   const springs = [rx, ry, u, v, angle]
   const events = new AbortController()
@@ -112,8 +113,8 @@ export function attachLens(
     lens.style.setProperty('--u', String(u.value))
     lens.style.setProperty('--v', String(v.value))
     lens.style.setProperty('--r', angle.value + 'deg')
-    lens.style.setProperty('--sx', x + 'px')
-    lens.style.setProperty('--sy', y + 'px')
+    // Keep the enlarged plate centered under the lens without moving layout.
+    ink.style.transform = 'scale(1.44) translate3d(' + -x + 'px,' + -y + 'px,0)'
     options.inspect(x)
   }
 
@@ -245,6 +246,7 @@ export function attachLens(
     cancelAnimationFrame(frame)
     window.clearTimeout(retry)
     for (const key of ['--rx', '--ry']) book.style.removeProperty(key)
-    for (const key of ['--u', '--v', '--r', '--sx', '--sy']) lens.style.removeProperty(key)
+    for (const key of ['--u', '--v', '--r']) lens.style.removeProperty(key)
+    ink.style.removeProperty('transform')
   }
 }

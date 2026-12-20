@@ -47,11 +47,15 @@ export function queueField(ctx: CanvasRenderingContext2D, a: Replay, b: Replay) 
     const inclination = 0.58 + phase * 0.21
     const scale = min(w / 15.6, h / 13.3)
     const line = min(1, scale / 14)
+    const cosTurn = cos(turn),
+      sinTurn = sin(turn)
+    const cosTilt = cos(inclination),
+      sinTilt = sin(inclination)
     const camera = (x: number, y: number, z: number): XY => {
-      const across = x * cos(turn) - z * sin(turn)
-      const along = x * sin(turn) + z * cos(turn)
-      const k = (scale * lens) / (lens - along * cos(inclination) - y * sin(inclination))
-      return [w / 2 + across * k, h * 0.51 + (along * sin(inclination) - y * cos(inclination)) * k]
+      const across = x * cosTurn - z * sinTurn
+      const along = x * sinTurn + z * cosTurn
+      const k = (scale * lens) / (lens - along * cosTilt - y * sinTilt)
+      return [w / 2 + across * k, h * 0.51 + (along * sinTilt - y * cosTilt) * k]
     }
     const square = (x: number, y: number, z: number, d: number) => [
       camera(x - d, y, z - d),
@@ -78,7 +82,7 @@ export function queueField(ctx: CanvasRenderingContext2D, a: Replay, b: Replay) 
     sideFace(base, foot, near, '#111116', '#ffffff38')
     face(base, '#16161a', colors[1] + 'a0', line)
     face(square(0, -0.04, 0, 5.05), '#1d1d21', colors[1] + '70', line)
-    for (const tile of tiles) tile.distance = tile.x * sin(turn) + tile.z * cos(turn)
+    for (const tile of tiles) tile.distance = tile.x * sinTurn + tile.z * cosTurn
     tiles.sort((m, n) => m.distance - n.distance)
     const lit = ramp(w * 0.25, h * 0.25, w * 0.55, h * 0.26, [
       colors[2],
@@ -99,10 +103,10 @@ export function queueField(ctx: CanvasRenderingContext2D, a: Replay, b: Replay) 
       const filled = visited && !!r.ranks[i].entry
       const unknown = visited && r.ranks[i].outcome === 'unknownEntry'
       const y = filled ? 1.34 : visited ? 0.17 : 0.04
-      const lower = square(x, 0, z, 0.453)
       const upper = square(x, y, z, 0.453)
       const p = upper[0]
       if (visited) {
+        const lower = square(x, 0, z, 0.453)
         const glaze = ramp(
           p[0],
           p[1],
@@ -152,6 +156,10 @@ export function queueField(ctx: CanvasRenderingContext2D, a: Replay, b: Replay) 
     ctx.lineTo(bx, by - scale * 3)
     ctx.stroke()
   }
+  // Each strand shares its curvature with the other 23 in its bundle.
+  const segments = 72
+  const center = new Float32Array(segments + 1)
+  const spread = new Float32Array(segments + 1)
   return (w: number, h: number, rank: number, phase: number, tilt: number) => {
     ctx.clearRect(0, 0, w, h)
     // The filaments run under the books and cross with the camera turn.
@@ -165,19 +173,23 @@ export function queueField(ctx: CanvasRenderingContext2D, a: Replay, b: Replay) 
         tint + '00',
       ])
       const sign = side === 0 ? 1 : -1
-      for (let i = 0; i < 24; i++) {
-        const shift = i / 23 - 0.5
+      for (let j = 0; j <= segments; j++) {
+        const t = (j / segments - 0.5) * 2 * PI
+        const arc = sin(1.4 * t + phase * 3.2 - 1)
+        center[j] = h * (0.52 + sign * (0.24 * arc + 0.06 * sin(3 * t + phase)))
+        spread[j] = h * sign * 0.28 * cos(2 * t - 4 * phase + side)
+      }
+      for (const bright of [false, true]) {
         ctx.beginPath()
-        for (let j = 0; j <= 112; j++) {
-          const u = j / 112
-          const t = (u - 0.5) * 6.28
-          const fold = cos(2 * t - 4 * phase + side)
-          const arc = sin(1.4 * t + phase * 3.2 - 1)
-          const y = 0.52 + sign * (0.24 * arc + 0.06 * sin(3 * t + phase) + 0.28 * shift * fold)
-          ctx.lineTo(u * w, h * y)
+        for (let i = 0; i < 24; i++) {
+          if ((i % 7 === 0) !== bright) continue
+          const shift = i / 23 - 0.5
+          ctx.moveTo(0, center[0] + shift * spread[0])
+          for (let j = 1; j <= segments; j++)
+            ctx.lineTo((j * w) / segments, center[j] + shift * spread[j])
         }
-        ctx.lineWidth = i % 7 === 0 ? 1.05 : 0.54
-        ctx.globalAlpha = i % 7 === 0 ? 0.62 : 0.34
+        ctx.lineWidth = bright ? 1.05 : 0.54
+        ctx.globalAlpha = bright ? 0.62 : 0.34
         ctx.stroke()
       }
     }

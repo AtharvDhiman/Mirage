@@ -9,8 +9,11 @@ type CaseInput = {
   onTurn: (index: number) => void
 }
 
-const interval = 1100
-const fields = 'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'
+// Only debounce sustained wheel gestures. Buttons and keyboard input may
+// advance as soon as the previous leaf has landed.
+const wheelInterval = 900
+const fields =
+  'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'
 const noSwipe =
   fields + ',.case-stage,button,a,label,summary,[role="button"],[role="link"],[role="slider"]'
 
@@ -33,9 +36,8 @@ export function useCaseInput({
   const current = useRef({ index, locked, still, onTurn })
   const pending = useRef<Step | null>(null)
   const lastStep = useRef(-Infinity)
-  const timer = useRef<number | null>(null)
 
-  const drain = useCallback(function flush() {
+  const drain = useCallback(() => {
     const state = current.current
     if (pending.current === null || state.locked) return
     const target = state.index + pending.current
@@ -43,24 +45,11 @@ export function useCaseInput({
       pending.current = null
       return
     }
-    const now = performance.now()
-    const remaining = lastStep.current + interval - now
-    if (!state.still && remaining > 0) {
-      // A later request changes the direction without pushing the deadline back.
-      if (timer.current === null) {
-        timer.current = window.setTimeout(() => {
-          timer.current = null
-          flush()
-        }, Math.max(120, Math.ceil(remaining)))
-      }
-      return
-    }
-    if (timer.current !== null) window.clearTimeout(timer.current)
-    timer.current = null
     pending.current = null
-    lastStep.current = now
+    lastStep.current = performance.now()
     // Multiple inputs can arrive before the next React commit.
     state.index = target
+    state.locked = !state.still
     state.onTurn(target)
   }, [])
 
@@ -121,8 +110,6 @@ export function useCaseInput({
       window.removeEventListener('touchstart', touchStart)
       window.removeEventListener('touchend', touchEnd)
       window.removeEventListener('touchcancel', cancelSwipe)
-      if (timer.current !== null) window.clearTimeout(timer.current)
-      timer.current = null
       pending.current = null
     }
   }, [request])
@@ -136,8 +123,7 @@ export function useCaseInput({
       if (modified(event) || editing(event)) return
       event.preventDefault()
       const scale = event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? window.innerHeight : 1
-      const delta =
-        Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
       const magnitude = Math.abs(delta) * scale
       if (!magnitude || !Number.isFinite(magnitude)) return
       const now = performance.now()
@@ -154,7 +140,7 @@ export function useCaseInput({
         recent.length >= 2 &&
         magnitude >= 8 &&
         magnitude >= 0.98 * average &&
-        now - lastStep.current >= interval
+        now - lastStep.current >= wheelInterval
       magnitudes.push(magnitude)
       if (magnitudes.length > 8) magnitudes.shift()
       if (impulse || sustained) {

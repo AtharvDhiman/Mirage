@@ -14,19 +14,34 @@ const ease = (x: number, a: number, b: number) => T.MathUtils.smoothstep(x, a, b
 // Frames at z = 0 are six world units tall. Drawings share this unit system
 // with the lens and the HTML overlay on both sides of a transition.
 function studio(scene: T.Scene) {
+  // Store the lattice once. Hardware bilinear filtering interpolates four
+  // neighbors for each octave without computing 16 sines per fragment.
+  const lattice = new Uint8Array(128 * 128)
+  for (let i = 0; i < lattice.length; i++) {
+    const hash = Math.sin(((i % 128) - 64) * 23.73 + ((i >> 7) - 64) * 98.84) * 4153.4
+    lattice[i] = Math.round((hash - Math.floor(hash)) * 255)
+  }
+  const noise = new T.DataTexture(lattice, 128, 128, T.RedFormat)
+  noise.minFilter = noise.magFilter = T.LinearFilter
+  noise.wrapS = noise.wrapT = T.RepeatWrapping
+  noise.needsUpdate = true
   const plane = new T.PlaneGeometry(2, 2)
   const material = new T.ShaderMaterial({
     depthWrite: false,
     depthTest: false,
-    uniforms: { uTime: { value: 0 }, uMode: { value: 0 } },
+    uniforms: {
+      uNoise: { value: noise },
+      uTime: { value: 0 },
+      uMode: { value: 0 },
+    },
     vertexShader: `varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,1.,1.);}`,
     fragmentShader: `
    varying vec2 vUv;
    uniform float uTime,uMode;
-   float hash(vec2 a){return fract(sin(dot(a,vec2(23.73,98.84)))*4153.4);}
+   uniform sampler2D uNoise;
    float noise(vec2 p){
      vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-     return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+     return texture2D(uNoise,(i+f+64.5)/128.).r;
    }
    void main(){
      vec2 p=vUv-.5;
@@ -93,7 +108,12 @@ function label(text: string, color: string, height: number, backed = false) {
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
   const out = new T.Sprite(
-    new T.SpriteMaterial({ map, transparent: true, depthWrite: false, depthTest: !backed }),
+    new T.SpriteMaterial({
+      map,
+      transparent: true,
+      depthWrite: false,
+      depthTest: !backed,
+    }),
   )
   if (backed) out.renderOrder = 5
   out.scale.set((c.width / c.height) * height, height, 1)
@@ -158,10 +178,18 @@ function orderBook(parent: T.Group) {
     80,
   )
   const matrix = new T.Matrix4()
+  const cool = new T.Color(steel),
+    warmTone = new T.Color(cream),
+    tint = new T.Color()
   book.add(tickets)
   const ring = new T.Mesh(
     new T.RingGeometry(2.3, 2.31, 140),
-    new T.MeshBasicMaterial({ side: T.DoubleSide, color: steel, transparent: true, opacity: 0.48 }),
+    new T.MeshBasicMaterial({
+      side: T.DoubleSide,
+      color: steel,
+      transparent: true,
+      opacity: 0.48,
+    }),
   )
   ring.rotation.x = Math.PI / 2
   ring.position.y = -1.98
@@ -194,7 +222,7 @@ function orderBook(parent: T.Group) {
         -1 - 4 * (1 - f),
       )
       tickets.setMatrixAt(i, matrix)
-      tickets.setColorAt(i, new T.Color(y < 3 ? steel : cream).multiplyScalar(f))
+      tickets.setColorAt(i, tint.copy(y < 3 ? cool : warmTone).multiplyScalar(f))
     }
     tickets.instanceMatrix.needsUpdate = true
     if (tickets.instanceColor) tickets.instanceColor.needsUpdate = true
@@ -221,26 +249,50 @@ function comparison(parent: T.Group) {
     const line = new T.Mesh(new T.TubeGeometry(path, 190, 0.023, 8, false), mat)
     const light = new T.Mesh(
       new T.TubeGeometry(path, 190, 0.066, 8, false),
-      new T.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.12, depthWrite: false }),
+      new T.MeshBasicMaterial({
+        color: tint,
+        transparent: true,
+        opacity: 0.12,
+        depthWrite: false,
+      }),
     )
     field.add(line, light)
-    const marks = pts.map((p, i) => {
-      const dot = new T.Mesh(new T.SphereGeometry(i === crossing - 1 ? 0.091 : 0.045, 14, 10), mat)
-      dot.position.copy(p)
-      field.add(dot)
-      const floor = new T.Mesh(
-        new T.CylinderGeometry(0.007, 0.007, 1, 6),
-        new T.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.46 }),
-      )
-      floor.scale.y = p.y + 1.46
-      floor.position.copy(p)
-      floor.position.y = p.y - floor.scale.y / 2
-      field.add(floor)
-      return { dot, floor }
+    const marks = new T.InstancedMesh(new T.SphereGeometry(1, 12, 8), mat, pts.length)
+    const floors = new T.InstancedMesh(
+      new T.CylinderGeometry(0.007, 0.007, 1, 6),
+      new T.MeshBasicMaterial({
+        color: tint,
+        transparent: true,
+        opacity: 0.46,
+      }),
+      pts.length,
+    )
+    const matrix = new T.Matrix4()
+    function mark(i: number, scale: number) {
+      const radius = (i === crossing - 1 ? 0.091 : 0.045) * scale
+      marks.setMatrixAt(i, matrix.makeScale(radius, radius, radius).setPosition(pts[i]))
+    }
+    pts.forEach((p, i) => {
+      mark(i, 1)
+      const height = p.y + 1.46
+      floors.setMatrixAt(i, matrix.makeScale(1, height, 1).setPosition(p.x, p.y - height / 2, p.z))
     })
+    field.add(marks, floors)
+    marks.computeBoundingSphere()
+    floors.computeBoundingSphere()
     const tag = label(isFlash ? 'FLASH' : 'HARBOR', tint, 0.25)
     field.add(tag)
-    return { path, line, light, marks, tag, isFlash }
+    return {
+      distance: path.getLengths(190),
+      pts,
+      line,
+      light,
+      marks,
+      floors,
+      mark,
+      tag,
+      isFlash,
+    }
   })
   const indicator = label('12', silver, 0.3)
   indicator.position.copy(point(crossing, false))
@@ -260,19 +312,18 @@ function comparison(parent: T.Group) {
     field.rotation.set(0.26 + 0.14 * shrink, 0.53 - 0.78 * ease(p, 0, 0.39) + 0.7 * shrink, 0.025)
     const count = followerCount(s.paths)
     const n = Math.min(20, count)
-    for (const { line, light, path, marks, tag, isFlash } of tracks) {
-      const distance = path.getLengths(190)
+    for (const { line, light, distance, pts, marks, floors, mark, tag, isFlash } of tracks) {
       const normalized = distance[10 * (n - 1)] / distance[190]
       const limit = Math.ceil(normalized * 190) * 48
       line.geometry.setDrawRange(0, limit)
       light.geometry.setDrawRange(0, limit)
-      tag.position.copy(point(n, isFlash))
+      tag.position.copy(pts[n - 1])
       tag.position.y += isFlash && n >= 12 ? -0.32 : 0.32
       tag.position.x += 0.22
-      for (const [i, { dot, floor }] of marks.entries()) {
-        dot.visible = floor.visible = i < n
-        dot.scale.setScalar(i === n - 1 ? 1.16 + 0.15 * Math.sin(3 * s.time) : 1)
-      }
+      if (marks.count !== n) mark(marks.count - 1, 1)
+      marks.count = floors.count = n
+      mark(n - 1, 1.16 + 0.15 * Math.sin(3 * s.time))
+      marks.instanceMatrix.needsUpdate = true
     }
     indicator.visible = n >= crossing
   }
@@ -282,14 +333,14 @@ function crowd(parent: T.Group, phone: boolean) {
     finale = new T.Group()
   parent.add(orders, finale)
   const ribbon = sculpture(finale, true, phone)
-  const tile = new RoundedBoxGeometry(0.344, 0.344, 0.122, 2, 0.038)
+  const tile = new RoundedBoxGeometry(0.344, 0.344, 0.122, phone ? 1 : 2, 0.038)
   const tickets = new T.InstancedMesh(
     tile,
     new T.MeshStandardMaterial({ roughness: 0.4, metalness: 0.36 }),
     100,
   )
   const dot = new T.InstancedMesh(
-    new T.SphereGeometry(0.046, 10, 8),
+    new T.SphereGeometry(0.046, phone ? 8 : 10, phone ? 6 : 8),
     new T.MeshBasicMaterial(),
     100,
   )

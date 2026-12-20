@@ -78,7 +78,7 @@ function run(
   const meter = { value: 0 }
   const fill = gsap.to(meter, {
     value: 1,
-    duration: still || returning ? 0 : 0.6,
+    duration: still || returning ? 0 : 0.24,
     ease: 'power2.out',
     onUpdate: () => overlay.setLoad(meter.value),
   })
@@ -107,10 +107,11 @@ function run(
       const gl = canvas.getContext('webgl2', {
         alpha: false,
         antialias: false,
+        failIfMajorPerformanceCaveat: !still,
         powerPreference: 'high-performance',
       })
-      if (gl) {
-        visual = createWorld(canvas, gl, still)
+      if (gl) visual = createWorld(canvas, gl, still)
+      if (visual) {
         canvas.dataset.renderer = 'webgl2'
         reshape()
       } else fallback()
@@ -126,6 +127,7 @@ function run(
     down = -1
   }
   function move(e: PointerEvent) {
+    if (scroll.menuOpen) return
     const { clientX: x, clientY: y } = e
     const u = x / state.width,
       v = 1 - y / state.height
@@ -195,8 +197,9 @@ function run(
   function tick() {
     const now = performance.now()
     if (!visual || document.hidden || contextLost) return
-    const intro = still || returning ? 6 : (now - readyAt) / 1000 - 0.75
+    const intro = still || returning ? 6 : Math.min(5, (now - readyAt) * 0.0026 - 0.2)
     const { index, mix, lens } = scroll.advance(now, intro)
+    if (scroll.menuOpen && !dirty) return
     overlay.frame(state.paths, lens, intro, state.origin)
     state.index = index
     state.progress = index === 2 ? magnify(mix, state, lensSize) : mix
@@ -208,7 +211,7 @@ function run(
       !dirty &&
       ((still && last.every((p, i) => p === state.paths[i])) ||
         intro < -0.06 ||
-        now - lastFrame < 1000 / 65)
+        now - lastFrame < 12)
     )
       return
     state.paths.forEach((p, i) => {
@@ -225,9 +228,11 @@ function run(
     }
     const delta = Math.abs(state.paths[1] - previousBook)
     previousBook = state.paths[1]
+    const damping = 0.92 ** (state.dt * 60)
     state.bookAngle +=
-      (0.0001 * 2 * Math.PI * Math.min(1 + delta * 3000, 13.043) * state.dt) / 0.016 + drag
-    drag *= 0.92
+      (0.0001 * 2 * Math.PI * Math.min(1 + delta * 3000, 13.043) * state.dt) / 0.016 +
+      (drag * (1 - damping)) / 0.08
+    drag *= damping
     visual.render(state)
     dirty = false
   }

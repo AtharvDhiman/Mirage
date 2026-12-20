@@ -104,13 +104,13 @@ export function useChapterScroll({ root, stage, running, stops, paint, initial =
       const refresh = dirty || !previous
       if (dirty) measure()
       const goal = targets.length ? between(scrollY, targets, points) : manual
-      const ease = previous && running ? 1 - Math.exp(-Math.min(50, now - previous) / 74) : 1
+      const ease = previous && running ? 1 - Math.exp(-Math.min(55, now - previous) / 43) : 1
       previous = now
       if (!refresh && goal === current) return
       current += (goal - current) * ease
-      if (Math.abs(goal - current) < 0.0005) current = goal
+      if (Math.abs(goal - current) < 0.001) current = goal
       const index = points.reduce(
-        (best, p, i) => (Math.abs(p - current) < Math.abs(points[best] - current) ? i : best),
+        (best, p, i) => (Math.abs(p - current) <= Math.abs(points[best] - current) ? i : best),
         0,
       )
       if (active !== index) {

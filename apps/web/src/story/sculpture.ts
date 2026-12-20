@@ -76,8 +76,8 @@ export function metalPlate(tint: string) {
 export function sculpture(parent: T.Group, flowing: boolean, phone: boolean) {
   const uniforms = { uTime: { value: 0 }, uWidth: { value: 3.6 } }
   const defines = flowing ? { FLOW: 1 } : {}
-  const slices = phone ? 288 : 480
-  const body = new T.PlaneGeometry(1, 1, slices, phone ? 44 : 64)
+  const slices = phone ? 160 : 256
+  const body = new T.PlaneGeometry(1, 1, slices, phone ? 28 : 40)
   const material = new T.ShaderMaterial({
     uniforms,
     defines,
@@ -126,15 +126,19 @@ export function sculpture(parent: T.Group, flowing: boolean, phone: boolean) {
   parent.add(surface)
   const coordinates: number[] = []
   const count = phone ? 38 : 68
-  const rad = phone ? 120 : 220
+  const rad = phone ? 96 : 156
+  const indices: number[] = []
   for (let i = 0; i < count; i++) {
     const phase = i * 2.39996
     const spread = 1.06 + 0.48 * Math.pow(i / count, 1.4) + 0.1 * Math.cos(phase)
-    for (let j = 0; j < rad; j++) {
-      coordinates.push(j / rad, phase, spread, (j + 1) / rad, phase, spread)
+    for (let j = 0; j <= rad; j++) {
+      const vertex = coordinates.length / 3
+      coordinates.push(j / rad, phase, spread)
+      if (j > 0) indices.push(vertex - 1, vertex)
     }
   }
   const lines = new T.BufferGeometry()
+  lines.setIndex(indices)
   lines.setAttribute('position', new T.Float32BufferAttribute(coordinates, 3))
   const wire = new T.ShaderMaterial({
     uniforms,

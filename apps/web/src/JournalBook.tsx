@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { memo, useLayoutEffect, useRef } from 'react'
 import { sample } from '../../../packages/data'
 import { changes, replay, type Replay } from '../../../packages/engine'
 import { money } from './shared'
@@ -208,7 +208,7 @@ function Depth({ data, index }: { data: Book; index: number }) {
   )
 }
 
-function Plate({
+const Plate = memo(function Plate({
   index,
   side,
   detailed = false,
@@ -252,7 +252,7 @@ function Plate({
       </div>
     </div>
   )
-}
+})
 
 type BookProps = {
   index: number

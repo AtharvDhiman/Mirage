@@ -28,6 +28,11 @@ test('scrolling changes the projection while keyboard input still picks exact ch
   await expect(page.locator('.bot.Harbor .filled-arc')).toHaveAttribute('stroke-dashoffset', '20')
   const wall = await matrix(page, '.profit-back')
   const dial = await matrix(page, '.Flash .fill-dial svg')
+  // The browser must be free to scroll even while the chapter is animating.
+  const nativeWheel = await stage(page).evaluate((el) =>
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: 265, bubbles: true, cancelable: true })),
+  )
+  expect(nativeWheel).toBe(true)
   await page.mouse.move(30, 280)
   await page.mouse.wheel(0, 265)
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(210)

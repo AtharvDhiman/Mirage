@@ -333,28 +333,24 @@
   background: var(--action);
   pointer-events: none;
   transform-origin: left center;
-  transition: transform 0.46s cubic-bezier(0.21, 0.78, 0.24, 1);
+  transition: transform 0.28s cubic-bezier(0.21, 0.78, 0.24, 1);
 }
 @media (prefers-reduced-motion: no-preference) {
   html::view-transition {
     pointer-events: none;
   }
+  html::view-transition-group(root) {
+    animation-duration: 0.26s;
+  }
   html::view-transition-old(root) {
-    animation: mirage-depart 0.34s cubic-bezier(0.4, 0, 0.2, 1) both;
+    animation: mirage-dissolve 0.26s ease-in-out both;
   }
   html::view-transition-new(root) {
-    animation: mirage-arrive 0.48s cubic-bezier(0.2, 0.73, 0.21, 1) both;
+    animation: mirage-dissolve 0.26s ease-in-out reverse both;
   }
-  @keyframes mirage-depart {
+  @keyframes mirage-dissolve {
     to {
       opacity: 0;
-      transform: scale(1.024);
-    }
-  }
-  @keyframes mirage-arrive {
-    from {
-      opacity: 0;
-      transform: perspective(1800px) translate3d(0, 12px, -28px);
     }
   }
 }

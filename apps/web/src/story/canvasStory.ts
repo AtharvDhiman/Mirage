@@ -150,6 +150,16 @@ export function canvasStory(canvas: HTMLCanvasElement): Visual {
     c.globalAlpha = 1
   }
 
+  // Reuse the radial cross sections across wires and animation frames.
+  const stations = Array.from({ length: 204 }, () => ({
+    axisX: 0,
+    axisY: 0,
+    radius: 0,
+    depth: 0,
+    thick: 0,
+    sinTwist: 0,
+    cosTwist: 0,
+  }))
   function vortex(s: State) {
     const t = s.time,
       advance = s.paths[0]
@@ -191,12 +201,37 @@ export function canvasStory(canvas: HTMLCanvasElement): Visual {
     c.save()
     c.lineJoin = 'round'
     c.globalCompositeOperation = 'lighter'
+    for (let i = 0; i < segments; i++) {
+      const section = stations[i]
+      const theta = (i / segments) * tau
+      const a = theta * 2 + t * 0.23 + advance * 2
+      const twist = theta * 3 + t * 0.16
+      section.axisX = cos(theta) + 0.09 * sin(theta)
+      section.axisY = sin(theta) - 0.139 * cos(theta)
+      section.cosTwist = cos(twist)
+      section.sinTwist = sin(twist)
+      section.thick = 0.18 + 0.047 * cos(a) + 0.025 * sin(5 * theta - t * 0.43)
+      section.radius = 1 + 0.056 * sin(a) + 0.043 * cos(theta * 3 - t * 0.29)
+      section.depth = 0.094 * sin(a) + 0.052 * px * cos(theta)
+    }
     const t0 = t * 0.092 + advance
     for (let j = 0; j < wires; j++) {
       const offset = (j * tau) / wires
       const specular = (0.5 + 0.5 * cos(3 * offset - 0.41 * t)) ** 5
       c.beginPath()
-      for (let k = 0; k <= segments; k++) c.lineTo(...wire((k / segments) * tau, offset))
+      const co = cos(offset),
+        so = sin(offset)
+      for (let k = 0; k < segments; k++) {
+        const section = stations[k]
+        const z = section.depth + 0.16 * (section.sinTwist * co + section.cosTwist * so)
+        const r =
+          (section.radius + section.thick * (section.cosTwist * co - section.sinTwist * so)) /
+          (1 - 0.34 * z)
+        c.lineTo(
+          u + rx * (section.axisX * r + z * px * 0.13),
+          v + ry * (section.axisY * r + z * (0.42 + py * 0.21)),
+        )
+      }
       c.closePath()
       c.globalAlpha = 0.132 + 0.37 * specular
       c.lineWidth = 0.59 + 0.54 * specular
@@ -677,7 +712,13 @@ export function canvasStory(canvas: HTMLCanvasElement): Visual {
     screen.drawImage(layer.canvas, 0, 0, w, h)
   }
 
-  const trail = Array.from({ length: 8 }, () => ({ x: 0, y: 0, dx: 0, dy: 0, life: 0 }))
+  const trail = Array.from({ length: 8 }, () => ({
+    x: 0,
+    y: 0,
+    dx: 0,
+    dy: 0,
+    life: 0,
+  }))
   let cursor = 0
   function ripples(dt: number) {
     const r = min(w, h) * 0.082
@@ -709,7 +750,7 @@ export function canvasStory(canvas: HTMLCanvasElement): Visual {
       phone = width < 744
       h = max(1, height)
       unit = min(w, h)
-      dpr = min(devicePixelRatio || 1, w < 744 ? 1.75 : 1.5, sqrt(2300000 / (w * h)))
+      dpr = min(devicePixelRatio || 1, w < 744 ? 1.75 : 1.5, sqrt(1400000 / (w * h)))
       canvas.width = layer.canvas.width = Math.round(w * dpr)
       canvas.height = layer.canvas.height = Math.round(h * dpr)
     },

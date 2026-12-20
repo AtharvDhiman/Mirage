@@ -192,16 +192,12 @@ const finish =
     vec2 velocity = uHasFlow ? readField(uVelocity, vUv) : vec2(0.0);
     float speed = length(velocity);
     vec2 d = vUv - 0.5 - 0.02 * velocity / max(speed, 1.0);
-    vec3 total = vec3(0.0), weights = vec3(0.0);
-    for (int k = 0; k < 5; k++) {
-      float t = float(k) * 0.25;
-      vec2 tap = 0.5 + d * (1.0 - 0.008 * 1.35 * dot(d, d) * t);
-      vec3 weight = vec3(1.0 - t, 1.0 - 2.0 * abs(t - 0.5), t);
-      total += texture2D(uImage, tap).rgb * weight;
-      weights += weight;
-    }
-    // This is the only display transfer. Do not add Three's colorspace chunk here.
-    vec3 color = total / weights + min(speed, 1.0) * 0.035;
+    // Sample the centroid of each spectral band in three taps.
+    vec2 shear = d * (0.008 * 1.35 * dot(d, d));
+    vec2 center = 0.5 + d;
+    vec3 color = vec3(texture2D(uImage, center - 0.25 * shear).r,
+                      texture2D(uImage, center - 0.50 * shear).g,
+                      texture2D(uImage, center - 0.75 * shear).b) + min(speed, 1.0) * 0.035;
     color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
     float edge = smoothstep(0.2, 0.85, length(vUv - 0.5) * 1.15);
     color = mix(color, vec3(14.0, 13.0, 15.0) / 255.0, edge * uVignette);
@@ -245,12 +241,14 @@ export class Compositor {
     uSplats: new THREE.Uniform(Array.from({ length: batchSize }, () => new THREE.Vector4())),
   }
 
-  private readonly pending: THREE.Vector4[] = []
   private count = 0
   private speed = 0
   private last = 0
 
-  constructor(renderer: THREE.WebGLRenderer) {
+  private readonly economical: boolean
+
+  constructor(renderer: THREE.WebGLRenderer, economical: boolean) {
+    this.economical = economical
     this.renderer = renderer
     const gl2 = renderer.capabilities.isWebGL2
     const ext = renderer.extensions
@@ -268,7 +266,7 @@ export class Compositor {
         generateMipmaps: false,
       })
     }
-    this.scenes = Array.from({ length: 4 }, () => target(true))
+    this.scenes = Array.from({ length: 2 }, () => target(true))
     this.merged = target()
     this.velocity = Array.from({ length: 2 }, () => target(false, THREE.RGFormat))
     this.pressure = Array.from({ length: 2 }, () => target(false, THREE.RedFormat))
@@ -339,7 +337,7 @@ export class Compositor {
     for (const scene of this.scenes) scene.setSize(width, height)
     this.merged.setSize(width, height)
     const scale = Math.min(
-      256 / Math.min(width, height),
+      (this.economical ? 88 : 160) / Math.min(width, height),
       this.renderer.capabilities.maxTextureSize / Math.max(width, height),
     )
     const w = Math.max(1, Math.round(width * scale))
@@ -354,10 +352,9 @@ export class Compositor {
   splat(x: number, y: number, dx: number, dy: number) {
     if ((!dx && !dy) || !Number.isFinite(x + y + dx + dy)) return
     // Reuse storage even on high-rate pointing devices. Limit stale input after a stall.
-    if (this.count === 64) this.count--
-    const point = (this.pending[this.count] ??= new THREE.Vector4())
+    const point = this.shared.uSplats.value[Math.min(this.count, batchSize - 1)]
     point.set(x, y, dx * 500, dy * 500)
-    this.count++
+    if (this.count < batchSize) this.count++
   }
 
   private draw(material: THREE.ShaderMaterial, destination: Target | null) {
@@ -370,11 +367,11 @@ export class Compositor {
     const u = this.shared
     const elapsed = Math.max(0, time - this.last)
     this.last = time
-    const dissipation = Math.pow(0.969, elapsed * 60)
+    const dissipation = Math.pow(0.932, elapsed * 60)
     // Estimate the tail without a synchronous GPU readback. Once it drops below
     // a fraction of a pixel the next splat starts a fresh field.
     this.speed *= dissipation
-    if (this.speed < 0.005) {
+    if (this.speed < 0.01) {
       u.uHasFlow.value = false
       u.uVelocity.value = u.uPressure.value = null
       if (!this.count) return
@@ -384,26 +381,21 @@ export class Compositor {
     u.uDt.value = Math.min(elapsed, 0.05)
     u.uDissipation.value = dissipation
     // Advect once, folding in a batch of pointer events in the same draw.
-    for (let start = 0; start < Math.max(1, this.count); start += batchSize) {
-      u.uCount.value = Math.min(batchSize, this.count - start)
-      for (let i = 0; i < u.uCount.value; i++) {
-        const point = this.pending[start + i]
-        u.uSplats.value[i].copy(point)
-        this.speed = Math.min(500, this.speed + Math.hypot(point.z, point.w))
-      }
-      this.draw(this.passes.advect, this.velocity[1])
-      this.velocity.reverse()
-      u.uVelocity.value = this.velocity[0].texture
-      u.uHasFlow.value = true
-      u.uDt.value = 0
-      u.uDissipation.value = 1
+    u.uCount.value = this.count
+    for (let i = 0; i < this.count; i++) {
+      const point = u.uSplats.value[i]
+      this.speed = Math.min(500, this.speed + Math.hypot(point.z, point.w))
     }
+    this.draw(this.passes.advect, this.velocity[1])
+    this.velocity.reverse()
+    u.uVelocity.value = this.velocity[0].texture
+    u.uHasFlow.value = true
     this.count = 0
     this.draw(this.passes.divergence, this.divergence)
     u.uDivergence.value = this.divergence.texture
     // Multiplying the first stencil by the old pressure decay saves a separate pass.
     u.uDecay.value = warm ? Math.pow(0.991, elapsed * 60) : 0
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < (this.economical ? 3 : 6); i++) {
       this.draw(this.passes.jacobi, this.pressure[1])
       this.pressure.reverse()
       u.uPressure.value = this.pressure[0].texture
@@ -437,20 +429,20 @@ export class Compositor {
       renderer.autoClear = true
       const next = to && cam2 && index < 3 && progress > 0
       if (!next || progress < 1) {
-        renderer.setRenderTarget(this.scenes[index])
+        renderer.setRenderTarget(this.scenes[0])
         renderer.render(from, cam)
-        u.uImage.value = this.scenes[index].texture
+        u.uImage.value = this.scenes[0].texture
       }
       if (next) {
-        renderer.setRenderTarget(this.scenes[index + 1])
+        renderer.setRenderTarget(this.scenes[1])
         renderer.render(to, cam2)
-        u.uImage.value = this.scenes[index + 1].texture
+        u.uImage.value = this.scenes[1].texture
       }
       // All remaining passes overwrite their entire target.
       renderer.autoClear = false
       if (next && progress < 1) {
-        u.uFrom.value = this.scenes[index].texture
-        u.uTo.value = this.scenes[index + 1].texture
+        u.uFrom.value = this.scenes[0].texture
+        u.uTo.value = this.scenes[1].texture
         this.draw(this.transitions[index], this.merged)
         u.uImage.value = this.merged.texture
       }
@@ -473,6 +465,5 @@ export class Compositor {
       target.dispose()
     for (const pass of [...this.transitions, ...Object.values(this.passes)]) pass.dispose()
     this.triangle.geometry.dispose()
-    this.pending.length = 0
   }
 }

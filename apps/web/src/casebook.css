@@ -1,3 +1,25 @@
+/* Keep tilt and lens motion local. Inheriting these values would invalidate
+   the style of every SVG path and label each time the pointer moves. */
+@property --rx {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --ry {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --u {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 250;
+}
+@property --v {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 236;
+}
 html:has(.case-room) {
   background: #1c1b1e;
   overflow-x: clip;
@@ -522,7 +544,7 @@ html:has(.case-room) {
   left: 450px;
   transform-style: preserve-3d;
   transform-origin: left;
-  animation: case-forward 1.02s cubic-bezier(0.45, 0.08, 0.2, 1) both;
+  animation: case-forward var(--turn-time) cubic-bezier(0.38, 0.12, 0.22, 1) both;
 }
 .case-room .case-leaf .book-half {
   left: 0;
@@ -548,8 +570,16 @@ html:has(.case-room) {
   pointer-events: none;
   transform: translate3d(calc(var(--u) * 1px - 95px), calc(var(--v) * 1px - 95px), 25px);
   border-radius: 50%;
+  box-shadow: 0 12px 16px #06060a9e;
+  transition: opacity 0.18s;
+}
+.case-room .case-lens::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform: rotate(var(--r));
   background: conic-gradient(
-    from var(--r),
     #747b87,
     #fff 18deg,
     #171820 75deg,
@@ -560,12 +590,10 @@ html:has(.case-room) {
     #eee 345deg,
     #747b87
   );
-  box-shadow:
-    0 12px 16px #06060a9e,
-    inset 0 0 0 1px #eeeff278;
-  transition: opacity 0.28s;
+  box-shadow: inset 0 0 0 1px #eeeff278;
 }
 .case-room .lens-glass {
+  --r: 0deg;
   position: absolute;
   inset: 5px;
   overflow: hidden;
@@ -576,10 +604,9 @@ html:has(.case-room) {
   position: absolute;
   width: 900px;
   height: 605px;
-  left: calc(50% - var(--sx));
-  top: calc(50% - var(--sy));
-  transform-origin: var(--sx) var(--sy);
-  transform: scale(1.44);
+  left: 50%;
+  top: 50%;
+  transform-origin: 0 0;
 }
 .case-room .lens-ink .book-half {
   background: radial-gradient(ellipse at top, #353b45, #15151b);
@@ -599,7 +626,8 @@ html:has(.case-room) {
 }
 .case-room .case-lens i {
   inset: -7px;
-  background: repeating-conic-gradient(from var(--r), #ffffffa8 0deg 1deg, transparent 1deg 6deg);
+  transform: rotate(var(--r));
+  background: repeating-conic-gradient(#ffffffa8 0deg 1deg, transparent 1deg 6deg);
   mask-image: radial-gradient(closest-side, #0000 95%, #000 96%);
 }
 .case-room .lens-value {
@@ -620,10 +648,10 @@ html:has(.case-room) {
   transition-duration: 0.1s;
 }
 .case-room.is-opening .case-book {
-  animation: case-lift 0.96s var(--case-ease) both;
+  animation: case-lift var(--lift-time) var(--case-ease) both;
 }
 .case-room:not(.is-still) .case-copy > div {
-  animation: case-copy 0.72s var(--case-ease) both;
+  animation: case-copy 0.42s var(--case-ease) both;
 }
 @keyframes case-lift {
   from {

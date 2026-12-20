@@ -60,24 +60,28 @@ export function QueueChapter({ a, b, onChoose, running, crossover, children }: P
     let w = 0,
       h = 0
     function render() {
-      if (w && h) draw(w, h, 1 + Math.round(phase * 99), phase, turn)
+      if (w && h && !document.hidden) draw(w, h, 1 + Math.round(phase * 99), phase, turn)
     }
     redraw.current = (p) => {
       phase = p
-      render()
+      if (!frame) render()
     }
     const resize = () => {
       w = canvas.clientWidth
       h = canvas.clientHeight
-      const scale = Math.min(devicePixelRatio, 2)
-      canvas.width = Math.round(w * scale)
-      canvas.height = Math.round(h * scale)
+      if (!w || !h) return
+      const scale = Math.min(devicePixelRatio, 1.65, Math.sqrt(325000 / (w * h)))
+      const width = Math.round(w * scale),
+        height = Math.round(h * scale)
+      if (width !== canvas.width || height !== canvas.height) {
+        canvas.width = width
+        canvas.height = height
+      }
       ctx.setTransform(scale, 0, 0, scale, 0, 0)
       render()
     }
     const observer = new ResizeObserver(resize)
     observer.observe(canvas)
-    resize()
     // Only pointer motion needs a local frame. The chapter hook eases scroll.
     function rotate(now: number) {
       frame = 0

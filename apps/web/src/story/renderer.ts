@@ -42,6 +42,7 @@ function clearScenes(scenes: ReturnType<typeof makeMarket>[]) {
   )
   for (const material of materials) {
     if (material instanceof THREE.SpriteMaterial && material.map) material.map.dispose()
+    if (material instanceof THREE.ShaderMaterial) material.uniforms.uNoise?.value.dispose()
     material.dispose()
   }
 }
@@ -50,41 +51,64 @@ export function createWorld(
   canvas: HTMLCanvasElement,
   context: WebGL2RenderingContext,
   still: boolean,
-): Visual {
-  const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: false, alpha: false })
-  renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.toneMapping = THREE.NoToneMapping
-  const composer = new Compositor(renderer)
-  const vignettes = [0.43, 0.45, 0.42, 0.47]
+): Visual | undefined {
   const info = context.getExtension('WEBGL_debug_renderer_info')
   const software =
     info &&
     /swiftshader|llvmpipe|software|basic render/i.test(
       context.getParameter(info.UNMASKED_RENDERER_WEBGL),
     )
+  // CPU-emulated WebGL can stall the main thread for hundreds of milliseconds
+  // per wipe. Use the projected Canvas scenes there for animated playback.
+  if (software && !still) return
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    context,
+    antialias: false,
+    alpha: false,
+  })
+  renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.toneMapping = THREE.NoToneMapping
+  const vignettes = [0.43, 0.45, 0.42, 0.47]
+  const economical = Boolean(software) || navigator.hardwareConcurrency <= 4
+  const composer = new Compositor(renderer, economical)
+  let budget = software ? 1100000 : economical ? 960000 : 2000000
+  const minimum = economical ? 450000 : 825000
+  let samples = 0,
+    duration = 0
   let phone = innerWidth < 744
-  const generate = () => vignettes.map((_, i) => makeMarket(i, phone))
+  const generate = () => vignettes.map((_, i) => makeMarket(i, phone || economical))
   let scenes = generate()
+  function resize(width: number, height: number) {
+    if (phone !== width < 744) {
+      phone = width < 744
+      clearScenes(scenes)
+      scenes = generate()
+    }
+    const ratio = Math.min(
+      devicePixelRatio,
+      phone ? 1.75 : 1.5,
+      Math.sqrt(budget / (width * height)),
+    )
+    renderer.setDrawingBufferSize(width, height, ratio)
+    composer.resize(canvas.width, canvas.height)
+  }
   return {
-    resize(width, height) {
-      if (phone !== width < 744) {
-        phone = width < 744
-        clearScenes(scenes)
-        scenes = generate()
-      }
-      // Software WebGL can shade several million fragments per frame even at 1x.
-      const budget = software ? (still ? 1100000 : 560000) : 5200000
-      const ratio = Math.min(
-        devicePixelRatio,
-        phone ? 1.75 : 1.5,
-        Math.sqrt(budget / (width * height)),
-      )
-      renderer.setPixelRatio(ratio)
-      renderer.setSize(width, height, false)
-      composer.resize(canvas.width, canvas.height)
-    },
+    resize,
     splat: (x, y, dx, dy) => composer.splat(x, y, dx, dy),
     render(s) {
+      // Downshift only on sustained slow frames. Never resize in response to
+      // an isolated shader compile, idle tab or a single missed refresh.
+      if (s.dt && canvas.width * canvas.height > minimum * 1.05) {
+        duration += s.dt
+        if (++samples >= 32) {
+          if (duration > 1.04) {
+            budget = Math.max(minimum, canvas.width * canvas.height * 0.68)
+            resize(s.width, s.height)
+          }
+          duration = samples = 0
+        }
+      }
       const { index, progress } = s
       const next = progress > 0 && index < 3 ? index + 1 : null
       scenes[index].update(s)
