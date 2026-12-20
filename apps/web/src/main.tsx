@@ -33,23 +33,31 @@ import { SceneMotion } from './explore/Explorer'
 import { useDepth } from './depth'
 import './depth.css'
 import { Story } from './story/Story'
+import { Pulse } from './pulse/Pulse'
+import { Lens } from './lens/Lens'
+const experience = (): 'Pulse' | 'Lens' | null =>
+  location.hash === '#/pulse' ? 'Pulse' : location.hash === '#/lens' ? 'Lens' : null
 
 const isStory = () => !location.hash || ['#/mirage', '#/northline'].includes(location.hash)
 
 function App() {
+  const [extra, setExtra] = useState(experience)
   const [journal, showJournal] = useState(caseAtHash)
   const [story, showStory] = useState(isStory)
   const [v, update] = useState<View>(() => readHash() ?? start)
-  const dashboard = !story && journal === null
-  const returning = usePageMotion(story ? 'Story' : journal !== null ? 'Casebook' : v.page)
+  const dashboard = !extra && !story && journal === null
+  const returning = usePageMotion(
+    extra ?? (story ? 'Story' : journal !== null ? 'Casebook' : v.page),
+  )
   const navRef = useNavMarker(v.page, dashboard)
   const motion = useMotionPreference()
   const depth = useDepth(dashboard ? v.page : null, motion.mode === 'running')
   useEffect(() => {
-    const title = story ? 'One signal, many followers' : journal !== null ? 'Casebook' : v.page
+    const title =
+      extra ?? (story ? 'One signal, many followers' : journal !== null ? 'Casebook' : v.page)
     document.title = 'Mirage · ' + title
     if (story && location.hash === '#/northline') history.replaceState(null, '', '#/mirage')
-  }, [story, journal, v.page])
+  }, [story, journal, v.page, extra])
   const [notice, noticeSet] = useState(() =>
     readHash() ? '' : 'Invalid or expired link. Showing the original comparison.',
   )
@@ -63,6 +71,7 @@ function App() {
         view = readHash()
       switchScene(
         () => {
+          setExtra(experience())
           showStory(landing)
           showJournal(book)
           update(view ?? start)
@@ -70,7 +79,7 @@ function App() {
           noticeSet(view ? '' : 'Invalid or expired link. Showing the original comparison.')
           share('')
         },
-        !dashboard || landing || book !== null,
+        !dashboard || landing || book !== null || experience() !== null,
       )
     }
     const status = () => network(!navigator.onLine)
@@ -132,6 +141,8 @@ function App() {
       share(url)
     }
   }
+  if (extra === 'Pulse') return <Pulse />
+  if (extra === 'Lens') return <Lens />
   if (story) return <Story returning={returning} />
   if (journal !== null)
     return (
@@ -283,6 +294,10 @@ function App() {
         </SceneMotion.Provider>
       </main>
       <footer className="shell depth-end">
+        <div className="lab-links">
+          <a href="#/pulse">Pulse</a>
+          <a href="#/lens">Lens</a>
+        </div>
         <img src="./mirage.svg" alt="" />
         <span aria-hidden="true" />
         <button

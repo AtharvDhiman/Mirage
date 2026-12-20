@@ -83,6 +83,7 @@ run('benchmark', () => 'Two scenarios, nine timed runs each')
 run('build', () => {
   const standalone = readFileSync('dist/Mirage.html','utf8')
   assert(standalone.includes('Synthetic market replay'), 'Missing the Mirage story')
+  assert((standalone.match(/data:image\/png;base64,/g) ?? []).length >= 3, 'Missing offline Lens cards')
   assert(!/\.\/(journal|north)\//.test(standalone), 'Unexpected legacy media reference')
   assert(!readdirSync('dist').some(name=>['north','journal'].includes(name)), 'Unexpected media cache')
   return 'Static site and standalone HTML with procedural 3D scenes'

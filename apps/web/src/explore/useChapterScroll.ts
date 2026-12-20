@@ -37,6 +37,7 @@ export function useChapterScroll({ root, stage, running, stops, paint, initial =
     const anchors = Array.from(story.querySelectorAll<HTMLElement>('[data-scene-step]'))
     const points = positions.split(',').map(Number)
     const compact = matchMedia('(max-width: 900px)')
+    const touch = matchMedia('(pointer: coarse)')
     const control = new AbortController()
     const options = { passive: true, signal: control.signal }
     let targets: number[] = []
@@ -54,9 +55,9 @@ export function useChapterScroll({ root, stage, running, stops, paint, initial =
       const inset = compact.matches ? 0 : Math.max(12, Math.round((h - height) * 0.45))
       const canPin = running && height + inset <= h && (!compact.matches || height < h * 0.62)
       story.toggleAttribute('data-pinned', canPin)
-      story.style.setProperty('--stage-top', inset + 'px')
+      if(story.style.getPropertyValue('--stage-top')!==inset+'px')story.style.setProperty('--stage-top', inset+'px')
       const cover = canPin && compact.matches ? height : 0
-      story.style.setProperty('--scene-cover', cover + 'px')
+      if(story.style.getPropertyValue('--scene-cover')!==cover+'px')story.style.setProperty('--scene-cover',cover+'px')
       if (!running || points.length < 2 || anchors.length !== points.length) {
         targets = []
         return
@@ -104,7 +105,9 @@ export function useChapterScroll({ root, stage, running, stops, paint, initial =
       const refresh = dirty || !previous
       if (dirty) measure()
       const goal = targets.length ? between(scrollY, targets, points) : manual
-      const ease = previous && running ? 1 - Math.exp(-Math.min(55, now - previous) / 43) : 1
+      // The browser provides momentum and interpolation for a swipe. Read the
+      // same scroll offset as the sticky card instead of chasing a second curve.
+      const ease = previous && running && !(touch.matches && targets.length) ? 1 - Math.exp(-Math.min(55, now - previous) / 43) : 1
       previous = now
       if (!refresh && goal === current) return
       current += (goal - current) * ease

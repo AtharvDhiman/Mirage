@@ -28,7 +28,11 @@ function standalone() {
     (_match, name) => 'url(' + data('assets/' + name, 'font/woff2') + ')',
   )
   if (/url\((?!["']?data:)/.test(css)) throw Error('Unexpected external asset')
-  const js = read(jsPath).replace(/<\/script/gi, '<\\/script')
+  const js = read(jsPath)
+    .replace(/<\/script/gi, '<\\/script')
+    .replace(/new URL\("([\w-]+\.png)",import\.meta\.url\)\.href/g, (_, name) =>
+      JSON.stringify(data('assets/' + name, 'image/png')),
+    )
   let body = html
     .replace(
       /<script type="module"[^>]*><\/script>/,

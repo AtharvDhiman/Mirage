@@ -14,6 +14,15 @@ const chrome = ['#ffffff', '#dbeafa', '#7294b2', '#243040', '#111820', '#98b2cb'
 const gold = ['#fffefa', '#ffe2bd', '#d69b67', '#684333', '#301e14', '#f5bd91']
 const graphite = ['#f6f5fa', '#c2c4cb', '#737780', '#373941', '#15161b', '#999aa5']
 
+// The descending and ascending halves keep the same angular sampling.
+const rails = [0, 1].map((half) =>
+  Array.from({ length: 81 }, (_, i) => {
+    const a = PI * (half + i / 80)
+    return { x: cos(a), y: sin(a) }
+  }),
+)
+const stops = [0, 0.15, 0.39, 0.68, 0.84, 1]
+
 // One bead per rank. The same rank travels from the original group to
 // its entry result and then, if filled, to its realized outcome.
 export function methodScene(): Chapter {
@@ -92,8 +101,7 @@ export function methodScene(): Chapter {
       }
       function ball(x: number, y: number, r: number, metal: string[]) {
         const g = ctx.createRadialGradient(x - r * 0.36, y - r * 0.51, r * 0.02, x, y, r)
-        const marks = [0, 0.15, 0.39, 0.68, 0.84, 1]
-        metal.forEach((c, i) => g.addColorStop(marks[i], c))
+        for (let i = 0; i < metal.length; i++) g.addColorStop(stops[i], metal[i])
         ctx.fillStyle = g
         ctx.beginPath()
         ctx.arc(x, y, r, 0, tau)
@@ -154,6 +162,12 @@ export function methodScene(): Chapter {
       // Split each rail into its far and near arcs so it passes behind the hubs.
       function track(side: number, band: number, metal: string[], alpha: number) {
         if (alpha <= 0) return
+        const r = radius * (1.08 - band * 0.115)
+        const angle = roll + (band - 1.5) * 0.48 + side * settle * 0.42
+        const c = cos(angle),
+          s = sin(angle)
+        const depth = sin(pitch + band * 0.16),
+          height = cos(pitch + band * 0.16)
         for (const half of [0, 1]) {
           layers.push({
             z: half ? -radius : radius * 0.04,
@@ -162,13 +176,12 @@ export function methodScene(): Chapter {
               ctx.strokeStyle = metal[5]
               ctx.lineWidth = 0.85
               ctx.beginPath()
-              for (let j = 0; j <= 80; j++) {
-                const pos = ring(
-                  side,
-                  band,
-                  PI * (half + j / 80) - time * (band % 2 === 0 ? 1 : -1),
-                )
-                ctx.lineTo(pos.x, pos.y)
+              for (const point of rails[half]) {
+                const x = point.x * r,
+                  y = point.y * r
+                const k = 1 / (1 - (y * depth) / (radius * 6.3))
+                const v = y * height
+                ctx.lineTo((x * c - v * s) * k + side * separation, (x * s + v * c) * k)
               }
               ctx.stroke()
               ctx.globalAlpha = 1

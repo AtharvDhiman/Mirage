@@ -1,5 +1,5 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
-import type { Vector2 } from 'three'
+import type { State } from './renderer'
 import { gsap } from 'gsap'
 import { CustomEase } from 'gsap/CustomEase'
 import {
@@ -29,7 +29,7 @@ const labels = {
 }
 export type OverlayHandle = {
   setLoad: (fraction: number) => void
-  frame: (paths: number[], lensProgress: number, introSeconds: number, origin: Vector2) => void
+  frame: (state: State, lensProgress: number, introSeconds: number) => void
 }
 type Props = {
   ref: Ref<OverlayHandle>
@@ -169,7 +169,11 @@ function motion(root: HTMLDivElement, still: boolean) {
     .to(lens, { autoAlpha: 0, duration: 0.1 }, 0.5)
     .fromTo(lens, { scale: 1 }, { scale: 2, duration: 0.15, ease: 'sine.in' }, 0.5)
 
-  let blocks: ReturnType<typeof buildCue>[] = []
+  // Cue transforms use relative positions or constant pixel offsets. Reusing
+  // them avoids reverting and rebuilding eight timelines on toolbar movement.
+  const blocks = (Object.keys(cues) as Cue[]).map((cue) =>
+    buildCue(get('[data-story-block="' + cue + '"]'), cue),
+  )
   let ox = 0.5,
     oy = 0.5
   let dirty = true,
@@ -182,14 +186,10 @@ function motion(root: HTMLDivElement, still: boolean) {
   const resize = () => {
     dirty = true
   }
-  function measure() {
-    blocks.forEach(({ timeline }) => timeline.revert())
-    blocks = (Object.keys(cues) as Cue[]).map((cue) =>
-      buildCue(get('[data-story-block="' + cue + '"]'), cue),
-    )
+  function measure(width: number, height: number) {
     const box = anchor.getBoundingClientRect()
-    ox = box.x / window.innerWidth
-    oy = 1 - box.y / window.innerHeight
+    ox = box.x / width
+    oy = 1 - box.y / height
     dirty = false
   }
   contents.inert = true
@@ -209,7 +209,7 @@ function motion(root: HTMLDivElement, still: boolean) {
       value.textContent = percent + '%'
       ring.setAttribute('aria-valuenow', String(percent))
     },
-    frame(paths: number[], lensProgress: number, introSeconds: number, origin: Vector2) {
+    frame({ paths, origin, width, height }: State, lensProgress: number, introSeconds: number) {
       if (
         !dirty &&
         previousIntro === introSeconds &&
@@ -217,7 +217,7 @@ function motion(root: HTMLDivElement, still: boolean) {
         previousPaths.every((v, i) => v === paths[i])
       )
         return
-      if (dirty) measure()
+      if (dirty) measure(width, height)
       previousIntro = introSeconds
       previousLens = lensProgress
       for (let i = 0; i < paths.length; i++) previousPaths[i] = paths[i]
@@ -467,6 +467,10 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
           <nav className="ms-nav" aria-label="Mirage chapters">
             {links}
           </nav>
+          <div className="ms-labs">
+            <a href="#/pulse">Pulse</a>
+            <a href="#/lens">Lens</a>
+          </div>
           <a className="ms-mirage" href="#/compare" aria-label="Open app">
             Open app ↗
           </a>
@@ -662,7 +666,16 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
         <nav aria-label="Mirage chapters">
           {links}
           <div className="ms-menu-routes">
-            {['Compare', 'Run lab', 'Evidence', 'History', 'Method', 'Casebook'].map((name) => (
+            {[
+              'Compare',
+              'Run lab',
+              'Evidence',
+              'History',
+              'Method',
+              'Casebook',
+              'Pulse',
+              'Lens',
+            ].map((name) => (
               <a
                 key={name}
                 href={

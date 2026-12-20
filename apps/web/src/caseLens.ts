@@ -99,6 +99,7 @@ export function attachLens(
   const events = new AbortController()
   let pointer: { x: number; y: number; aim: boolean; touch: boolean } | undefined
   let touchId: number | undefined
+  let touchBounds: DOMRect | undefined
   let frame = 0,
     last = 0,
     retry = 0
@@ -108,8 +109,10 @@ export function attachLens(
   function paint() {
     const project = rx.value || ry.value ? projection(rx.value, ry.value) : neutral
     const [x, y] = unproject(project, ...project(u.value, v.value, lensDepth), 0)
-    book.style.setProperty('--rx', rx.value + 'deg')
-    book.style.setProperty('--ry', ry.value + 'deg')
+    if (!options.stacked) {
+      book.style.setProperty('--rx', rx.value + 'deg')
+      book.style.setProperty('--ry', ry.value + 'deg')
+    }
     lens.style.setProperty('--u', String(u.value))
     lens.style.setProperty('--v', String(v.value))
     lens.style.setProperty('--r', angle.value + 'deg')
@@ -121,7 +124,8 @@ export function attachLens(
   function aim(now: number) {
     if (pointer?.aim) {
       // Measure the unrotated stage, including any desktop or stacked scale.
-      const rect = stage.getBoundingClientRect()
+      const rect = touchBounds ?? stage.getBoundingClientRect()
+      if (pointer.touch && options.stacked) touchBounds = rect
       if (rect.width && rect.height) {
         const x = ((pointer.x - rect.left) * 1020) / rect.width
         const y = ((pointer.y - rect.top) * 700) / rect.height
@@ -181,7 +185,18 @@ export function attachLens(
     // Once settled, only new input or a layout change needs another frame.
     const moving = springs.some((s) => s.value !== s.target || s.velocity !== 0)
     last = moving || returnAt ? now : 0
-    if (moving || returnAt) wake()
+    if (moving || (returnAt && !options.stacked)) wake()
+    else if (returnAt) {
+      // The glass holds still for 700 ms. Sleep until the return is due,
+      // unless the user picks it up again in the meantime.
+      retry = window.setTimeout(
+        () => {
+          retry = 0
+          wake()
+        },
+        Math.max(0, returnAt - now),
+      )
+    }
   }
 
   function move(event: PointerEvent) {
@@ -196,6 +211,11 @@ export function attachLens(
         touchId = event.pointerId
       if (touchId !== event.pointerId) return
     } else if (touchId !== undefined) return
+    if (retry && returnAt && overPages) {
+      clearTimeout(retry)
+      retry = 0
+      last = 0
+    }
     pointer = { x: event.clientX, y: event.clientY, aim: overPages, touch }
     // A short tap can begin and end between two animation frames.
     if (touch && event.type === 'pointerdown' && options.active()) aim(performance.now())
@@ -203,7 +223,9 @@ export function attachLens(
   }
 
   function leave() {
+    if (!pointer) return
     pointer = undefined
+    touchBounds = undefined
     touchId = undefined
     wake()
   }
@@ -220,6 +242,12 @@ export function attachLens(
       frame = last = retry = 0
     }
     leave()
+    if (!document.hidden) wake()
+  }
+
+  function reposition() {
+    touchBounds = undefined
+    if (pointer?.aim || (pointer && !options.stacked)) wake()
   }
 
   paint()
@@ -237,8 +265,8 @@ export function attachLens(
       passive,
     )
     window.addEventListener('blur', leave, passive)
-    window.addEventListener('resize', wake, passive)
-    window.addEventListener('scroll', wake, passive)
+    window.addEventListener('resize', reposition, passive)
+    window.addEventListener('scroll', reposition, passive)
     document.addEventListener('visibilitychange', visibility, passive)
   }
   return () => {

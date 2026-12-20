@@ -51,10 +51,13 @@ function run(
     lastFrame = -Infinity
   let drag = 0,
     down = -1,
+    draggingTouch = false,
     mouseX = 0,
     mouseY = 0,
     seen = false,
     dirty = true,
+    checkSize = false,
+    pixelRatio = 0,
     lensSize = 0,
     contextLost = false
   const aim = new Vector2(),
@@ -82,13 +85,27 @@ function run(
     ease: 'power2.out',
     onUpdate: () => overlay.setLoad(meter.value),
   })
-  function reshape() {
-    state.width = innerWidth
-    state.height = innerHeight
+  function reshape(force = true) {
+    // The stage and chapter distances use 100vh. The mobile toolbar can
+    // change innerHeight many times without changing that layout at all.
+    checkSize = false
+    const surface = stage.firstElementChild as HTMLCanvasElement
+    const width = surface.clientWidth || innerWidth
+    const height = surface.clientHeight || innerHeight
     state.parallax = !coarse.matches && !still
+    if (
+      !force &&
+      width === state.width &&
+      height === state.height &&
+      pixelRatio === devicePixelRatio
+    )
+      return
+    state.width = width
+    state.height = height
+    pixelRatio = devicePixelRatio
     lensSize = root.querySelector<HTMLElement>('.ms-lens')?.offsetWidth ?? 360
     visual?.resize(state.width, state.height)
-    scroll.resize()
+    scroll.resize(height)
     dirty = true
   }
   function fallback() {
@@ -129,6 +146,15 @@ function run(
   function move(e: PointerEvent) {
     if (scroll.menuOpen) return
     const { clientX: x, clientY: y } = e
+    if (e.pointerType === 'touch') {
+      if (!e.isPrimary || down !== e.pointerId) return
+      // Native vertical swipes emit pointermove before pointercancel. Only a
+      // deliberate sideways drag should start the fluid passes and spin the book.
+      if (!draggingTouch) {
+        if (Math.abs(x - mouseX) <= Math.max(4, Math.abs(y - mouseY))) return
+        draggingTouch = true
+      }
+    }
     const u = x / state.width,
       v = 1 - y / state.height
     if (e.pointerType !== 'touch') aim.set(2 * u - 1, 2 * v - 1)
@@ -145,12 +171,20 @@ function run(
     mouseX = x
     mouseY = y
   }
-  window.addEventListener('resize', reshape, listen)
+  window.addEventListener(
+    'resize',
+    () => {
+      checkSize = true
+    },
+    listen,
+  )
   window.addEventListener('pointermove', move, listen)
   stage.addEventListener(
     'pointerdown',
     (e) => {
+      if (!e.isPrimary) return
       down = e.pointerId
+      draggingTouch = false
       mouseX = e.clientX
       mouseY = e.clientY
       seen = true
@@ -197,23 +231,23 @@ function run(
   function tick() {
     const now = performance.now()
     if (!visual || document.hidden || contextLost) return
+    if (checkSize) reshape(false)
     const intro = still || returning ? 6 : Math.min(5, (now - readyAt) * 0.0026 - 0.2)
     const { index, mix, lens } = scroll.advance(now, intro)
     if (scroll.menuOpen && !dirty) return
-    overlay.frame(state.paths, lens, intro, state.origin)
+    overlay.frame(state, lens, intro)
     state.index = index
     state.progress = index === 2 ? magnify(mix, state, lensSize) : mix
     // The outgoing scene still contributes corners during the soft circle wipe.
     // Give pointer input to the order book once it covers the center of the screen.
     const label = String(index + (state.progress >= 0.5 ? 2 : 1))
     if (root.dataset.view !== label) root.dataset.view = label
-    if (
-      !dirty &&
-      ((still && last.every((p, i) => p === state.paths[i])) ||
-        intro < -0.06 ||
-        now - lastFrame < 12)
-    )
-      return
+    if (!dirty) {
+      const moving = last.some((p, i) => p !== state.paths[i])
+      if ((still && !moving) || intro < -0.06) return
+      // During a 90/120 Hz swipe draw the camera on the same frame as its text.
+      if (now - lastFrame < 12 && !(coarse.matches && (moving || down !== -1))) return
+    }
     state.paths.forEach((p, i) => {
       last[i] = p
     })

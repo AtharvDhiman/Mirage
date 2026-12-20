@@ -15,6 +15,15 @@ const smooth = (v: number) => {
   return t * t * (3 - 2 * t)
 }
 
+// The dial face and aperture share their angular samples between frames.
+const rim = (n: number) =>
+  Array.from({ length: n }, (_, i) => {
+    const a = (i * tau) / n
+    return { x: cos(a), y: sin(a) }
+  })
+const dialRim = rim(112)
+const aperture = rim(72)
+
 // Match the form's decimal parsing and public fixture bounds. Partial edits
 // and stale windows never get a synthetic fallback book or a zero P&L.
 export function labScene(signal: Signal, cap: string, lot: string, fee: string): Chapter {
@@ -158,6 +167,10 @@ function machine(asks: Drum[], bids: Drum[], gauges: Gauge[]): Chapter['draw'] {
     const focus = 1 - phase * phase
     const yaw = phase * 0.77 + turn * (0.18 + 0.22 * focus)
     const pitch = -0.18 + tilt * 0.32 + sin(t * tau) * 0.11
+    const cosYaw = cos(yaw),
+      sinYaw = sin(yaw),
+      cosPitch = cos(pitch),
+      sinPitch = sin(pitch)
     const cool = smooth((t - 0.34) / 0.32)
     const highlight =
       'rgb(' + (243 - 59 * cool) + ',' + (194 + 23 * cool) + ',' + (155 + 95 * cool) + ')'
@@ -188,16 +201,29 @@ function machine(asks: Drum[], bids: Drum[], gauges: Gauge[]): Chapter['draw'] {
       ctx.fillStyle = g
       ctx.fillRect(x - r, y - r, r * 2, r * 2)
     }
-    function dial(angle: number, r = 1, d = 0): Point {
-      const x = r * cos(angle),
-        y = r * sin(angle)
-      const z = d * cos(yaw) - x * sin(yaw)
-      const k = (radius * 7) / (7 - z * cos(pitch) - y * sin(pitch))
-      return [cx + k * (x * cos(yaw) + d * sin(yaw)), cy + k * (y * cos(pitch) - z * sin(pitch))]
+    function project(x: number, y: number, d: number, out: Point): Point {
+      const z = d * cosYaw - x * sinYaw
+      const k = (radius * 7) / (7 - z * cosPitch - y * sinPitch)
+      out[0] = cx + k * (x * cosYaw + d * sinYaw)
+      out[1] = cy + k * (y * cosPitch - z * sinPitch)
+      return out
+    }
+    const start: Point = [0, 0],
+      end: Point = [0, 0]
+    function tick(angle: number, from: number, to: number, d: number, color: string, size: number) {
+      const x = cos(angle),
+        y = sin(angle)
+      stroke(project(from * x, from * y, d, start), project(to * x, to * y, d, end), color, size)
+    }
+    function outline(points: typeof dialRim, r: number, d: number) {
+      ctx.beginPath()
+      for (const p of points) {
+        project(p.x * r, p.y * r, d, start)
+        ctx.lineTo(start[0], start[1])
+      }
     }
     function ring(r: number, d: number, paint: string | CanvasGradient, edge: string, line = 1) {
-      ctx.beginPath()
-      for (let i = 0; i < 112; i++) ctx.lineTo(...dial((i * tau) / 112, r, d))
+      outline(dialRim, r, d)
       ctx.closePath()
       ctx.fillStyle = paint
       ctx.fill()
@@ -258,10 +284,13 @@ function machine(asks: Drum[], bids: Drum[], gauges: Gauge[]): Chapter['draw'] {
         ctx.strokeStyle = bright + '9c'
         ctx.lineWidth = 0.9
         ctx.stroke()
-        ctx.globalAlpha = 1 - smooth(Math.abs(light * (bands + 2) - (i + 1)) * 0.65)
-        ctx.strokeStyle = white
-        ctx.stroke()
-        ctx.globalAlpha = 1
+        const glint = 1 - smooth(Math.abs(light * (bands + 2) - (i + 1)) * 0.65)
+        if (glint > 0) {
+          ctx.globalAlpha = glint
+          ctx.strokeStyle = white
+          ctx.stroke()
+          ctx.globalAlpha = 1
+        }
       }
       ellipse(top, 1, face, white)
       ellipse(top, 0.85, face, bright + 'a0')
@@ -358,12 +387,7 @@ function machine(asks: Drum[], bids: Drum[], gauges: Gauge[]): Chapter['draw'] {
     const spin = t * PI + turn * 0.24
     for (let i = 0; i < 48; i++) {
       const a = (i * tau) / 48 + spin
-      stroke(
-        dial(a, 0.936, 0.18),
-        dial(a, 0.984, 0.18),
-        i % 4 ? '#1413177d' : '#ffffffd0',
-        i % 4 ? 0.85 : 1.6,
-      )
+      tick(a, 0.936, 0.984, 0.18, i % 4 ? '#1413177d' : '#ffffffd0', i % 4 ? 0.85 : 1.6)
     }
     const weight = (i: number) => 1 - smooth((Math.abs(t * 2 - i) - 0.29) / 0.42)
     const at = gauges.reduce(
@@ -373,18 +397,12 @@ function machine(asks: Drum[], bids: Drum[], gauges: Gauge[]): Chapter['draw'] {
     const n = compact ? 48 : 100
     for (let i = 0; i < n; i++) {
       const a = (i * tau) / n - PI / 2
-      stroke(
-        dial(a, 0.75, 0.2),
-        dial(a, 0.88, 0.2),
-        i < n * at ? highlight : '#62626b',
-        min(3.3, radius * 0.026),
-      )
+      tick(a, 0.75, 0.88, 0.2, i < n * at ? highlight : '#62626b', min(3.3, radius * 0.026))
     }
-    const [ox, oy] = dial(0, 0, 0.2)
+    const [ox, oy] = project(0, 0, 0.2, start)
     // Scroll readings through the aperture without superimposing numbers.
     ctx.save()
-    ctx.beginPath()
-    for (let i = 0; i < 72; i++) ctx.lineTo(...dial((i * tau) / 72, 0.64, 0.2))
+    outline(aperture, 0.64, 0.2)
     ctx.clip()
     gauges.forEach(({ label, value }, i) => {
       const opacity = weight(i)
@@ -404,7 +422,8 @@ function machine(asks: Drum[], bids: Drum[], gauges: Gauge[]): Chapter['draw'] {
       )
     })
     ctx.restore()
-    const [lx, ly] = dial(-PI / 2 + at * tau, 0.815, 0.212)
+    const needle = -PI / 2 + at * tau
+    const [lx, ly] = project(0.815 * cos(needle), 0.815 * sin(needle), 0.212, start)
     glow(lx, ly, radius * 0.13, '#fff3d8c0')
     ctx.restore()
   }

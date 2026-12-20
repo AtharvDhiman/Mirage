@@ -16,6 +16,9 @@ html:has(.mirage-story) body {
   height: calc(var(--length) * 1vh);
   pointer-events: none;
 }
+html:has(.mirage-story[data-scroll-locked]) {
+  overflow: hidden;
+}
 .mirage-story .ms-stage {
   position: fixed;
   inset: 0;

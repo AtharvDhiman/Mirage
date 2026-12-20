@@ -114,29 +114,26 @@ function seal(
     const unit = value / 255
     const outer = 80 + unit * (47 + open * 21)
     const lift = 5 + open * (7 + unit * 12)
-    const point = (side: number, r: number, z: number): Point => [
-      sin(angle + side * 0.083) * r - dx * z,
-      -cos(angle + side * 0.083) * r - dy * z,
-    ]
-    trace(
-      ctx,
-      [point(0, 134, 0), point(0, i % 4 === 0 ? 144 : 138, 0)],
-      i % 4 === 0 ? pale : '#9da7b1',
-      1,
-    )
-    return { point, outer, lift, angle, i, depth: dx * sin(angle) - dy * cos(angle) }
+    const x = sin(angle),
+      y = -cos(angle)
+    const tick = (r: number): Point => [x * r, y * r]
+    trace(ctx, [tick(134), tick(i % 4 === 0 ? 144 : 138)], i % 4 === 0 ? pale : '#9da7b1', 1)
+    return { outer, lift, angle, i, depth: dx * x + dy * y }
   })
   const silver = finish(ctx, -142, -60, 110, 78, ice)
   const brass = finish(ctx, -120, 120, 84, -108, gold)
-  for (const { point, outer, lift, angle, i } of spokes.sort((a, b) => a.depth - b.depth)) {
-    const vertices = (z: number) => [
-      point(-1, 65, z),
-      point(-1, outer, z),
-      point(1, outer, z),
-      point(1, 65, z),
+  for (const { outer, lift, angle, i } of spokes.sort((a, b) => a.depth - b.depth)) {
+    const ax = sin(angle - 0.083),
+      ay = -cos(angle - 0.083)
+    const bx = sin(angle + 0.083),
+      by = -cos(angle + 0.083)
+    const low: Point[] = [
+      [ax * 65, ay * 65],
+      [ax * outer, ay * outer],
+      [bx * outer, by * outer],
+      [bx * 65, by * 65],
     ]
-    const high = vertices(lift),
-      low = vertices(0)
+    const high = low.map(([x, y]): Point => [x - dx * lift, y - dy * lift])
     const warm = i < 4 || i >= 28
     const tint = warm ? gold : ice
     for (let j = 0; j < 4; j++) {
@@ -145,11 +142,16 @@ function seal(
     }
     trace(ctx, high, tint[2] + 'aa', 0.75, warm ? brass : silver)
     if (open > 0) {
-      ctx.fillStyle =
-        'rgba(255,255,255,' + open * 0.5 * Math.pow(0.5 + 0.5 * cos(3 * angle + open * 6), 4) + ')'
+      ctx.fillStyle = '#fff'
+      ctx.globalAlpha = open * 0.5 * Math.pow(0.5 + 0.5 * cos(3 * angle + open * 6), 4)
       ctx.fill()
+      ctx.globalAlpha = 1
     }
-    trace(ctx, [point(-0.96, outer - 2, lift), point(0.96, outer - 2, lift)], tint[2], 1.4)
+    const glint = (a: number): Point => [
+      sin(a) * (outer - 2) - dx * lift,
+      -cos(a) * (outer - 2) - dy * lift,
+    ]
+    trace(ctx, [glint(angle - 0.96 * 0.083), glint(angle + 0.96 * 0.083)], tint[2], 1.4)
   }
   ctx.translate(-dx * 10, -dy * 10)
   disc(ctx, 62, metal, '#202026')

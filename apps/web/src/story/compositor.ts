@@ -363,6 +363,22 @@ export class Compositor {
     this.renderer.render(this.triangle, this.camera)
   }
 
+  // Match the linear offscreen target used by the actual wipe. Compiling on
+  // the default framebuffer would generate a second set of sRGB programs.
+  prepareChapter(scene: THREE.Scene, camera: THREE.Camera, index: number) {
+    const destination = this.renderer.getRenderTarget()
+    const material = this.triangle.material
+    try {
+      this.renderer.setRenderTarget(this.scenes[0])
+      this.renderer.compile(scene, camera)
+      this.triangle.material = this.transitions[index - 1]
+      this.renderer.compile(this.triangle, this.camera)
+    } finally {
+      this.triangle.material = material
+      this.renderer.setRenderTarget(destination)
+    }
+  }
+
   private fluid(time: number) {
     const u = this.shared
     const elapsed = Math.max(0, time - this.last)

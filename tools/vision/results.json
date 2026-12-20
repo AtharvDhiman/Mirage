@@ -1,0 +1,23 @@
+{
+  "covered": {
+    "strategy": "Flash",
+    "net": null,
+    "filled": 12,
+    "total": 12,
+    "raw": "{\n    \"strategy\": \"Flash\",\n    \"net\": null,\n    \"filled\": 12,\n    \"total\": 12\n}"
+  },
+  "flash": {
+    "strategy": "Flash",
+    "net": "-2.00",
+    "filled": 20,
+    "total": 100,
+    "raw": "{\n    \"strategy\": \"Flash\",\n    \"net\": \"-2.00\",\n    \"filled\": 20,\n    \"total\": 100\n}"
+  },
+  "harbor": {
+    "strategy": "Harbor",
+    "net": "+8.00",
+    "filled": 80,
+    "total": 100,
+    "raw": "{\n    \"strategy\": \"Harbor\",\n    \"net\": \"+$8.00\",\n    \"filled\": 80,\n    \"total\": 100\n}"
+  }
+}

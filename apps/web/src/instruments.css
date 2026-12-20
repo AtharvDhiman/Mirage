@@ -12,6 +12,10 @@
   perspective: 560px;
   perspective-origin: 50% 48%;
 }
+.book-preview .instrument,
+.mix-row .instrument {
+  --metal: inherit;
+}
 .instrument-world,
 .glass-sheet,
 .ingot {
@@ -23,14 +27,22 @@
   --drift: calc(var(--travel, 0.5) - 0.5);
   --rise: var(--reveal, 1);
 }
-.ledger[data-depth-motion='running'] .instrument-world,
-.ledger[data-depth-motion='running'] .glass-sheet,
-.ledger[data-depth-motion='running'] .ingot {
-  transition: transform 0.46s cubic-bezier(0.16, 0.8, 0.24, 1);
+/* A swipe supplies its own easing. Only mouse hover needs an extra tween. */
+@media (hover: hover) and (pointer: fine) {
+  .ledger[data-depth-motion='running'] :is(.instrument-world, .glass-sheet, .ingot) {
+    transition: transform 0.46s cubic-bezier(0.16, 0.8, 0.24, 1);
+  }
+}
+@media (pointer: coarse) {
+  .ledger[data-depth-motion='running'] [data-in-view] :is(.instrument-stage, .instrument-world) {
+    will-change: transform;
+  }
 }
 .ledger[data-depth-motion='running']
   :is(
     .instrument:hover,
+    .book-preview:hover .instrument,
+    .order-mix:hover .instrument,
     .receipt:hover .receipt-glyph,
     .process-step:hover .instrument,
     .capture-row:hover .instrument,
@@ -188,13 +200,21 @@
   --depth: 7px;
 }
 .receipt-glyph .instrument-world {
-  display: flex;
-  align-items: end;
-  gap: 1.5%;
   width: 92%;
   height: 42px;
   transform: rotateX(calc(-16deg + 20deg * var(--drift)))
     rotateY(calc(-12deg - 6deg * var(--engage) + 16deg * var(--drift)));
+}
+/* Only the outer world tilts. Keep its changing angle out of the 32 bars
+   and their side faces while preserving each bar's height and float phase. */
+.receipt-bars {
+  --travel: 0.5;
+  --drift: 0;
+  display: flex;
+  align-items: end;
+  gap: 1.5%;
+  height: 100%;
+  transform-style: preserve-3d;
 }
 .receipt-glyph .ingot {
   flex: 1;

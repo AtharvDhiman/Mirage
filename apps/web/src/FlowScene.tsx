@@ -74,7 +74,7 @@ function mount(
         Math.abs(biasOf(state) - bias) +
         Math.abs(crowdOf(state) - crowd) >
         0.01
-    if (ms < (gpu || moving ? 14 : 31)) return
+    if (ms < (gpu || moving ? 6 : 31)) return
     last = now
     const dt = Math.min(0.08, ms / 1000),
       smooth = 1 - Math.exp(-dt * 7.5)

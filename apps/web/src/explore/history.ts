@@ -46,7 +46,22 @@ const amber = [
   '#503a27',
 ]
 
+// The rim and the stacks use the same unit circles at every camera angle.
+function ring(steps: number) {
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const a = (tau * i) / steps
+    return { x: sin(a), z: cos(a) }
+  })
+}
+const platter = ring(156)
+const cap = ring(48)
+
 export function historyScene(rows: readonly HistoryRow[]): Chapter {
+  const spokes = rows.map((row, i) => ({ row, i, x: 0, z: 0 }))
+  const columns = spokes.slice()
+  // A wall's upper and lower edges share the same x/z sample positions.
+  const wallX = new Float64Array(97)
+  const wallZ = new Float64Array(97)
   return {
     title: 'Explore the archive',
     intro: 'Each column shows how many of 100 Flash followers closed a trade.',
@@ -88,12 +103,9 @@ export function historyScene(rows: readonly HistoryRow[]): Chapter {
       }
       // Use one projection for every object, including the engravings and
       // tick marks. The near and far rims therefore move with the camera.
-      function arc(x: number, y: number, z: number, r: number, angle = 0, sweep = tau, steps = 64) {
-        for (let i = 0; i <= steps; i++) {
-          const a = angle + (sweep * i) / steps
-          const p = xz(x + sin(a) * r, y, z + cos(a) * r)
-          ctx.lineTo(p.x, p.y)
-        }
+      function lineTo(x: number, y: number, z: number) {
+        const s = (scale * lens) / (lens - z * pitch - y * inclination)
+        ctx.lineTo(cx + x * s, cy + (z * inclination - y * pitch) * s)
       }
       function circle(
         x: number,
@@ -105,7 +117,7 @@ export function historyScene(rows: readonly HistoryRow[]): Chapter {
         line = 1,
       ) {
         ctx.beginPath()
-        arc(x, y, z, r, 0, tau, r > 0.4 ? 156 : 48)
+        for (const p of r > 0.4 ? platter : cap) lineTo(x + p.x * r, y, z + p.z * r)
         ctx.closePath()
         if (fill) {
           ctx.fillStyle = fill
@@ -129,8 +141,21 @@ export function historyScene(rows: readonly HistoryRow[]): Chapter {
         const half = Math.acos(r / hypot(x, toward))
         const resolution = r > 0.4 ? 96 : 24
         ctx.beginPath()
-        arc(x, base, z, r, center - half, 2 * half, resolution)
-        arc(x, top, z, r, center + half, -2 * half, resolution)
+        const start = center - half
+        const delta = (2 * half) / resolution
+        const c = cos(delta),
+          s = sin(delta)
+        let dx = sin(start) * r,
+          dz = cos(start) * r
+        for (let i = 0; i <= resolution; i++) {
+          wallX[i] = x + dx
+          wallZ[i] = z + dz
+          lineTo(wallX[i], base, wallZ[i])
+          const next = dx * c + dz * s
+          dz = dz * c - dx * s
+          dx = next
+        }
+        for (let i = resolution; i >= 0; i--) lineTo(wallX[i], top, wallZ[i])
         ctx.closePath()
         ctx.fillStyle = fill
         ctx.fill()
@@ -173,40 +198,37 @@ export function historyScene(rows: readonly HistoryRow[]): Chapter {
       ticks(0.943, 0, 180, 9, rotation, '#c7dceda8')
       circle(0, 0, 0, 0.928, null, '#dae5e888')
       for (const r of [0.85, 0.76, 0.67, 0.57, 0.555]) circle(0, 0, 0, r, null, '#abcbf44a')
-      for (const [i] of rows.entries()) {
-        const a = rotation + i * step
-        const p = xz(sin(a) * 0.5, 0, cos(a) * 0.5)
-        const q = xz(sin(a) * 0.605, 0, cos(a) * 0.605)
+      for (const column of spokes) {
+        const a = rotation + column.i * step
+        const x = sin(a),
+          z = cos(a)
+        column.x = disk * x
+        column.z = disk * z
+        const p = xz(x * 0.5, 0, z * 0.5)
+        const q = xz(x * 0.605, 0, z * 0.605)
         ctx.beginPath()
         ctx.moveTo(p.x, p.y)
         ctx.lineTo(q.x, q.y)
         ctx.strokeStyle = '#d2e6ff76'
         ctx.stroke()
       }
-      const columns = rows
-        .map((row, i) => ({
-          row,
-          i,
-          x: disk * sin(rotation + i * step),
-          z: disk * cos(rotation + i * step),
-        }))
-        .sort((a, b) => a.z - b.z)
+      columns.sort((a, b) => a.z - b.z || a.i - b.i)
+      const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+      shadow.addColorStop(0.48, '#000000fc')
+      shadow.addColorStop(1, '#00000000')
+      const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+      halo.addColorStop(0.32, '#ffa56800')
+      halo.addColorStop(0.68, '#ffa568ac')
+      halo.addColorStop(1, '#ffa56800')
       for (const { x, z, i } of columns) {
         const p = xz(x, 0, z)
         const hot = max(0, 1 - Math.abs(i - cursor))
         ctx.save()
         ctx.translate(p.x, p.y)
         ctx.scale(p.s * radius * 1.55, p.s * radius * inclination * 1.55)
-        const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-        shadow.addColorStop(0.48, '#000000fc')
-        shadow.addColorStop(1, '#00000000')
         ctx.fillStyle = shadow
         ctx.fillRect(-1, -1, 2, 2)
         if (hot > 0) {
-          const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-          halo.addColorStop(0.32, '#ffa56800')
-          halo.addColorStop(0.68, '#ffa568ac')
-          halo.addColorStop(1, '#ffa56800')
           ctx.fillStyle = halo
           ctx.globalAlpha = hot
           ctx.fillRect(-1, -1, 2, 2)
@@ -222,13 +244,13 @@ export function historyScene(rows: readonly HistoryRow[]): Chapter {
         const colors = row.state === 'Complete' ? silver : amber
         const light = row.state === 'Complete' ? '#cbe7fa' : '#ffd7aa'
         const shine = metal(p.x, px, colors)
-        wall(x, z, 0, base, radius, metal(p.x, px, silver))
+        wall(x, z, 0, base, radius, colors === silver ? shine : metal(p.x, px, silver))
         if (hot > 0) {
           ctx.save()
           ctx.globalAlpha = hot
           circle(x, 0, z, radius * 1.17, null, '#ffdbad', 1.45)
           circle(x, 0, z, radius * 1.11, null, '#efa66a88', 2)
-          wall(x, z, 0, base, radius, metal(p.x, px, amber))
+          wall(x, z, 0, base, radius, colors === amber ? shine : metal(p.x, px, amber))
           ctx.restore()
         }
         circle(x, base, z, radius, '#161920', light + 'bb')
@@ -295,7 +317,10 @@ export function historyScene(rows: readonly HistoryRow[]): Chapter {
       }
       if (readout !== null && readout > 0) {
         ctx.beginPath()
-        arc(0, crown, 0, 0.42, PI, (-tau * readout) / 100, 100)
+        for (let i = 0; i <= 100; i++) {
+          const a = PI + (((-tau * readout) / 100) * i) / 100
+          lineTo(sin(a) * 0.42, crown, cos(a) * 0.42)
+        }
         ctx.lineWidth = 3 * unit
         ctx.strokeStyle = '#ffd3a6'
         ctx.stroke()

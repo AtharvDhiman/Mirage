@@ -93,8 +93,10 @@ export function QueueChapter({ a, b, onChoose, running, crossover, children }: P
     }
     function move(e: PointerEvent) {
       if (!e.isPrimary || !w) return
+      // Native vertical swipes also dispatch pointermove before pointercancel.
+      if (e.pointerType==='touch' && e.type==='pointermove' && Math.abs(e.movementY)>=Math.abs(e.movementX))return
       aim = e.type === 'pointermove' ? Math.min(1, Math.max(-1, (2 * e.offsetX) / w - 1)) : 0
-      if (!frame) frame = requestAnimationFrame(rotate)
+      if (!frame && aim!==turn) frame = requestAnimationFrame(rotate)
     }
     const events = new AbortController()
     if (running) {

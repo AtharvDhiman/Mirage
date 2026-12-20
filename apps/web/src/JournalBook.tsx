@@ -48,6 +48,24 @@ function model(scenario: 'crossing' | 'capacity' | 'thin') {
       { length: limit },
       (_, i) => x(i + 1).toFixed(2) + ',' + y(i + 1, second).toFixed(2),
     ).join(' ')
+  // A page turn can show the same plot on the paper, the leaf and in the
+  // lens. Keep every sample at its exact center and radius, but share the
+  // circle subpaths instead of mounting up to 200 SVG nodes per copy.
+  const dots: string[] = []
+  function markers(series: number, detailed: boolean) {
+    const step = detailed || limit === 20 ? 1 : 5
+    const key = series + (step === 1 ? 0 : 2)
+    if (dots[key]) return dots[key]
+    const r = limit === 20 ? 3.25 : 1.75
+    const arc = 'a' + r + ' ' + r + ' 0 1 0 '
+    const circle = arc + 2 * r + ' 0' + arc + -2 * r + ' 0z'
+    let path = ''
+    for (let n = step; n <= limit; n += step) {
+      path += 'M' + (x(n) - r) + ' ' + y(n, !!series) + circle
+    }
+    dots[key] = path
+    return path
+  }
   return {
     flash,
     harbor,
@@ -62,6 +80,7 @@ function model(scenario: 'crossing' | 'capacity' | 'thin') {
     note,
     x,
     y,
+    markers,
     series: [points(false), points(true)],
   }
 }
@@ -112,16 +131,7 @@ function Plot({ data, detailed }: { data: Book; detailed: boolean }) {
               fill="none"
               strokeLinejoin="round"
             />
-            {Array.from({ length: data.limit }, (_, n) =>
-              detailed || data.limit === 20 || n % 5 === 4 ? (
-                <circle
-                  key={n}
-                  cx={data.x(n + 1)}
-                  cy={data.y(n + 1, !!i)}
-                  r={data.limit === 20 ? 3.25 : 1.75}
-                />
-              ) : null,
-            )}
+            <path d={data.markers(i, detailed)} />
             <circle
               cx={focus}
               cy={data.y(data.pivot, !!i)}

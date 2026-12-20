@@ -6,6 +6,19 @@ const tau = 2 * Math.PI
 const silver = '#dbe8fa'
 const peach = '#f0c6a2'
 
+// The elliptical section stays fixed as the filaments turn. Reuse the same
+// strand coordinates at every camera angle and retain all samples.
+function section(count: number) {
+  return Array.from({ length: count }, (_, i) => {
+    const fraction = (2 * i) / (count - 1) - 1
+    const offset = Math.sin(fraction * 1.42)
+    const depth = Math.sqrt(Math.max(0, 1 - offset * offset)) * 0.27 * (i % 2 ? 1 : -1)
+    return { offset, depth }
+  })
+}
+const fullBands = [section(9), section(17)]
+const smallBands = [section(6), section(11)]
+
 export function caseAura(canvas: HTMLCanvasElement) {
   const context = canvas.getContext('2d')
   if (!context) return
@@ -28,6 +41,21 @@ export function caseAura(canvas: HTMLCanvasElement) {
   let yaw = 0
   let mouseX = 0
   let mouseY = 0
+  let dpr = 0
+
+  function palette(tint: string, bright: string) {
+    const gradient = ctx.createLinearGradient(-550, -330, 510, 290)
+    gradient.addColorStop(0, tint + '55')
+    gradient.addColorStop(0.21, bright)
+    gradient.addColorStop(0.38, tint + '55')
+    gradient.addColorStop(0.53, tint + '90')
+    gradient.addColorStop(0.71, bright)
+    gradient.addColorStop(0.88, tint + '55')
+    gradient.addColorStop(1, tint + 'cc')
+    return { gradient, tint, bright }
+  }
+  const gold = palette(peach, '#ffdfbe')
+  const blue = palette(silver, '#f1f5ff')
 
   // Sample the space curve once per band. Each filament follows a different
   // position across its rotating elliptical section before projection.
@@ -47,8 +75,9 @@ export function caseAura(canvas: HTMLCanvasElement) {
     }
   })
   function strand(warm: boolean, pulse: number) {
-    const tint = warm ? peach : silver
-    const strands = warm ? (compact ? 6 : 9) : compact ? 11 : 17
+    const { gradient, tint, bright } = warm ? gold : blue
+    const band = (compact ? smallBands : fullBands)[warm ? 0 : 1]
+    const strands = band.length
     const phase = time * 0.34 + current * 0.92 + (warm ? 2.8 : 0)
     const roll = -0.104 + yaw * 0.025 + Math.sin(phase * 0.52) * 0.041 + pulse * 0.085
     const cr = Math.cos(roll),
@@ -76,20 +105,9 @@ export function caseAura(canvas: HTMLCanvasElement) {
         pitch * r.y * 0.06
       r.light = Math.sin(twist)
     }
-    const gradient = ctx.createLinearGradient(-550, -330, 510, 290)
-    const bright = warm ? '#ffdfbe' : '#f1f5ff'
-    gradient.addColorStop(0, tint + '55')
-    gradient.addColorStop(0.21, bright)
-    gradient.addColorStop(0.38, tint + '55')
-    gradient.addColorStop(0.53, tint + '90')
-    gradient.addColorStop(0.71, bright)
-    gradient.addColorStop(0.88, tint + '55')
-    gradient.addColorStop(1, tint + 'cc')
     ctx.strokeStyle = gradient
     for (let i = 0; i < strands; i++) {
-      const fraction = (2 * i) / (strands - 1) - 1
-      const offset = Math.sin(fraction * 1.42)
-      const depth = Math.sqrt(Math.max(0, 1 - offset * offset)) * 0.27 * (i % 2 ? 1 : -1)
+      const { offset, depth } = band[i]
       ctx.beginPath()
       for (let n = 0; n < points; n += stride) {
         const r = rows[n]
@@ -180,9 +198,8 @@ export function caseAura(canvas: HTMLCanvasElement) {
       const step = (velocity + rate * turn) * dt
       turn = (turn + step) * decay
       velocity = (velocity - rate * step) * decay
-      // Back off once if even the 30 Hz background repeatedly misses its slot.
-      // Keep the foreground book and magnifier at native resolution.
-      if (!constrained && slowFrames >= 5) {
+      // Never downsample the phone artwork during a gesture or page turn.
+      if (!constrained && slowFrames === 5 && !canvas.closest('.is-stacked')) {
         constrained = true
         resize()
       } else draw()
@@ -193,12 +210,14 @@ export function caseAura(canvas: HTMLCanvasElement) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
     if (!w || !h) return
+    if (constrained && canvas.closest('.is-stacked')) constrained = false
     compact = constrained || w < 1000
     const pixelBudget = constrained ? 420000 : 900000
-    const dpr = Math.min(devicePixelRatio, 1.5, Math.sqrt(pixelBudget / (w * h)))
-    if (canvas.width === Math.round(w * dpr) && canvas.height === Math.round(h * dpr)) return
-    canvas.width = Math.round(w * dpr)
-    canvas.height = Math.round(h * dpr)
+    dpr = devicePixelRatio
+    const scale = Math.min(dpr, 1.5, Math.sqrt(pixelBudget / (w * h)))
+    if (canvas.width === Math.round(w * scale) && canvas.height === Math.round(h * scale)) return
+    canvas.width = Math.round(w * scale)
+    canvas.height = Math.round(h * scale)
     ctx.setTransform(
       canvas.width / width,
       0,
@@ -215,7 +234,15 @@ export function caseAura(canvas: HTMLCanvasElement) {
     mouseY = (event.clientY / innerHeight) * 2 - 1
   }
   window.addEventListener('pointermove', pointer, passive)
-  window.addEventListener('resize', resize, passive)
+  // Browser chrome can change viewport height continuously during touch
+  // scroll. The observer handles actual canvas size changes after layout.
+  window.addEventListener(
+    'resize',
+    () => {
+      if (dpr !== devicePixelRatio) resize()
+    },
+    passive,
+  )
   document.addEventListener(
     'visibilitychange',
     () => {

@@ -18,3 +18,7 @@ playwright-report/
 .tmp/
 apps/web/public/journal/
 apps/web/public/north/
+__pycache__/
+*.pyc
+.venv/
+*.safetensors

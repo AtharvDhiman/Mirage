@@ -79,6 +79,8 @@ export function createWorld(
   let phone = innerWidth < 744
   const generate = () => vignettes.map((_, i) => makeMarket(i, phone || economical))
   let scenes = generate()
+  const warm = !still && phone && context.getExtension('KHR_parallel_shader_compile')
+  let pending = 1
   function resize(width: number, height: number) {
     if (phone !== width < 744) {
       phone = width < 744
@@ -125,6 +127,13 @@ export function createWorld(
         s.origin,
         fade,
       )
+      // Submit one chapter per intro frame on phones that compile shaders
+      // in parallel. Do not wait for compilation or delay the first paint.
+      if (warm && !index && !progress && pending < scenes.length && s.time < 0.8) {
+        const chapter = scenes[pending]
+        chapter.update(s)
+        composer.prepareChapter(chapter.scene, chapter.camera, pending++)
+      }
     },
     dispose() {
       clearScenes(scenes)

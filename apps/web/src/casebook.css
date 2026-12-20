@@ -736,6 +736,15 @@ html:has(.case-room) {
   width: min(100%, 760px);
   margin: auto 0;
 }
+/* Keep the paper scrollable on short screens. A horizontal drag across the
+   chart still inspects samples. Grabbing the lens itself locks both axes. */
+.case-room.is-stacked .case-stage {
+  touch-action: pan-y pinch-zoom;
+}
+.case-room.is-stacked.is-ready:not(.is-still) .case-book:not(.turning) .case-lens {
+  pointer-events: auto;
+  touch-action: pinch-zoom;
+}
 .case-readout {
   display: none;
 }

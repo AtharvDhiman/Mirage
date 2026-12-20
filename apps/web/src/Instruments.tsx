@@ -29,7 +29,7 @@ export function EntryLevels({ signal, cap, lot }: { signal: Signal; cap: string;
   if (!asks.length) return null
   return (
     <div
-      className="book-preview instrument"
+      className="book-preview"
       style={vars({ '--metal': signal.name === 'Flash' ? 'var(--flash)' : 'var(--harbor)' })}
     >
       <div>
@@ -40,7 +40,7 @@ export function EntryLevels({ signal, cap, lot }: { signal: Signal; cap: string;
           <small>{trial && (trial.capacity === 1 ? 'order' : 'orders')}</small>
         </div>
       </div>
-      <div className="instrument-stage depth-book" aria-hidden="true">
+      <div className="instrument instrument-stage depth-book" aria-hidden="true">
         <div className="instrument-world">
           {asks.map(({ price }, i) => (
             <span
@@ -69,8 +69,8 @@ export function CaptureClock({ signal, phase }: { signal: Signal; phase: 'entry'
   const lag = book.observedAt - book.timestamp
   const valid = book.status !== 'missing'
   return (
-    <div className="instrument capture-lag">
-      <div className="instrument-stage clock-face" aria-hidden="true">
+    <div className="capture-lag">
+      <div className="instrument instrument-stage clock-face" aria-hidden="true">
         <div className="instrument-world">
           {valid && <span style={vars({ '--delay-angle': (lag % 60) * 6 + 'deg' })} />}
         </div>
@@ -89,13 +89,15 @@ export function ReceiptGlyph({ digest }: { digest: string }) {
       <small>Digest</small>
       <div className="instrument instrument-stage receipt-glyph">
         <div className="instrument-world">
-          {bytes.map((byte, i) => (
-            <span
-              className="ingot"
-              key={i}
-              style={vars({ '--value': parseInt(byte, 16) / 255, '--index': i })}
-            />
-          ))}
+          <div className="receipt-bars">
+            {bytes.map((byte, i) => (
+              <span
+                className="ingot"
+                key={i}
+                style={vars({ '--value': parseInt(byte, 16) / 255, '--index': i })}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -113,13 +115,13 @@ export function OrderMix({ total }: { total: Aggregate }) {
     ['Unknown exit', total.unknownExit, 'var(--gold)'],
   ] as const
   return (
-    <div className="instrument order-mix" role="list" aria-label="Follower outcomes">
+    <div className="order-mix" role="list" aria-label="Follower outcomes">
       {groups
         .filter(([, value]) => value > 0)
         .map(([label, value, color]) => (
           <div className="mix-row" role="listitem" key={label} style={vars({ '--metal': color })}>
             <span>{label}</span>
-            <div className="instrument-stage" aria-hidden="true">
+            <div className="instrument instrument-stage" aria-hidden="true">
               <div className="instrument-world">
                 <span className="ingot" style={{ width: (100 * value) / total.n + '%' }} />
               </div>

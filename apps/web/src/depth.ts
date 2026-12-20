@@ -21,6 +21,7 @@ export function useDepth(page: Page | null, running: boolean) {
     const root = ref.current
     const field = root.querySelector<HTMLCanvasElement>('.depth-field')!
     const meter = root.querySelector<HTMLElement>('.scroll-line')!
+    const coarse = matchMedia('(pointer: coarse)')
     const context = field.getContext('2d')
     const flow = context && canvasFlow(context, 'background')
     const main = root.querySelector('main')!
@@ -73,7 +74,7 @@ export function useDepth(page: Page | null, running: boolean) {
             (node) =>
               node instanceof HTMLElement &&
               (node.matches('.panel, .history > div,.profit-chart,.instrument') ||
-                node.querySelector('.panel') ||
+                node.querySelector('.panel,.instrument,.profit-chart,.fill-dial') ||
                 (record.target instanceof Element && record.target.matches('.history'))),
           ),
         )
@@ -98,7 +99,10 @@ export function useDepth(page: Page | null, running: boolean) {
       const scale = Math.min(1, 1100 / width, 840 / height)
       const w = Math.round(width * scale),
         h = Math.round(height * scale)
-      if (flow && context && (shown < 0 || field.width !== w || field.height !== h)) {
+      // The address bar moves during scroll. Reuse the same illustration while
+      // it slides, and still resize on orientation, keyboard and window changes.
+      const toolbar = coarse.matches && field.width===w && Math.abs(field.height - h) < 128
+      if (flow && context && (shown<0 || (!toolbar && (field.width!==w || field.height!==h)))) {
         field.width = w
         field.height = h
         context.setTransform(scale, 0, 0, scale, 0, 0)
@@ -143,7 +147,7 @@ export function useDepth(page: Page | null, running: boolean) {
           continue
         }
         const reveal = ease(entry / Math.min(300, height * 0.4, p.height + 130))
-        const exit = clamp((shown - p.top) / p.height)
+        const exit = p.height ? clamp((shown - p.top) / p.height) : 0
         if (node.classList.contains('panel')) {
           node.style.setProperty('--unfold', (1 - reveal).toFixed(3))
           node.style.setProperty('--exit', (exit * exit).toFixed(3))

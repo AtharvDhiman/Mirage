@@ -22,11 +22,13 @@ function threads(ctx: CanvasRenderingContext2D, w: number, h: number, p: number,
     light.addColorStop(0.36, tint + '63')
     light.addColorStop(1, tint + '00')
     ctx.strokeStyle = light
+    for(const wide of [true,false]){
+      ctx.lineWidth=wide?1:.48
+      ctx.beginPath()
     for (let i = 0; i < 16; i++) {
+      if((i%5===0)!==wide)continue
       const s = (i - 8) / 16
       const bend = side * Math.sin(p * 5.2 + turn * 0.4 + s + 0.65)
-      ctx.lineWidth = i % 5 === 0 ? 1 : 0.48
-      ctx.beginPath()
       ctx.moveTo(0, h * (0.47 + 0.23 * bend + s * 0.3))
       ctx.bezierCurveTo(
         w * 0.19,
@@ -36,7 +38,8 @@ function threads(ctx: CanvasRenderingContext2D, w: number, h: number, p: number,
         w * 0.48,
         h * (0.53 - 0.12 * bend),
       )
-      ctx.stroke()
+    }
+    ctx.stroke()
     }
     ctx.restore()
   }
@@ -101,7 +104,7 @@ export function Explorer({ chapter, action, onAction, children }: Props) {
       if (!frame) render()
     }
     function wake() {
-      if (!frame) frame = requestAnimationFrame(rotate)
+      if (!frame && (yaw!==aim || pitch!==lift)) frame = requestAnimationFrame(rotate)
     }
     function rotate(time: number) {
       frame = 0
@@ -118,8 +121,8 @@ export function Explorer({ chapter, action, onAction, children }: Props) {
       h = canvas.clientHeight
       if (!w || !h) return
       const scale = Math.min(devicePixelRatio, 1.7, Math.sqrt(440000 / (w * h)))
-      canvas.width = Math.round(w * scale)
-      canvas.height = Math.round(h * scale)
+      const width=Math.round(w*scale),height=Math.round(h*scale)
+      if(canvas.width!==width || canvas.height!==height){canvas.width=width;canvas.height=height}
       ctx?.setTransform(scale, 0, 0, scale, 0, 0)
       render()
     })
@@ -139,6 +142,7 @@ export function Explorer({ chapter, action, onAction, children }: Props) {
         (e) => {
           if (!e.isPrimary) return
           if (drag) {
+            if(e.pointerType==='touch' && Math.abs(e.clientY-drag.y)>Math.abs(e.clientX-drag.x))return
             aim = clamp(drag.turn + (e.clientX - drag.x) / Math.min(360, w * 0.46), -1, 1)
             lift = clamp(drag.tilt + (e.clientY - drag.y) / (h * 0.5), -1, 1)
           } else if (e.pointerType === 'mouse') {
