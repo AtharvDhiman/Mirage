@@ -245,6 +245,12 @@
       transform 0.24s var(--settle),
       box-shadow 0.24s var(--settle);
   }
+  /* Keep the moving highlight on its own layer. The two grids can reuse
+     their painted tiles as the cards tilt, with no layer per rank button. */
+  .ledger[data-depth-motion='running'] .bot .marks,
+  .ledger[data-depth-motion='running'] .bot .marks::after {
+    will-change: transform;
+  }
   .ledger[data-depth-motion='running'] .bot[data-in-view] .marks::after {
     content: '';
     pointer-events: none;
