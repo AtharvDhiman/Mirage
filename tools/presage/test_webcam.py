@@ -25,6 +25,9 @@ class PipeTests(unittest.TestCase):
         self.cv.videoio_registry.getCameraBackends.return_value = (700,)
         self.camera = self.cv.VideoCapture.return_value
         self.camera.isOpened.return_value = True
+        self.speed = self.enterContext(
+            patch.object(worker, "measure_fps", return_value=30)
+        )
         self.end = threading.Event()
         self.addCleanup(self.end.set)
         self.enterContext(patch.dict(sys.modules, {"cv2": self.cv}))
@@ -58,6 +61,49 @@ class PipeTests(unittest.TestCase):
         self.camera.read.assert_not_called()
         self.camera.release.assert_called_once()
 
+    def test_slow_real_reads_retry_same_size_with_mjpg(self):
+        self.camera.get.return_value = 30.0
+        self.speed.side_effect = (15, 30)
+        worker.configure_camera(self.cv, self.camera)
+        self.cv.VideoWriter_fourcc.assert_called_once_with("M", "J", "P", "G")
+        self.camera.set.assert_any_call(
+            self.cv.CAP_PROP_FOURCC, self.cv.VideoWriter_fourcc.return_value
+        )
+        self.assertEqual(self.camera.set.call_count, 7)
+        self.camera.get.assert_not_called()
+
+    def test_480p_only_if_hd_slow_and_actual_cadence_recovers(self):
+        self.speed.side_effect = (15, 18, 29)
+        worker.configure_camera(self.cv, self.camera)
+        self.camera.set.assert_called_with(self.cv.CAP_PROP_FRAME_HEIGHT, 480)
+        self.assertEqual(self.speed.call_count, 3)
+
+    def test_slow_everywhere_restores_better_hd_mode(self):
+        self.speed.side_effect = (15, 19, 15)
+        worker.configure_camera(self.cv, self.camera)
+        self.camera.set.assert_called_with(self.cv.CAP_PROP_FRAME_HEIGHT, 720)
+        self.assertEqual(self.camera.set.call_count, 14)
+
+    def test_unsupported_codec_does_not_end_capture(self):
+        def settings(prop, value):
+            if prop == self.cv.CAP_PROP_FOURCC:
+                raise self.cv.error()
+            return True
+
+        self.camera.set.side_effect = settings
+        self.speed.side_effect = (15, 30)
+        worker.configure_camera(self.cv, self.camera)
+        self.camera.set.assert_called_with(self.cv.CAP_PROP_FRAME_HEIGHT, 480)
+
+    def test_cancellation_during_probing_stops_negotiation(self):
+        self.speed.side_effect = lambda cam, cancelled: self.end.set() or 0
+        worker.configure_camera(self.cv, self.camera, self.end.is_set)
+        self.assertEqual(self.camera.set.call_count, 3)
+
+    def test_normal_rate_keeps_camera_format(self):
+        worker.configure_camera(self.cv, self.camera)
+        self.assertEqual(self.camera.set.call_count, 3)
+
     def test_each_frame_has_its_own_header_and_packed_bgr(self):
         pixels = np.zeros((241, 321, 3), dtype=np.uint8)
         pixels[:, :, :] = [9, 18, 27]
@@ -69,9 +115,9 @@ class PipeTests(unittest.TestCase):
         self.cv.VideoCapture.assert_called_once_with(0, 700)
         self.camera.set.assert_has_calls(
             [
+                call(self.cv.CAP_PROP_FPS, 30),
                 call(self.cv.CAP_PROP_FRAME_WIDTH, 1280),
                 call(self.cv.CAP_PROP_FRAME_HEIGHT, 720),
-                call(self.cv.CAP_PROP_FPS, 30),
             ]
         )
         self.cv.resize.assert_not_called()
@@ -139,6 +185,26 @@ class PipeTests(unittest.TestCase):
             timer.return_value.start.assert_called_once()
             abort.assert_called_once_with(5)
         self.cv.VideoCapture.assert_not_called()
+
+
+class CadenceTests(unittest.TestCase):
+    def test_actual_cadence_with_slow_startup(self):
+        for rate in (15, 25, 30):
+            camera = Mock()
+            camera.read.return_value = (True, object())
+            times = iter(n / rate for n in range(60))
+            self.assertAlmostEqual(
+                worker.measure_fps(camera, lambda: False, times.__next__), rate
+            )
+            self.assertLess(camera.read.call_count, 40)
+
+    def test_probe_respects_stop_and_read_failure(self):
+        camera = Mock()
+        self.assertEqual(worker.measure_fps(camera, lambda: True), 0)
+        camera.read.assert_not_called()
+        camera.read.return_value = (False, None)
+        self.assertEqual(worker.measure_fps(camera, lambda: False), 0)
+        camera.read.assert_called_once()
 
 
 def iter_callbacks(*callbacks):

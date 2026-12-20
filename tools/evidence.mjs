@@ -37,7 +37,7 @@ function run(name, detail) {
       timeout: script === 'test:e2e' ? 900000 : 300000,
       windowsHide: true,
       maxBuffer: 10_000_000,
-      env: { ...process.env, npm_config_offline: 'true', NO_COLOR: '1' },
+      env: { ...process.env, npm_config_offline: 'true', NO_COLOR: '1', MIRAGE_UPDATE_EVIDENCE: '1' },
     },
   )
   const out = stripVTControlCharacters(r.stdout ?? '')

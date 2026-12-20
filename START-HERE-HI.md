@@ -6,6 +6,8 @@
 
 ## Dono competitions
 
+**Camera bina key ke check karo.** `Check-Camera.cmd` kholo ya `Start-Pulse.cmd` mein **Check camera** chuno. Sirf apni marzi se preview shuru karo. Kuch seconds mein camera ka mode select ho jaayega. Guide mein chehra aur dono shoulders fit karo. 30 FPS ka target hai. Agar 25 se neeche rahe toh saamne se roshni badhao aur baaki video apps band karo. Esc se preview band karo. Ismein video save nahi hota aur Presage credits nahi lagte. Live pulse ke liye alag consent dena hoga.
+
 **Pulse pehle bina camera ke seekho.** [How to play](https://atharvdhiman.github.io/Mirage/?learn=1#/pulse) kholo. **Add one follower** dabane par orange Flash $2.00 par aa jaata hai aur blue Harbor $2.40 par pahunchta hai. Ab **Call the flip** dabao. Har round mein pehli baar blue aage nikalte hi tap karna hai. Barabari par ruko. **Try practice** mein 60 ticks/min chunoge toh har second ek follower judega.
 
 Live pulse mein camera chalu hone ke baad bhi signal ka wait ho sakta hai. **Call the flip** aur badalte totals dikhein tab khelo. Pulse sirf speed set karti hai. **No score** ka matlab hai ki game ne us round ko count nahi kiya. Neeche wali line mein wajah dekho. Tab badalte hi camera band ho jaata hai.

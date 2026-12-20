@@ -282,6 +282,7 @@ export function Lens() {
         body: file,
         signal: request.signal,
       })
+      if (request.signal.aborted) return
       if (!response.ok) {
         const errors: Record<number, string> = {
           413: 'Choose an image up to 4 MiB and 8 megapixels.',
@@ -395,7 +396,19 @@ export function Lens() {
                   key={image}
                   alt={upload ? 'Local scoreboard preview' : example.title}
                   src={image}
-                  onLoad={() => ready(true)}
+                  onLoad={({ currentTarget }) => {
+                    if (
+                      upload &&
+                      currentTarget.naturalWidth * currentTarget.naturalHeight > 8_000_000
+                    ) {
+                      ready(false)
+                      warn(
+                        'This image exceeds 8 megapixels. Crop to the scoreboard and choose it again.',
+                      )
+                      return
+                    }
+                    ready(true)
+                  }}
                   onError={() => {
                     ready(false)
                     warn('Image preview unavailable. Choose a valid image.')
@@ -415,7 +428,7 @@ export function Lens() {
             )}
             <p className="ml-note">
               {local ? (
-                'PNG or JPEG up to 4 MiB. Only the local reader receives the image when you choose Read image.'
+                'PNG or JPEG up to 4 MiB and 8 megapixels. Only the local reader receives the image when you choose Read image.'
               ) : (
                 <>
                   Examples use recorded answers.{' '}

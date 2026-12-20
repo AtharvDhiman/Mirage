@@ -156,8 +156,9 @@ function orbit(ctx: Ink, point: Point, tint: Metal, r: number, phase: number, di
   bead(ctx, point, tint, r)
 }
 
-// Cache the finished segments once per beat. During a pulse only the strip
-// under the two moving beads and their newest segments needs repainting.
+// Commit the whole segment when the totals change. Interpolating the last
+// segment after that update used to show the old leader during the scoring
+// window. Only the light around each current position pulses between ticks.
 function compose(
   canvas: HTMLCanvasElement,
   layer: HTMLCanvasElement,
@@ -182,7 +183,6 @@ function compose(
   }
   const { project, floor, backdrop, pin, size } = field(w, h)
   const count = Math.min(20, props.count)
-  const start = Math.max(0, count - 1)
   const tracks = [props.flash, props.harbor].map((values, i) => ({
     tint: metals[i],
     points: Array.from({ length: count + 1 }, (_, rank) => project(rank, values[rank])),
@@ -191,18 +191,23 @@ function compose(
   back.clearRect(0, 0, w, h)
   backdrop(back)
   for (const { points, tint } of tracks) {
-    for (let i = 0; i <= start; i++) pin(back, points[i], floor(i), tint)
+    for (let i = 0; i <= count; i++) pin(back, points[i], floor(i), tint)
   }
   for (const { points, tint } of tracks) {
     const path = new Path2D()
     path.moveTo(points[0].x, points[0].y)
-    for (let i = 1; i <= start; i++) path.lineTo(points[i].x, points[i].y)
+    for (let i = 1; i <= count; i++) path.lineTo(points[i].x, points[i].y)
     tube(back, path, tint, size)
-    for (let i = 0; i <= start; i++) bead(back, points[i], tint, size * 0.85)
+    for (let i = 0; i < count; i++) bead(back, points[i], tint, size * 0.85)
   }
+  const ends = tracks.map(({ points }) => points[count])
+  const radius = Math.min(
+    size * 2.75,
+    Math.max(size * 1.24, Math.abs(ends[1].y - ends[0].y) * 0.43),
+  )
   const pad = size * 13
-  const left = Math.max(0, Math.floor(((floor(start).x - pad) * width) / w))
-  const right = Math.min(width, Math.ceil(((floor(count).x + pad) * width) / w))
+  const left = Math.max(0, Math.floor(((ends[0].x - pad) * width) / w))
+  const right = Math.min(width, Math.ceil(((ends[0].x + pad) * width) / w))
   let last = -1
   return (phase: number) => {
     if (last === phase) return
@@ -213,22 +218,6 @@ function compose(
     ctx.clearRect(x, 0, span, height)
     ctx.drawImage(layer, x, 0, span, height, x, 0, span, height)
     ctx.setTransform(width / w, 0, 0, height / h, 0, 0)
-    const advance = 1 - (1 - Math.min(1, phase * 2.6)) ** 3
-    const ends = tracks.map(({ points, tint }) => {
-      const from = points[start]
-      const to = points[count]
-      const end = { x: from.x + (to.x - from.x) * advance, y: from.y + (to.y - from.y) * advance }
-      pin(ctx, end, { x: end.x, y: floor(start + advance).y }, tint)
-      const path = new Path2D()
-      path.moveTo(from.x, from.y)
-      path.lineTo(end.x, end.y)
-      tube(ctx, path, tint, size)
-      return end
-    })
-    const radius = Math.min(
-      size * 2.75,
-      Math.max(size * 1.24, Math.abs(ends[1].y - ends[0].y) * 0.43),
-    )
     for (let i = 0; i < 2; i++) orbit(ctx, ends[i], metals[i], radius, phase, i ? -1 : 1)
   }
 }

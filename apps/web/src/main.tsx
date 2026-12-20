@@ -45,6 +45,10 @@ function App() {
   const [journal, showJournal] = useState(caseAtHash)
   const [story, showStory] = useState(isStory)
   const [v, update] = useState<View>(() => readHash() ?? start)
+  // A pasted link or browser history entry can replace a dashboard in place.
+  // Discard its old inspector, draft fields and file checks without remounting
+  // the shared canvas or resetting panels on ordinary follower slider changes.
+  const [visit, resetPanels] = useState(0)
   const dashboard = !extra && !story && journal === null
   const returning = usePageMotion(
     extra ?? (story ? 'Story' : journal !== null ? 'Casebook' : v.page),
@@ -75,6 +79,7 @@ function App() {
           showStory(landing)
           showJournal(book)
           update(view ?? start)
+          resetPanels((value) => value + 1)
           load(null)
           noticeSet(view ? '' : 'Invalid or expired link. Showing the original comparison.')
           share('')
@@ -184,6 +189,7 @@ function App() {
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey) {
                       e.preventDefault()
+                      if (route === page && privateRecord) resetPanels((value) => value + 1)
                       go({ page: route })
                     }
                   }}
@@ -254,7 +260,7 @@ function App() {
           count={privateRecord?.n ?? n}
           lead={!privateRecord && pair.a && pair.b ? leader(pair.a, pair.b, n) : 'unavailable'}
         />
-        <SceneMotion.Provider value={motion.mode === 'running'}>
+        <SceneMotion.Provider key={visit} value={motion.mode === 'running'}>
           {page === 'Run lab' ? (
             <Lab
               key={scenario + strategy}

@@ -10,7 +10,7 @@ import { capture } from './capture.mjs'
 
 // Only the SDK's protobuf codec is used here. Discovery, native capture,
 // credentials and a provider connection are never needed to run these tests.
-function camera({ failure = false, readiness, connect } = {}) {
+function camera({ failure = false, readiness, connect, onSend } = {}) {
   const events = [],
     output = []
   const device = new EventEmitter()
@@ -44,6 +44,7 @@ function camera({ failure = false, readiness, connect } = {}) {
         events.push('custom')
       }
       sendFrame(bytes, width, height, stride, format, stamp) {
+        onSend?.()
         events.push([bytes.byteLength, width, height, stride, format, stamp])
       }
       useCamera(selection, options) {
@@ -120,6 +121,78 @@ test('timeout distinguishes interrupted video, missing estimates and unstable es
     assert.match(output.at(-1).message, reason)
     assert.ok(output.every((e) => e.type !== 'pulse'))
   }
+})
+
+test('a late first frame leaves a usable warmup window with an absolute limit', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { device, output, advance, stop } = camera()
+  const tick = (ms) => {
+    advance(ms)
+    t.mock.timers.tick(ms)
+  }
+  tick(22000)
+  device.emit('frameSentThrough', true, 0)
+  tick(19000)
+  device.emit('validationStatus', 0)
+  assert.equal(
+    output.some((e) => e.type === 'error'),
+    false,
+  )
+  tick(18000)
+  assert.equal(
+    output.some((e) => e.type === 'error'),
+    false,
+  )
+  tick(1000)
+  assert.equal(output.at(-1).type, 'error')
+  await stop()
+})
+
+test('sensor callbacks during invalid positioning remain private and distinct from missing data', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { device, output, pulse, stop } = camera()
+  device.emit('validationStatus', 1)
+  pulse(13000, [{}])
+  assert.match(output.at(-1).message, /No face/)
+  device.emit('validationStatus', 0)
+  t.mock.timers.tick(40000)
+  assert.match(output.at(-1).message, /sensor data without a pulse/)
+  assert.equal(
+    output.some((e) => e.type === 'pulse'),
+    false,
+  )
+  await stop()
+})
+
+test('slow delivered frames, recovery and native timestamp gaps produce actionable feedback', async () => {
+  let source,
+    gap = false
+  const { output, stop, epoch, advance } = camera({
+    connect(callbacks) {
+      source = callbacks
+      return () => {}
+    },
+    onSend() {
+      if (gap) throw Object.assign(new Error('private message'), { code: 11 })
+    },
+  })
+  source.ready()
+  let stamp = epoch * 1000
+  function frame(ms) {
+    advance(ms)
+    stamp += ms * 1000
+    source.onFrame(Buffer.alloc(3), 1, 1, stamp)
+  }
+  for (let i = 0; i < 32; i++) frame(100)
+  assert.match(output.at(-1).message, /Frame rate too low/)
+  for (let i = 0; i < 100; i++) frame(33)
+  assert.match(output.at(-1).message, /recovered/)
+  gap = true
+  frame(2000)
+  assert.equal(output.at(-1).type, 'error')
+  assert.match(output.at(-1).message, /interrupted/)
+  assert.doesNotMatch(JSON.stringify(output), /private message/)
+  await stop()
 })
 
 test('Windows camera handshake requires SDK start, delivers fresh local frames and clears on stop', async () => {
@@ -221,7 +294,7 @@ test('a chest-only warning allows only fresh stable pulse readings and keeps fac
   pulse(12500, [{}])
   await stop()
   assert.equal(output.filter((e) => e.type === 'pulse').length, 2)
-  assert.doesNotMatch(JSON.stringify(output), /shoulders/)
+  assert.match(output[1].message, /shoulders/)
   assert.match(output.at(-1).message, /More than one face/)
 })
 test('multiple faces terminate capture before another sample can reach the game', async () => {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Download, RefreshCw, FileCheck2, ChevronDown, ArrowRight } from 'lucide-react'
 import {
   budget,
@@ -138,12 +138,22 @@ export function Evidence({
   const [report, set] = useState<Report | null>(null)
   const [rank, inspect] = useState(0)
   const [proof, attach] = useState<unknown>(null)
+  // File reads and network verification may finish out of order, even after
+  // this panel is gone. Only the latest action can replace the displayed record.
+  const actionId = useRef(0)
+  useLayoutEffect(
+    () => () => {
+      actionId.current++
+    },
+    [base],
+  )
   const { signal: s, n } = base
   const chapter = useMemo(() => receiptScene(base), [base])
   const r = useMemo(() => replay(s, n), [s, n])
   const a = r.at(n),
     p = s.policy
   function check(text: string, action: 'import' | 'current' | 'tamper') {
+    actionId.current++
     attach(null)
     try {
       const parsed = parseJson(text)
@@ -174,18 +184,22 @@ export function Evidence({
     }
   }
   async function open(file: File) {
+    const id = ++actionId.current
     attach(null)
     if (file.size > 65536) {
       set({ status: 'Invalid file', reason: 'Maximum 64 KiB.' })
       return
     }
     try {
-      check(await file.text(), 'import')
+      const text = await file.text()
+      if (actionId.current === id) check(text, 'import')
     } catch {
-      set({ status: 'Invalid file', reason: 'Could not read this file.' })
+      if (actionId.current === id)
+        set({ status: 'Invalid file', reason: 'Could not read this file.' })
     }
   }
   function choose(name: Strategy) {
+    actionId.current++
     attach(null)
     set(null)
     onImport(null)
@@ -267,8 +281,10 @@ export function Evidence({
             </button>
             <button
               onClick={async () => {
+                const id = ++actionId.current
                 set({ status: 'Checking', reason: 'Looking for chain evidence…' })
-                set(await verifyTestnet(proof ?? base))
+                const result = await verifyTestnet(proof ?? base)
+                if (id === actionId.current) set(result)
               }}
             >
               {proof ? 'Verify capture against testnet' : 'Verify against testnet'}

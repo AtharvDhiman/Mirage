@@ -17,7 +17,7 @@ For example, with eight cheap offers, Flash still leads at arrival 11 by $2.50 t
 
 ## Run on Windows x64
 
-Use Git, PowerShell, Node.js **24 x64** and npm. These commands use the two checked-in lockfiles. The native SDK downloads several platform packages, so allow a few hundred MB. You can run the entire check below without a camera or account.
+Use Git, PowerShell, Node.js **22.13+ on 22.x or 24.x, x64** and npm. These commands use the two checked-in lockfiles. The native SDK downloads several platform packages, so allow a few hundred MB. You can run the entire check below without a camera or account.
 
 ```powershell
 git clone --branch codex/source --single-branch https://github.com/AtharvDhiman/Mirage.git
@@ -39,6 +39,12 @@ The bridge tests use mock devices, the SDK's protobuf codec and local WebSocket 
 Read the [camera notice](#camera-notice) and [terms](#terms-for-live-play) first. Use only your own camera and account. An internet connection is required.
 
 ### Windows launcher
+
+**Optional camera check before using a key.** Open `Start-Pulse.cmd`, choose **Check camera** and confirm only if you want a 30-second local mirror. Match your face and shoulders to the outline and keep everyone else out of view. The light cue uses brightness in the middle of the image. It cannot detect a face or guarantee a pulse. Aim for a steady 30 FPS. If the counter stays below 25, close other video apps and improve the lighting. These targets follow [Presage's capture guidance](https://presagetech.com/docs/smartspectra-sdk/measurement-quality). Press Esc or close the preview when done.
+
+You can also use `Check-Camera.cmd` while the local server is idle. Close the preview before starting Live pulse. The check uses the first DirectShow camera on Windows, with Python 3.11+, Tk and OpenCV. It works without credentials, recording, network access or a SmartSpectra session. A computer with multiple cameras may use a different default for live play. If the check is unavailable, use Windows Camera to check framing and close it before live play. To run its synthetic tests without a webcam, use `python.exe -I -B tools/presage/test_preview.py` with NumPy installed.
+
+The preview and Windows adapter spend a few seconds timing real camera reads. They try 720p first, then 720p MJPG if needed. They accept a 640 × 480 feed only if both HD modes are slow and the smaller mode reaches about 25 FPS. Otherwise they return to the better HD mode. The preview counts incoming frames independently of its own display refresh. Probe frames stay local and are discarded before any frames go to the SDK.
 
 1. [Register with Presage](https://physiology.presagetech.com/auth/register), activate the account using the email link and [sign in](https://physiology.presagetech.com/auth/login). Follow the [official registration steps](https://presagetech.com/docs/smartspectra-sdk/android/option-1-api-key). Copy your existing SmartSpectra API key from the developer portal. Leave OAuth and key rotation alone.
 2. Check that free usage is available for the session. [Presage describes a no-card trial](https://presagetech.com/smartspectra-sdk). Skip any payment or upgrade. Use Practice if the balance or billing terms are unclear. The launcher relies on your confirmation and cannot check account charges.
@@ -82,7 +88,7 @@ Neither path automatically retries a measurement. If the camera fails, look at t
 
 **More than one face detected** ends capture immediately. The SDK can report this even if you are alone. Before trying again, check your framing in Windows Camera, move away from mirrors or pictures of faces and close Windows Camera. Stay in Practice if you cannot keep other people out of view.
 
-The game starts only when you see **SmartSpectra · Live**, a BPM estimate, moving totals and **Call the flip**. The measurement attempt ends if there is no usable estimate within 40 seconds of sensor startup. **Session ended · No score** means no score was counted. Check the explanation on the board. The example in Practice is a separate demonstration.
+The game starts only when you see **SmartSpectra · Live**, a BPM estimate, moving totals and **Call the flip**. Initial measurement has a 40-second window. The first accepted frame and the first good position can each reset that window, up to a total of 60 seconds from adapter startup. The whole camera session is limited to 90 seconds. **Session ended · No score** means no score was counted. Check the explanation on the board. The example in Practice is a separate demonstration.
 
 Once the round ends, verify that the camera indicator turns off, the BPM disappears and the page asks for fresh consent before another live round. The loopback server keeps three flags in memory for up to two minutes after capture to verify whether a stable estimate was delivered, whether another followed and whether the session failed. These flags contain no camera image, measurement value or key.
 

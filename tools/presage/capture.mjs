@@ -73,7 +73,8 @@ export function capture(
     enableAccumulatedOutput: false,
     logLevel: SmartSpectraLogLevel.kNone,
   })
-  let latest = now() * 1000 - 1
+  const sessionStart = now()
+  let latest = sessionStart * 1000 - 1
   let checking,
     closing,
     closeSource,
@@ -126,19 +127,51 @@ export function capture(
       delivered = false,
       lastFrame,
       receivedEstimate = false,
-      chestWarning = false
+      chestWarning = false,
+      firstPulse = false,
+      positionConfirmed = false
+    let windowStart,
+      frames = 0,
+      lowInput = false
+    const shoulders = 'Center your face and both shoulders in the frame. Sit still in even light.'
+    function observeInput(stamp) {
+      // Use the capture timestamps, not the requested device mode or IPC delivery bursts.
+      windowStart ??= stamp
+      const span = stamp - windowStart
+      frames++
+      if (span < 3_000_000) return
+      const fps = ((frames - 1) * 1_000_000) / span
+      windowStart = stamp
+      frames = 1
+      const slow = fps < 24.5
+      if (lowInput !== slow && ready && !firstPulse && !chestWarning)
+        status(slow ? errors.get(14) : 'Frame rate recovered. Hold still for a stable pulse.')
+      lowInput = slow
+    }
+    function armFirstReading() {
+      if (closing || firstPulse) return
+      clearTimeout(deadline)
+      // Slow device startup and initial repositioning should not use up the
+      // entire measurement window. Reserve time for gameplay before the hard cap.
+      const budget = Math.min(40_000, Math.max(0, sessionStart + 60_000 - now()))
+      deadline = setTimeout(() => {
+        if (!closing && !firstPulse) fail(null, firstReadingTimeout())
+      }, budget)
+      deadline.unref()
+    }
     function firstReadingTimeout() {
       if (!ready && previous) return previous
-      if (receivedEstimate)
-        return 'SmartSpectra returned estimates, but none met the live signal checks. Keep still in even light or use Practice.'
       if (frameSeen && now() - lastFrame > 3000)
         return 'SmartSpectra stopped receiving frames. Close other camera apps and check your webcam.'
+      if (lowInput) return errors.get(14)
+      if (receivedEstimate)
+        return 'SmartSpectra returned estimates, but none met the live signal checks. Keep still in even light or use Practice.'
       if (chestWarning)
         return 'No pulse estimate arrived. Try centering your face and shoulders in even light.'
       if (receivedMetrics)
         return 'SmartSpectra sent sensor data without a pulse estimate. Check pulse access in your developer portal.'
       if (frameSeen)
-        return 'SmartSpectra received video but returned no pulse estimate in 40 seconds. No round started.'
+        return 'SmartSpectra received video but returned no pulse estimate. No round started.'
       if (delivered)
         return 'The webcam delivered video but SmartSpectra did not process it. Check Presage service access.'
       return 'No usable camera frames arrived. Free the webcam and check desktop camera permissions.'
@@ -146,15 +179,28 @@ export function capture(
     function processing(code) {
       if (closing) return
       // An initial idle callback can still be queued when start() returns running.
-      if (
-        code === ProcessingStatus.kError ||
-        (running && code === ProcessingStatus.kIdle && sdk.processingStatus === code)
-      )
-        // Allow the error callback to deliver a more specific error code.
-        return (failureTimer ??= setTimeout(() => fail(), 200))
+      if (code === ProcessingStatus.kError || (running && code === ProcessingStatus.kIdle)) {
+        // Never call into the native SDK from its own callback. A queued idle
+        // event can already be obsolete, and a specific error may follow.
+        failureTimer ??= setTimeout(() => {
+          failureTimer = undefined
+          if (closing) return
+          try {
+            if (
+              code === ProcessingStatus.kError ||
+              sdk.processingStatus !== ProcessingStatus.kRunning
+            )
+              fail()
+          } catch (error) {
+            fail(error?.code)
+          }
+        }, 200)
+        return
+      }
       if (!running && code === ProcessingStatus.kRunning) {
         running = true
-        if (ready && !frameSeen && !receivedMetrics) status('SDK running. Waiting for camera data.')
+        if (ready && !chestWarning && !frameSeen && !receivedMetrics)
+          status('SDK running. Waiting for camera data.')
       }
     }
     sdk.on('processingStatus', processing)
@@ -163,7 +209,9 @@ export function capture(
       lastFrame = now()
       if (frameSeen) return
       frameSeen = true
-      if (ready && !receivedMetrics) status('Camera frames received. Hold still in even light.')
+      armFirstReading()
+      if (ready && !chestWarning && !receivedMetrics)
+        status('Camera frames received. Hold still in even light.')
     })
     sdk.on('validationStatus', (code) => {
       if (closing) return
@@ -173,23 +221,33 @@ export function capture(
           'More than one face detected. The session stopped. Only you should be in view. Check for faces in mirrors, photos and screens behind you.',
         )
       }
-      const before = ready
+      const before = ready && !chestWarning
       // CHEST_NOT_VISIBLE is specific to breathing and torso metrics.
       // Only PULSE_RATE is requested. Always verify the estimate itself below.
       chestWarning = code === ValidationCode.kChestNotVisible
       ready = code === ValidationCode.kOk || chestWarning
       if (!ready) status(hints.get(code) ?? 'Center one face in steady light and hold still.')
-      else if (!before) status('Position looks good. Hold still for a stable pulse.')
+      else if (chestWarning) {
+        if (!firstPulse) status(shoulders)
+      } else {
+        if (!positionConfirmed) {
+          positionConfirmed = true
+          armFirstReading()
+        }
+        if (!before) status('Position looks good. Hold still for a stable pulse.')
+      }
     })
     sdk.on('metrics', (buffer) => {
-      if (closing || !ready) return
+      if (closing) return
+      if (!receivedMetrics) {
+        receivedMetrics = true
+        clearTimeout(watchdog)
+        if (ready && !chestWarning && !lowInput)
+          status('Sensor data received. Waiting for a pulse estimate.')
+      }
+      if (!ready) return
       try {
         const rates = decodeMetrics(buffer).cardio?.pulseRate
-        if (!receivedMetrics) {
-          receivedMetrics = true
-          clearTimeout(watchdog)
-          status('Sensor data received. Waiting for a pulse estimate.')
-        }
         if (!rates?.length) return
         receivedEstimate = true
         // SDK timestamps are Unix microseconds (protobuf Long). Read only
@@ -212,9 +270,16 @@ export function capture(
           confidence < 70 ||
           confidence > 100
         ) {
-          status('Waiting for a stable signal. Hold still.')
+          status(
+            chestWarning
+              ? shoulders
+              : lowInput
+                ? errors.get(14)
+                : 'Waiting for a stable signal. Hold still.',
+          )
           return
         }
+        firstPulse = true
         clearTimeout(deadline)
         previous = ''
         send({ type: 'pulse', bpm, confidence })
@@ -241,15 +306,17 @@ export function capture(
         failed: (code) => fail(code),
         onFrame(bytes, width, height, stamp) {
           if (closing || stamp <= prev || now() * 1000 - stamp > 500_000) return
-          prev = stamp
           try {
             sdk.sendFrame(bytes, width, height, width * 3, PixelFormat.kBGR, stamp)
-            if (!delivered && !frameSeen && ready && !receivedMetrics)
+            prev = stamp
+            observeInput(stamp)
+            if (!delivered && !frameSeen && ready && !chestWarning && !receivedMetrics)
               status('Windows webcam connected. Waiting for SmartSpectra to process frames.')
             delivered = true
           } catch (error) {
-            // Ignore a transient ordering error from a single dropped frame.
-            if (![10, 11].includes(error?.code)) fail(error?.code)
+            // A gap (11) leaves the native timeline stuck. Only an out-of-order
+            // frame (10) may safely be dropped without ending the session.
+            if (error?.code !== 10) fail(error?.code)
           }
         },
       })
@@ -292,14 +359,16 @@ export function capture(
             if (ready && !closing)
               status(
                 chestWarning
-                  ? 'Waiting for a pulse estimate. Keep your whole face in view with your shoulders below it.'
-                  : frameSeen
-                    ? 'Frames are arriving. Waiting for SmartSpectra estimates.'
-                    : delivered
-                      ? 'Webcam frames sent. Still waiting for SmartSpectra startup.'
-                      : running
-                        ? 'No sensor data yet. Close Windows Camera and other apps using the webcam.'
-                        : 'Still starting. Check internet access and close other camera apps.',
+                  ? shoulders
+                  : lowInput
+                    ? errors.get(14)
+                    : frameSeen
+                      ? 'Frames are arriving. Waiting for SmartSpectra estimates.'
+                      : delivered
+                        ? 'Webcam frames sent. Still waiting for SmartSpectra startup.'
+                        : running
+                          ? 'No sensor data yet. Close Windows Camera and other apps using the webcam.'
+                          : 'Still starting. Check internet access and close other camera apps.',
               )
           } catch (error) {
             fail(error?.code)
@@ -307,12 +376,7 @@ export function capture(
         }, 15_000)
         watchdog.unref()
       }
-      if (!closing) {
-        deadline = setTimeout(() => {
-          if (!closing) fail(null, firstReadingTimeout())
-        }, 40_000)
-        deadline.unref()
-      }
+      armFirstReading()
     }
   } catch (error) {
     fail(error?.code)

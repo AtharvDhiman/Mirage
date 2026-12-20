@@ -1,4 +1,5 @@
 # Windows PowerShell 5.1. No key is accepted as a command-line argument.
+param([switch]$CameraCheck)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -6,11 +7,10 @@ Add-Type -AssemblyName System.Drawing
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $store = Join-Path $root '.presage.local'
 Set-Location -LiteralPath $root
-if (!(Test-Path -LiteralPath 'dist/index.html') -or !(Test-Path -LiteralPath 'tools/presage/node_modules/@smartspectra/node-sdk')) {
+if (!$CameraCheck -and (!(Test-Path -LiteralPath 'dist/index.html') -or !(Test-Path -LiteralPath 'tools/presage/node_modules/@smartspectra/node-sdk'))) {
     Write-Warning 'Follow docs/PULSE.md to build Mirage and install the local SDK first.'
     exit 1
 }
-$node = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Mirage Pulse   |   Local setup'
 $form.ClientSize = New-Object Drawing.Size(515, 442)
@@ -28,8 +28,11 @@ function Add-PulseControl($kind, $caption, $x, $y, $width, $height) {
     $form.Controls.Add($c)
     return $c
 }
-$title = Add-PulseControl Label 'Connect SmartSpectra' 24 18 460 38
+$title = Add-PulseControl Label 'Connect SmartSpectra' 24 18 298 38
 $title.Font = New-Object Drawing.Font('Segoe UI', 17)
+$preview = Add-PulseControl Button 'Check camera...' 328 18 161 36
+$preview.FlatStyle = 'Flat'
+$preview.ForeColor = [Drawing.Color]::LightBlue
 $register = Add-PulseControl LinkLabel 'Get a free key' 25 66 150 26
 $portal = Add-PulseControl LinkLabel 'Sign in and check credits' 195 66 290 26
 foreach ($link in $register, $portal) {
@@ -44,7 +47,7 @@ $box.AccessibleName = 'SmartSpectra API key'
 $box.ShortcutsEnabled = $true
 $remember = Add-PulseControl CheckBox 'Remember this key encrypted for my Windows account' 25 177 465 30
 $credits = Add-PulseControl CheckBox 'I checked my account and have enough free credits' 25 210 465 30
-$note = Add-PulseControl Label 'Camera stays off until you consent in Live pulse. Presage shares measurements with Anthropic. Check credits before each use.' 25 252 460 70
+$note = Add-PulseControl Label 'Check camera shows framing and FPS locally without credits. Live pulse needs separate consent. Presage shares measurements with Anthropic. Check credits before each use.' 25 252 460 70
 $note.ForeColor = [Drawing.Color]::LightGray
 $status = Add-PulseControl Label '' 25 325 465 40
 $status.ForeColor = [Drawing.Color]::PeachPuff
@@ -56,6 +59,84 @@ foreach ($button in $launch, $record) {
     $button.FlatStyle = 'Flat'
 }
 $record.BackColor = [Drawing.Color]::LightBlue
+$previewTimer = New-Object Windows.Forms.Timer
+$previewTimer.Interval = 250
+$script:previewProcess = $null
+function Close-PulsePreview {
+    $previewTimer.Stop()
+    if ($script:previewProcess) {
+        try {
+            if (!$script:previewProcess.HasExited) { $script:previewProcess.Kill() }
+        } catch { } finally {
+            $script:previewProcess.Dispose()
+            $script:previewProcess = $null
+        }
+    }
+    $launch.Enabled = $record.Enabled = $preview.Enabled = $true
+}
+$previewTimer.Add_Tick({
+    $worker = $script:previewProcess
+    if (!$worker) { return }
+    if (!$worker.HasExited -and [DateTime]::UtcNow -lt $script:previewDeadline) { return }
+    $exitStatus = if ($worker.HasExited) { $worker.ExitCode } else { 3 }
+    Close-PulsePreview
+    $status.Text = switch ($exitStatus) {
+        0 { 'Camera check ended. Live pulse starts only after separate consent.' }
+        2 { 'Camera check needs Python, Tk and OpenCV. You can use Windows Camera instead.' }
+        default { 'Could not read the webcam. Check desktop camera access and close other video apps.' }
+    }
+})
+$preview.Add_Click({
+    $python = Get-Command python.exe -CommandType Application -All -ErrorAction SilentlyContinue |
+        Where-Object { $_.Source -notmatch '[\\/]WindowsApps[\\/]' } | Select-Object -First 1
+    if (!$python) {
+        $status.Text = 'This check needs Python with OpenCV. Check framing in Windows Camera instead.'
+        return
+    }
+    $question = 'Open a mirrored webcam preview on this PC for up to 30 seconds? Only you should be in view. No recording, network, pulse measurement or credits. Press Esc to close.'
+    $answer = [Windows.Forms.MessageBox]::Show($form, $question, 'Mirage | Check camera', 'YesNo', 'Question', 'Button2')
+    if ($answer -ne 'Yes') { return }
+    try {
+        $info = New-Object Diagnostics.ProcessStartInfo
+        $info.FileName = $python.Source
+        $info.WorkingDirectory = $root
+        $info.Arguments = '-I -B tools/presage/preview.py --preview'
+        $info.UseShellExecute = $false
+        $info.CreateNoWindow = $true
+        $info.EnvironmentVariables.Clear()
+        foreach ($name in 'Path','SystemRoot','WINDIR','LOCALAPPDATA','TEMP','TMP') {
+            $info.EnvironmentVariables[$name] = [Environment]::GetEnvironmentVariable($name)
+        }
+        $launch.Enabled = $record.Enabled = $preview.Enabled = $false
+        $script:previewProcess = [Diagnostics.Process]::Start($info)
+        $script:previewDeadline = [DateTime]::UtcNow.AddSeconds(36)
+        $status.Text = 'Camera check only. Center your face and shoulders. Press Esc in the preview to finish.'
+        $previewTimer.Start()
+    } catch {
+        Close-PulsePreview
+        $status.Text = 'Could not open the local preview. Check Python and desktop OpenCV.'
+    }
+})
+$form.Add_FormClosed({ Close-PulsePreview; $previewTimer.Dispose() })
+if ($CameraCheck) {
+    # Allow a fresh framing check alongside an idle Pulse server. This mode
+    # cannot open a second server, unlock a key or start a measurement.
+    foreach ($c in $register, $portal, $hint, $box, $remember, $credits, $launch, $record) {
+        $c.Visible = $false
+    }
+    $form.Text = 'Mirage Pulse   |   Camera check'
+    $form.ClientSize = New-Object Drawing.Size(515, 212)
+    $title.Text = 'Camera check'
+    $note.SetBounds(25, 68, 465, 68)
+    $note.Text = 'Close other video apps first. Face a soft light and stay still. Look for 25 FPS or more. Close the preview before playing Live pulse.'
+    $status.SetBounds(25, 143, 465, 58)
+    $status.Text = 'Local only. No key, recording or credits. The camera is off.'
+    $form.Add_Shown({ $form.Activate(); $preview.Select() })
+    $form.ShowDialog() | Out-Null
+    $form.Dispose()
+    exit 0
+}
+$node = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
 $saved = Test-Path -LiteralPath $store -PathType Leaf
 if ($saved) {
     $hint.Text = 'Leave blank to use the saved key or paste a replacement'

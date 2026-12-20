@@ -6,6 +6,59 @@ import threading
 import time
 
 
+def measure_fps(camera, cancelled, now=time.monotonic):
+    """Discard startup frames and time actual reads. No probe image is forwarded."""
+    start = None
+    for index in range(64):
+        if cancelled():
+            return 0
+        ok, frame = camera.read()
+        if not ok or frame is None:
+            return 0
+        if index < 3:
+            continue
+        stamp = now()
+        if start is None:
+            start = stamp
+        elif stamp - start >= 0.85:
+            return (index - 3) / (stamp - start)
+    return 0
+
+
+def configure_camera(cv, camera, cancelled=lambda: False):
+    """Choose one mode before the first packet, using the same probe in preview."""
+    # DirectShow can report 30 FPS while delivering only 15 in the current
+    # format. Never switch size mid-round or duplicate slow frames.
+    hd = (1280, 720, None)
+    best, fastest = hd, 0
+
+    def apply(mode):
+        width, height, codec = mode
+        camera.set(cv.CAP_PROP_FPS, 30)
+        if codec is not None and not camera.set(cv.CAP_PROP_FOURCC, codec):
+            return False
+        camera.set(cv.CAP_PROP_FRAME_WIDTH, width)
+        camera.set(cv.CAP_PROP_FRAME_HEIGHT, height)
+        return True
+
+    for mode in (hd, (1280, 720, cv.VideoWriter_fourcc(*"MJPG")), (640, 480, None)):
+        if cancelled():
+            return
+        try:
+            if not apply(mode):
+                continue
+            rate = measure_fps(camera, cancelled)
+        except cv.error:
+            continue
+        if rate >= 24.5 or cancelled():
+            return
+        if mode[1] == 720 and rate > fastest:
+            best, fastest = mode, rate
+    # If every mode is slow, keep the better HD mode for the lighting guide.
+    if not cancelled():
+        apply(best)
+
+
 def send_frame(cv, output, image, captured):
     if (
         image is None
@@ -43,9 +96,7 @@ def capture(cv, output, stop):
         camera = cv.VideoCapture(0, cv.CAP_DSHOW)
         if not camera.isOpened():
             return 3
-        camera.set(cv.CAP_PROP_FRAME_WIDTH, 1280)
-        camera.set(cv.CAP_PROP_FRAME_HEIGHT, 720)
-        camera.set(cv.CAP_PROP_FPS, 30)
+        configure_camera(cv, camera, cancelled=stop.is_set)
         while not stop.is_set():
             code = 5
             ok, image = camera.read()

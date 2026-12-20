@@ -75,6 +75,31 @@ test('Pulse walkthrough teaches the first lead change without a camera or socket
   expect(opened).toEqual([])
 })
 
+test('Pulse scores the follower shown at contact, even across a tick', async ({ page }) => {
+  await page.goto('/#/pulse')
+  await page.getByText('Start practice').click()
+  const action = page.getByRole('button', { name: /Call the flip/ })
+  await expect(action).toBeFocused()
+  await expect(page.getByText('Orange Flash leads.')).toBeVisible()
+  const follower = page.locator('.pulse-stats strong').nth(1)
+  await action.hover()
+  // Snapshot in the pointer event itself. A slow test runner may receive
+  // the result of mouse.down() after the next animation frame.
+  await follower.evaluate((label) => {
+    document.addEventListener(
+      'pointerdown',
+      () => label.setAttribute('data-at-contact', label.textContent ?? ''),
+      { once: true },
+    )
+  })
+  await page.mouse.down()
+  const atContact = (await follower.getAttribute('data-at-contact'))!
+  expect(atContact).toMatch(/^\d+\s*\/\s*20$/)
+  await expect(follower).not.toHaveText(atContact)
+  await page.mouse.up()
+  await expect(page.getByRole('status')).toContainText('You called ' + parseInt(atContact) + '.')
+})
+
 async function mockLoopback(
   page: Page,
   baseURL: string | undefined,
@@ -112,6 +137,51 @@ test('camera failure explains how to retry without scoring a round', async ({ pa
   await expect(page.getByText(/Harbor took the lead|perfect \/ \d+ rounds/)).toHaveCount(0)
   await expect(consent).not.toBeChecked()
   await expect(start).toBeDisabled()
+  await page.getByRole('button', { name: 'Try practice instead' }).click()
+  await expect(page.getByRole('button', { name: 'Start practice' })).toBeEnabled()
+  await expect(page.locator('.pulse-signal')).toHaveCount(0)
+})
+
+test('an unresponsive sensor times out and clears consent without awarding a score', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.install()
+  const events: string[] = []
+  await mockLoopback(page, baseURL, (ws) => {
+    ws.onMessage((data) => events.push(JSON.parse(String(data)).type))
+  })
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Start camera' }).click()
+  await expect.poll(() => events).toEqual(['start'])
+  await page.clock.fastForward(91_000)
+  await expect(page.getByRole('status')).toContainText('The camera session reached its time limit.')
+  await expect.poll(() => events).toEqual(['start', 'stop'])
+  await expect(page.getByRole('checkbox')).not.toBeChecked()
+  await expect(page.getByRole('timer')).toHaveCount(0)
+  await expect(page.locator('.pulse-stats, .pulse-arena')).toHaveCount(0)
+})
+
+test('navigating away during live setup stops the session and removes old status on return', async ({
+  page,
+  baseURL,
+}) => {
+  const events: string[] = []
+  await mockLoopback(page, baseURL, (ws) => {
+    ws.onMessage((data) => events.push(JSON.parse(String(data)).type))
+  })
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Start camera' }).click()
+  await expect.poll(() => events).toEqual(['start'])
+  await page.getByRole('link', { name: 'Lens' }).click()
+  await expect.poll(() => events).toEqual(['start', 'stop'])
+  await expect(page.getByLabel('Example scoreboard')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByText('Start practice')).toBeVisible()
+  await page.getByText('Live pulse', { exact: true }).click()
+  await expect(page.getByRole('checkbox')).not.toBeChecked()
+  await expect(page.getByRole('timer')).toHaveCount(0)
+  expect(events).toEqual(['start', 'stop'])
 })
 
 test('multiple faces end the session with a specific explanation and no score', async ({

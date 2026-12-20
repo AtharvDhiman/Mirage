@@ -301,6 +301,13 @@
 .pulse-deck div p {
   margin-top: 10px;
 }
+.pulse-lead strong {
+  color: var(--ice);
+  font-weight: 550;
+}
+.pulse-lead span {
+  color: var(--glow);
+}
 .pulse-toggle {
   display: grid;
   grid-template-columns: 1fr 1fr;

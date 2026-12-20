@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState, useEffect, useLayoutEffect } from 'react'
 import {
   Activity,
   ArrowUpRight,
@@ -12,7 +12,7 @@ import { Arena } from './Arena'
 import { LIMIT, nextPhase, result, round } from './game'
 import './pulse.css'
 
-type State = 'ready' | 'waiting' | 'playing' | 'lost' | 'done' | 'stopped'
+type State = 'ready' | 'waiting' | 'playing' | 'lost' | 'done' | 'stopped' | 'cancelled'
 const local = location.origin === 'http://127.0.0.1:4179'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const money = (v: number) => (v < 0 ? '−' : v > 0 ? '+' : '') + '$' + Math.abs(v).toFixed(2)
@@ -20,6 +20,8 @@ const preview = round(8)
 const options = new URLSearchParams(location.search)
 const teach = options.get('learn') === '1'
 const ttl = 3000
+const sessionLimit = 90_000
+const limitMessage = 'The camera session reached its time limit.'
 
 function SessionTime({ start }: { start: number }) {
   const elapsed = () => Math.min(90, Math.floor((performance.now() - start) / 1000))
@@ -71,6 +73,7 @@ export function Pulse() {
   const [rounds, setRounds] = useState(0)
   const [hits, setHits] = useState(0)
   const phase = useRef(0)
+  const pressedAt = useRef<number | null>(null)
   const release = useRef<(() => void) | null>(null)
   const finish = useRef<((n: number | null) => void) | null>(null)
   const running = stage === 'playing'
@@ -79,26 +82,32 @@ export function Pulse() {
   const root = useRef<HTMLElement>(null)
   const reveal = () => root.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const change = () => silence(reduced.matches)
     const end = () => {
       if (!release.current) return
-      stop('The page was hidden. Keep this tab visible throughout the next round.')
+      stop('The page was hidden. Keep this tab visible throughout the next round.', true)
+    }
+    const leave = () => {
+      // The router can defer unmount until the view transition starts.
+      if (location.hash !== '#/pulse' && release.current) stop('You left the round.', true)
     }
     const hide = () => {
       if (document.hidden) end()
     }
     window.addEventListener('pagehide', end)
+    window.addEventListener('hashchange', leave)
     document.addEventListener('visibilitychange', hide)
     reduced.addEventListener('change', change)
     return () => {
       window.removeEventListener('pagehide', end)
+      window.removeEventListener('hashchange', leave)
       document.removeEventListener('visibilitychange', hide)
       reduced.removeEventListener('change', change)
       release.current?.()
     }
   }, [])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!running) return
     const press = (e: KeyboardEvent) => {
       if (
@@ -107,8 +116,8 @@ export function Pulse() {
         e.ctrlKey ||
         e.altKey ||
         e.metaKey ||
-        e.target instanceof HTMLInputElement ||
-        (e.target instanceof HTMLButtonElement && e.target !== action.current)
+        e.defaultPrevented ||
+        (e.target !== document.body && e.target !== action.current)
       )
         return
       e.preventDefault()
@@ -117,16 +126,23 @@ export function Pulse() {
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
   }, [running, number])
-  function stop(text: string) {
+  function stop(text: string, cancelled = false) {
     release.current?.()
     showRate(null)
     agree(false)
-    setStage('stopped')
+    if (cancelled) notify('')
+    setStage(cancelled ? 'cancelled' : 'stopped')
     setReason(text)
-    requestAnimationFrame(reveal)
+    if (location.hash === '#/pulse') requestAnimationFrame(reveal)
   }
   function start() {
-    if (release.current || (live && (!local || !consent))) return
+    if (
+      release.current ||
+      document.hidden ||
+      location.hash !== '#/pulse' ||
+      (live && (!local || !consent))
+    )
+      return
     const last = previous.current
     const pick = 5 + Math.floor(Math.random() * (last === null ? 8 : 7))
     const challenge = round(last !== null && pick >= last ? pick + 1 : pick)
@@ -138,6 +154,7 @@ export function Pulse() {
     agree(false)
     let socket: WebSocket | undefined,
       frame = 0,
+      expiry = 0,
       closed = false
     let rate = live ? 0 : speed,
       seen = 0,
@@ -148,6 +165,8 @@ export function Pulse() {
     const close = () => {
       if (closed) return
       closed = true
+      pressedAt.current = null
+      window.clearTimeout(expiry)
       cancelAnimationFrame(frame)
       if (socket) {
         socket.onopen = socket.onclose = socket.onmessage = socket.onerror = null
@@ -157,9 +176,18 @@ export function Pulse() {
       rate = 0
       release.current = finish.current = null
     }
+    function pauseIfStale(now: number) {
+      if (!live || now - seen <= ttl) return false
+      paused = true
+      pressedAt.current = null
+      cancelAnimationFrame(frame)
+      setStage('lost')
+      showRate(null)
+      return true
+    }
     release.current = close
     finish.current = (n) => {
-      if (paused || closed) return
+      if (paused || closed || pauseIfStale(performance.now())) return
       close()
       showRate(null)
       call(n)
@@ -184,13 +212,7 @@ export function Pulse() {
       })
     }
     function tick(now: number) {
-      if (closed) return
-      if (live && now - seen > ttl) {
-        paused = true
-        setStage('lost')
-        showRate(null)
-        return
-      }
+      if (closed || pauseIfStale(now)) return
       phase.current = nextPhase(phase.current, rate, now - prev)
       prev = now
       if (phase.current >= 1) {
@@ -212,6 +234,9 @@ export function Pulse() {
     setStage('waiting')
     const startTime = performance.now()
     setStarted(startTime)
+    // The local bridge owns camera shutdown. Independently retire the UI
+    // if the connection stalls without sending a close or stopped event.
+    expiry = window.setTimeout(() => stop(limitMessage), sessionLimit)
     try {
       socket = new WebSocket('ws://127.0.0.1:4179/pulse')
       const ws = socket
@@ -233,7 +258,7 @@ export function Pulse() {
         if (msg?.type === 'stopped')
           return stop(
             performance.now() - startTime >= 88_000
-              ? 'The camera session reached its time limit.'
+              ? limitMessage
               : 'The local camera session ended.',
           )
         if (
@@ -252,13 +277,14 @@ export function Pulse() {
         showRate(Math.round(rate))
         if (paused) resume()
       }
-      ws.onclose = ws.onerror = () => stop('Local sensor disconnected. The round has stopped.')
+      ws.onclose = ws.onerror = () =>
+        stop('Local sensor disconnected. Reopen the Windows launcher to reconnect.')
     } catch {
       stop('Start the local SmartSpectra server first.')
     }
   }
   const done = stage === 'done'
-  const stopped = stage === 'stopped'
+  const stopped = stage === 'stopped' || stage === 'cancelled'
   const multipleFaces = stopped && reason.startsWith('More than one face detected.')
   const waiting = stage === 'waiting' || stage === 'lost'
   const showSignal = !lesson && (stopped || waiting || (live && stage === 'ready'))
@@ -271,7 +297,7 @@ export function Pulse() {
     setStage('ready')
     setNumber(preview.first - 1)
     setGame(preview)
-    if (lesson || done) requestAnimationFrame(reveal)
+    if (lesson || done || stopped) requestAnimationFrame(reveal)
   }
   const explain = () => {
     if (engaged) return
@@ -283,6 +309,7 @@ export function Pulse() {
     requestAnimationFrame(reveal)
   }
   const filled = number / LIMIT
+  const gap = game.harbor[number] - game.flash[number]
   return (
     <main className="pulse-page" data-experience="">
       <div className="pulse-wrap">
@@ -336,7 +363,7 @@ export function Pulse() {
                     {stopped
                       ? multipleFaces
                         ? 'More than one face detected'
-                        : live && !number
+                        : live && !number && stage !== 'cancelled'
                           ? 'No stable pulse received'
                           : 'Round ended early'
                       : stage === 'lost'
@@ -370,9 +397,14 @@ export function Pulse() {
                       : waiting
                         ? 'Keep your face centered in even light. The game starts only with a stable pulse estimate.'
                         : local
-                          ? 'Close other camera apps. Face the camera in even light and keep this tab visible. A stable pulse starts the game automatically.'
+                          ? 'Frame your whole face and shoulders in even light. The Windows launcher has a camera check. Close other camera apps and keep this tab visible.'
                           : 'Use the local setup to play to your pulse, or try Practice here.'}
                 </p>
+                {stopped && live && (
+                  <button className="pulse-stop" onClick={() => switchMode(false)}>
+                    Try practice instead <Play size={14} />
+                  </button>
+                )}
               </div>
             ) : (
               <div className="pulse-board">
@@ -510,12 +542,32 @@ export function Pulse() {
                       {running && (
                         <>
                           <h2>{bpm + ' ' + (live ? 'BPM' : 'ticks/min')}</h2>
-                          <p>Watch the gap. Call it on the first blue lead.</p>
+                          <p className="pulse-lead" aria-live="polite">
+                            {gap > 0 ? (
+                              <strong>Blue Harbor leads.</strong>
+                            ) : gap < 0 ? (
+                              <span>Orange Flash leads.</span>
+                            ) : (
+                              'Tied. Wait for blue.'
+                            )}
+                          </p>
                           <button
                             key="call"
                             className="pulse-go"
                             ref={action}
-                            onClick={() => finish.current?.(number)}
+                            onPointerDown={(event) => {
+                              // A tap can span a tick. Score what was on screen
+                              // at contact, but allow a drag away to cancel it.
+                              if (event.isPrimary && event.button === 0) pressedAt.current = number
+                            }}
+                            onPointerCancel={() => {
+                              pressedAt.current = null
+                            }}
+                            onClick={(event) =>
+                              finish.current?.(
+                                event.detail ? (pressedAt.current ?? number) : number,
+                              )
+                            }
                           >
                             Call the flip <span>Space</span>
                           </button>
@@ -524,7 +576,10 @@ export function Pulse() {
                       <button
                         className="pulse-stop"
                         onClick={() =>
-                          stop(live ? 'You stopped the camera session.' : 'You ended practice.')
+                          stop(
+                            live ? 'You stopped the camera session.' : 'You ended practice.',
+                            true,
+                          )
                         }
                       >
                         <CircleStop size={17} />

@@ -27,7 +27,10 @@ const capture = async (p: Page, name: string) => {
   await p.mouse.move(1, 1)
   await p.evaluate(() => document.fonts.ready)
   await p.screenshot({
-    path: 'submission/ASSETS/' + name + '.png',
+    path:
+      (process.env.MIRAGE_UPDATE_EVIDENCE === '1' ? 'submission/ASSETS/' : 'test-results/views/') +
+      name +
+      '.png',
     fullPage: true,
     animations: 'disabled',
   })
@@ -144,6 +147,86 @@ test('local contract logs and malformed imports', async ({ page }) => {
   await page.goto('/#/compare?v=500&n=-1')
   await expect(page.getByRole('alert')).toContainText('expired')
 })
+test('same-page shared links reset inspectors and load the correct lab settings', async ({
+  page,
+}) => {
+  const url = (screen: string, count: number, cap: number, fee: number) =>
+    '/#/' + screen + '?v=1&n=' + count + '&bot=Flash&case=crossing&lot=1&cap=' + cap + '&fee=' + fee
+  await page.goto(url('evidence', 100, 10100, 0))
+  await btn(page, 'Inspect last order').click()
+  await expect(page.getByRole('dialog')).toContainText('Rank 100')
+  await page.goto(url('evidence', 1, 10100, 0))
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.receipt h2')).toContainText('Flash · 1 follower')
+  await page.goto(url('run-lab', 1, 10100, 0))
+  await page.getByLabel('Fee per side').fill('80')
+  await page.goto(url('run-lab', 1, 9950, 35))
+  await expect(page.getByLabel('Fee per side')).toHaveValue('35')
+  await expect(page.getByLabel('Max entry')).toHaveValue('99.50')
+  await btn(page, 'Apply to comparison').click()
+  await expect(page).toHaveURL(/#\/compare\?.*cap=9950&fee=35$/)
+})
+
+test('a delayed receipt import cannot replace a different page', async ({ page }) => {
+  await nav(page, 'Evidence')
+  const file = readFileSync('evidence/mirage-flash-100.json', 'utf8')
+  await page.locator('input[type=file]').evaluate((node, text) => {
+    const input = node as HTMLInputElement
+    const selected = new File([text], 'fixture.json', { type: 'application/json' })
+    selected.text = () =>
+      new Promise((resolve) => {
+        window.addEventListener('complete-read', () => resolve(text), { once: true })
+      })
+    const transfer = new DataTransfer()
+    transfer.items.add(selected)
+    input.files = transfer.files
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  }, file)
+  await nav(page, 'Compare')
+  await expect(input(page)).toHaveValue('1')
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('complete-read'))
+    return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+  await expect(btn(page, 'Share link')).toBeEnabled()
+  await expect(page.locator('header')).not.toContainText('Imported file')
+  await expect(page.locator('canvas[data-mirage-scene]')).toHaveAttribute('data-count', '1')
+})
+
+test('Lens catches oversized images before sending them to the local reader', async ({
+  page,
+  baseURL,
+}) => {
+  const reads: string[] = []
+  await page.route('http://127.0.0.1:4189/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/read') {
+      reads.push(path)
+      return route.abort()
+    }
+    const response = await page.request.get(baseURL + path)
+    await route.fulfill({ response })
+  })
+  await page.goto('http://127.0.0.1:4189/#/lens')
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 4096
+    canvas.height = 2048
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'oversized.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(data, 'base64'),
+  })
+  await expect(page.getByRole('alert')).toContainText('exceeds 8 megapixels')
+  await expect(btn(page, 'Read image')).toBeDisabled()
+  await page.getByLabel('Example scoreboard').selectOption('0')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(btn(page, 'Compare with replay')).toBeEnabled()
+  expect(reads).toEqual([])
+})
+
 test('10,000 followers and incomplete, tied or stale rounds', async ({ page }) => {
   await btn(page, '10,000').click()
   await expect(page.locator('.mark')).toHaveCount(200)
