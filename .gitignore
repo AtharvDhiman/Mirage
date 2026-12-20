@@ -1,0 +1,20 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+coverage/
+.cache/
+artifacts/
+cache/
+test-results/
+playwright-report/
+*.log
+# Local handoff archives include mirage-source.zip and mirage-3d-source.zip
+*.zip
+*.key
+*.pem
+*.local
+.tmp/
+apps/web/public/journal/
+apps/web/public/north/

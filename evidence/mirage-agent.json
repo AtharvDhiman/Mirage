@@ -1,0 +1,92 @@
+{
+  "schema": "mirage.signal.v1",
+  "model": "mirage.queue.v1",
+  "adapter": "paper.v1",
+  "issuer": "Sample agent",
+  "id": "paper-1",
+  "name": "Paper one",
+  "fixture": null,
+  "reference": "10000",
+  "committedAt": 1797336000,
+  "market": {
+    "source": "import",
+    "venue": "Mirage",
+    "network": "offline",
+    "kind": "spot",
+    "asset": "HYPE",
+    "quote": "USD",
+    "priceDecimals": 2,
+    "sizeDecimals": 0,
+    "depthLimit": 16
+  },
+  "policy": {
+    "lot": "1",
+    "cap": "10100",
+    "feeBps": 0,
+    "maxN": 10000,
+    "entryAt": 1797336060,
+    "exitAt": 1797339660,
+    "window": 60,
+    "maxAge": 15
+  },
+  "entry": {
+    "source": "Mirage/HYPE/USD",
+    "sequence": "1",
+    "sourceBlock": null,
+    "localBlock": null,
+    "timestamp": 1797336060,
+    "unit": "s",
+    "observedAt": 1797336062,
+    "asks": [
+      {
+        "price": "10000",
+        "size": "8"
+      },
+      {
+        "price": "10100",
+        "size": "12"
+      },
+      {
+        "price": "10200",
+        "size": "10000"
+      }
+    ],
+    "bids": [
+      {
+        "price": "9990",
+        "size": "20"
+      }
+    ],
+    "asksComplete": true,
+    "bidsComplete": true,
+    "truncation": null,
+    "kind": "exact",
+    "status": "captured"
+  },
+  "exit": {
+    "source": "Mirage/HYPE/USD",
+    "sequence": "2",
+    "sourceBlock": null,
+    "localBlock": null,
+    "timestamp": 1797339660,
+    "unit": "s",
+    "observedAt": 1797339662,
+    "asks": [
+      {
+        "price": "10300",
+        "size": "20"
+      }
+    ],
+    "bids": [
+      {
+        "price": "10050",
+        "size": "20"
+      }
+    ],
+    "asksComplete": true,
+    "bidsComplete": true,
+    "truncation": null,
+    "kind": "exact",
+    "status": "captured"
+  }
+}

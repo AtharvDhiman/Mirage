@@ -1,0 +1,264 @@
+/* The action, numeric entry and slider share one raised metal edge. */
+.ledger .controls .primary {
+  background: linear-gradient(176deg, white 10%, #e7e7eb 80%, #d6d6db);
+  border-color: #f9f9fa;
+  box-shadow:
+    0 2px 0 #a3a2a7,
+    0 5px 10px #0c0b0e55;
+}
+.ledger .controls .primary:active {
+  box-shadow:
+    0 1px 0 #a3a2a7,
+    0 2px 4px #0c0b0e55;
+}
+.ledger .controls input[type='number'] {
+  box-shadow:
+    inset 0 3px 6px #0c0c0e99,
+    0 1px 0 #ffffff1a;
+  background: linear-gradient(145deg, #1a191c, #252428);
+}
+.ledger .controls .presets button[aria-pressed='true'] {
+  background: linear-gradient(160deg, #454449, #242326);
+  box-shadow:
+    inset 0 1px 0 #ffffff24,
+    0 2px 3px #0e0d1066;
+}
+.ledger .controls .slider {
+  --thumb-metal: radial-gradient(circle at 37% 19%, white, #dadbe0 63%, #95959d 96%);
+  --thumb-ring: 0 0 0 3px #1a191c, 0 0 0 4px #a8a7af, 0 4px 5px 2px #0e0d10a8;
+}
+.ledger .controls input[type='range']::-webkit-slider-thumb {
+  background: var(--thumb-metal);
+  box-shadow: var(--thumb-ring);
+}
+.ledger .controls input[type='range']::-moz-range-thumb {
+  background: var(--thumb-metal);
+  box-shadow: var(--thumb-ring);
+}
+
+/* The dial and badge cast their own shadows. The numbers stay in the
+   untransformed layout plane so a change in value doesn't shift a hit area. */
+.ledger .bot {
+  --sweep: 0.5;
+  --rank-rise: 1;
+  --engraving: color-mix(in srgb, var(--accent) 46%, #343439);
+
+  --settle: cubic-bezier(0.17, 0.8, 0.22, 1);
+}
+.ledger .bot .bot-icon {
+  position: relative;
+  border: 1px solid var(--engraving);
+  color: var(--accent);
+  background: linear-gradient(145deg, #ffffff14 7%, transparent 41%, #00000024 70%), var(--tint);
+  box-shadow:
+    inset 0 1px 1px #ffffff2e,
+    inset 0 -1px 2px #11101590,
+    0 1px 0 #17161a,
+    0 2px 0 var(--engraving),
+    0 4px 6px #0e0e11a1;
+}
+.ledger .bot .bot-icon svg {
+  filter: drop-shadow(0 1px 1px #141318);
+}
+.ledger .bot .totals {
+  grid-template-columns: minmax(0, 1.3fr) minmax(min-content, 0.71fr) minmax(52px, 0.78fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+.ledger .bot .totals strong {
+  text-shadow:
+    0 1px 0 #151417,
+    0 2px 1px #0c0b0e8c,
+    0 4px 7px #0c0b0e50;
+  transform-origin: center left;
+}
+.ledger .bot .fill-dial {
+  position: relative;
+  justify-self: end;
+  display: block;
+  color: var(--accent);
+  width: 52px;
+  height: 42px;
+}
+.ledger .bot .fill-dial svg {
+  position: absolute;
+  width: 100%;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%) perspective(130px) rotateX(33deg);
+  filter: drop-shadow(0 5px 3px #0b0a0d8c);
+}
+.ledger .bot .totals div:last-child {
+  justify-self: stretch;
+  text-align: right;
+}
+.ledger .bot .outcomes button.link i {
+  box-shadow:
+    inset 0 1px 1px #ffffff66,
+    0 1px 0 #161519,
+    0 2px 2px #0b0a0d95;
+}
+.ledger .bot .outcomes button.link b {
+  color: var(--ink);
+}
+
+/* Each fixed queue button owns the complete hit area, with its own raised
+   face. Shape and surface treatment distinguish the different outcomes. */
+.ledger .bot .marks {
+  position: relative;
+  padding-block: 2px;
+  row-gap: 4px;
+}
+.ledger .bot .marks button.mark {
+  --material: var(--gold);
+  --finish: repeating-linear-gradient(135deg, transparent 0 2px, #1211147d 2px 4px);
+  --height: 2px;
+  --profile: 1px;
+  background: transparent;
+  clip-path: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  transition: none;
+}
+.ledger .bot .marks .mark.win {
+  --material: var(--gain);
+  --finish: linear-gradient(175deg, #fff4, transparent 65%);
+  --profile: 12px;
+}
+.ledger .bot .marks .mark.loss {
+  --material: var(--loss);
+  --finish: linear-gradient(175deg, #fff3, transparent 62%);
+}
+.ledger .bot .marks .mark.flat {
+  --material: var(--ink);
+  --finish: linear-gradient(90deg, #39383d55 12%, transparent 12% 88%, #39383d55 88%);
+}
+.ledger .bot .mark.flat .rank-face {
+  clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
+}
+.ledger .bot .marks .mark.mixed {
+  --material: var(--muted);
+}
+.ledger .bot .marks .mark.miss {
+  --material: var(--miss);
+  --finish: linear-gradient(0deg, #11111655, transparent);
+  --height: 1px;
+}
+.ledger .bot .rank-face {
+  --side: color-mix(in srgb, var(--material) 45%, #131216);
+  --lift: calc(var(--height) * var(--rank-rise));
+  display: block;
+  pointer-events: none;
+  position: absolute;
+  inset: 20% 0 4%;
+  border-radius: var(--profile);
+  background: var(--finish), var(--material);
+  transform: translateY(calc(-1 * var(--lift))) skewX(-10deg);
+  box-shadow:
+    inset 0 1px #fff6,
+    inset 0 -1px #18171d38,
+    0 var(--lift) var(--side),
+    0 calc(var(--lift) + 2px) 2px #0d0c1099;
+}
+.ledger .bot .mark.miss .rank-face {
+  inset-block: 43% 22%;
+  box-shadow:
+    inset 0 1px #fff3,
+    0 1px var(--side),
+    0 2px #151418;
+}
+.ledger .bot .marks .mark:is(:hover, :focus-visible) {
+  outline: 1px solid var(--ink);
+  outline-offset: 1px;
+  z-index: 1;
+}
+.ledger .bot .marks .mark:is(:hover, :focus-visible) .rank-face {
+  --material: white;
+}
+
+@media (max-width: 1100px) {
+  .ledger .bot .totals {
+    column-gap: 9px;
+  }
+  .ledger .bot .fill-dial {
+    width: 44px;
+    height: 37px;
+  }
+}
+@media (max-width: 560px) {
+  .ledger .bot .totals {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 3px;
+    row-gap: 2px;
+  }
+  .ledger .bot .totals div {
+    grid-column: 1 / -1;
+  }
+  .ledger .bot .fill-dial {
+    width: 34px;
+    height: 30px;
+    grid-column: 2;
+    grid-row: 1;
+    margin-bottom: 5px;
+  }
+  .ledger .bot .marks {
+    row-gap: 3px;
+  }
+}
+@media (max-width: 380px) {
+  .ledger .bot .fill-dial {
+    width: 30px;
+  }
+}
+
+/* Motion is tied to the shared scene controls, including keyboard pause. */
+.ledger:not([data-depth-motion='running']) .bot .bot-icon,
+.ledger:not([data-depth-motion='running']) .controls .primary svg {
+  transform: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ledger[data-depth-motion='running'] .bot[data-in-view] {
+    --sweep: var(--travel, 0.5);
+    --rank-rise: var(--reveal, 1);
+  }
+  .ledger[data-depth-motion='running'] .bot[data-in-view] .fill-dial svg {
+    transform: translateY(-50%) perspective(130px) rotateX(calc(57deg - 39deg * var(--sweep)))
+      rotateY(calc(24deg * var(--sweep) - 12deg)) scale(calc(0.78 + 0.22 * var(--rank-rise)));
+    transition: transform 0.32s var(--settle);
+  }
+  .ledger[data-depth-motion='running'] .bot[data-in-view] .filled-arc {
+    transition: stroke-dashoffset 0.57s var(--settle);
+  }
+  .ledger[data-depth-motion='running'] .bot[data-in-view]:is(:hover, :focus-within) .fill-dial svg {
+    transform: translateY(-53%) perspective(130px) rotateX(13deg) rotateY(-19deg);
+  }
+  .ledger[data-depth-motion='running'] .bot[data-in-view] .totals strong {
+    animation: value-settle 0.45s var(--settle);
+  }
+  .ledger[data-depth-motion='running'] .bot[data-in-view] .mark:is(:hover, :focus-visible) .rank-face {
+    --lift: 4px;
+    transition:
+      transform 0.24s var(--settle),
+      box-shadow 0.24s var(--settle);
+  }
+  .ledger[data-depth-motion='running'] .bot[data-in-view] .marks::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 41%, #ffffff14 46%, #fff4 50%, transparent 56%);
+    mask-image: linear-gradient(transparent, black 15% 82%, transparent);
+    background-size: 280% 100%;
+    background-position: calc(100% - var(--sweep) * 100%) 0;
+  }
+  @keyframes value-settle {
+    from {
+      transform: perspective(300px) rotateX(-20deg) translateY(2px);
+    }
+    to {
+      transform: none;
+    }
+  }
+}

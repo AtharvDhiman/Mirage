@@ -1,0 +1,91 @@
+[
+  {
+    "inputs": [],
+    "name": "snapshot",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "bytes32",
+            "name": "market",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint16",
+            "name": "adapterVersion",
+            "type": "uint16"
+          },
+          {
+            "internalType": "uint8",
+            "name": "priceDecimals",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "sizeDecimals",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint64",
+            "name": "sourceBlock",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint32",
+            "name": "stamp",
+            "type": "uint32"
+          },
+          {
+            "internalType": "bool",
+            "name": "asksComplete",
+            "type": "bool"
+          },
+          {
+            "internalType": "bool",
+            "name": "bidsComplete",
+            "type": "bool"
+          },
+          {
+            "components": [
+              {
+                "internalType": "uint64",
+                "name": "price",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint64",
+                "name": "size",
+                "type": "uint64"
+              }
+            ],
+            "internalType": "struct ISpotBook.Level[]",
+            "name": "asks",
+            "type": "tuple[]"
+          },
+          {
+            "components": [
+              {
+                "internalType": "uint64",
+                "name": "price",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint64",
+                "name": "size",
+                "type": "uint64"
+              }
+            ],
+            "internalType": "struct ISpotBook.Level[]",
+            "name": "bids",
+            "type": "tuple[]"
+          }
+        ],
+        "internalType": "struct ISpotBook.Book",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  }
+]

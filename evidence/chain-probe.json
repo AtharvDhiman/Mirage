@@ -1,0 +1,80 @@
+{
+  "checkedAt": "2026-12-19T08:07:15.622Z",
+  "rpcURL": "https://testnet-rpc.elysium.kinetiq.xyz",
+  "rpcHealth": {
+    "id": 99801,
+    "healthy": true,
+    "first": "37044246",
+    "last": "37044250",
+    "ageSeconds": 1,
+    "advanced": true
+  },
+  "documents": [
+    {
+      "url": "https://elysium.kinetiq.xyz/docs/building-on-elysium",
+      "resolved": "https://elysium.kinetiq.xyz/docs/building-on-elysium",
+      "http": 200,
+      "title": "Building on Elysium | Docs | Elysium",
+      "revised": "9 November 2026",
+      "usable": true
+    },
+    {
+      "url": "https://elysium.kinetiq.xyz/docs/connecting-to-elysium",
+      "resolved": "https://elysium.kinetiq.xyz/docs/connecting-to-elysium",
+      "http": 200,
+      "title": "Connecting to Elysium | Docs | Elysium",
+      "revised": "9 November 2026",
+      "usable": true,
+      "network": {
+        "id": true,
+        "rpc": true,
+        "gas": true,
+        "explorer": true
+      }
+    },
+    {
+      "url": "https://elysium.kinetiq.xyz/docs/hypercore-market-data",
+      "resolved": "https://elysium.kinetiq.xyz/docs/hypercore-market-data",
+      "http": 200,
+      "title": "HyperCore market data | Docs | Elysium",
+      "revised": "13 December 2026",
+      "usable": true
+    },
+    {
+      "url": "https://elysium.kinetiq.xyz/docs/contract-addresses",
+      "resolved": "https://elysium.kinetiq.xyz/docs/contract-addresses",
+      "http": 200,
+      "title": "Contract addresses | Docs | Elysium",
+      "revised": "9 November 2026",
+      "usable": true
+    },
+    {
+      "url": "https://elysium.kinetiq.xyz/docs/el1read",
+      "resolved": "https://elysium.kinetiq.xyz/docs/what-is-elysium",
+      "http": 200,
+      "title": "What is Elysium | Docs | Elysium",
+      "revised": "11 December 2026",
+      "usable": false
+    },
+    {
+      "url": "https://elysium.kinetiq.xyz/testnet-faucet",
+      "resolved": "https://elysium.kinetiq.xyz/testnet-faucet",
+      "http": 429,
+      "title": "Vercel Security Checkpoint",
+      "revised": null,
+      "usable": false
+    },
+    {
+      "url": "https://elysium.kinetiq.xyz/testnet-explorer",
+      "resolved": "https://elysium.kinetiq.xyz/testnet-explorer",
+      "http": 429,
+      "title": "Vercel Security Checkpoint",
+      "revised": null,
+      "usable": false
+    }
+  ],
+  "native": "blocked",
+  "reason": "No reviewed EL1Read testnet ABI, spot mapping and source units. Native captures are disabled.",
+  "callAttempted": false,
+  "deployment": null
+}

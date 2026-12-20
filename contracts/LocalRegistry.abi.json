@@ -1,0 +1,977 @@
+[
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "mock",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  {
+    "inputs": [],
+    "name": "DuplicateNonce",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "EmptyRead",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FailedRead",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidMarket",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidPolicy",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidSequence",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidTime",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "LateCommitment",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "MalformedBook",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "NoNativeConfiguration",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "Stale",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "UnsupportedUnits",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "WrongNetwork",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "WrongPhase",
+    "type": "error"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "id",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint8",
+        "name": "phase",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes",
+        "name": "canonicalBook",
+        "type": "bytes"
+      },
+      {
+        "components": [
+          {
+            "internalType": "bytes32",
+            "name": "digest",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint64",
+            "name": "sourceBlock",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint32",
+            "name": "stamp",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "observedAt",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "lag",
+            "type": "uint32"
+          },
+          {
+            "components": [
+              {
+                "internalType": "uint80",
+                "name": "units",
+                "type": "uint80"
+              },
+              {
+                "internalType": "uint16",
+                "name": "accepted",
+                "type": "uint16"
+              },
+              {
+                "internalType": "bool",
+                "name": "complete",
+                "type": "bool"
+              },
+              {
+                "internalType": "enum RegistryCore.Reason",
+                "name": "reason",
+                "type": "uint8"
+              }
+            ],
+            "internalType": "struct RegistryCore.Decision",
+            "name": "result",
+            "type": "tuple"
+          }
+        ],
+        "indexed": false,
+        "internalType": "struct RegistryCore.Capture",
+        "name": "observation",
+        "type": "tuple"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint16",
+        "name": "closedLowerBound",
+        "type": "uint16"
+      }
+    ],
+    "name": "Captured",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "id",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "issuer",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "config",
+        "type": "bytes32"
+      },
+      {
+        "components": [
+          {
+            "internalType": "uint64",
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "strategy",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "market",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint64",
+            "name": "referencePrice",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint64",
+            "name": "lot",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint64",
+            "name": "cap",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint32",
+            "name": "entryAt",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "exitAt",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "window",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "maxAge",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint16",
+            "name": "feeBps",
+            "type": "uint16"
+          },
+          {
+            "internalType": "uint16",
+            "name": "maxN",
+            "type": "uint16"
+          }
+        ],
+        "indexed": false,
+        "internalType": "struct RegistryCore.Policy",
+        "name": "policy",
+        "type": "tuple"
+      }
+    ],
+    "name": "Registered",
+    "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "MODEL",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "VERSION",
+    "outputs": [
+      {
+        "internalType": "uint16",
+        "name": "",
+        "type": "uint16"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "adapter",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "adapterVersion",
+    "outputs": [
+      {
+        "internalType": "uint16",
+        "name": "",
+        "type": "uint16"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "id",
+        "type": "bytes32"
+      }
+    ],
+    "name": "captureEntry",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "id",
+        "type": "bytes32"
+      }
+    ],
+    "name": "captureExit",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "config",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes",
+        "name": "raw",
+        "type": "bytes"
+      }
+    ],
+    "name": "decode",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "bytes32",
+            "name": "market",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint16",
+            "name": "adapterVersion",
+            "type": "uint16"
+          },
+          {
+            "internalType": "uint8",
+            "name": "priceDecimals",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "sizeDecimals",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint64",
+            "name": "sourceBlock",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint32",
+            "name": "stamp",
+            "type": "uint32"
+          },
+          {
+            "internalType": "bool",
+            "name": "asksComplete",
+            "type": "bool"
+          },
+          {
+            "internalType": "bool",
+            "name": "bidsComplete",
+            "type": "bool"
+          },
+          {
+            "components": [
+              {
+                "internalType": "uint64",
+                "name": "price",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint64",
+                "name": "size",
+                "type": "uint64"
+              }
+            ],
+            "internalType": "struct ISpotBook.Level[]",
+            "name": "asks",
+            "type": "tuple[]"
+          },
+          {
+            "components": [
+              {
+                "internalType": "uint64",
+                "name": "price",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint64",
+                "name": "size",
+                "type": "uint64"
+              }
+            ],
+            "internalType": "struct ISpotBook.Level[]",
+            "name": "bids",
+            "type": "tuple[]"
+          }
+        ],
+        "internalType": "struct ISpotBook.Book",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "market",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint64",
+        "name": "low",
+        "type": "uint64"
+      },
+      {
+        "internalType": "uint64",
+        "name": "high",
+        "type": "uint64"
+      },
+      {
+        "internalType": "uint64",
+        "name": "lot",
+        "type": "uint64"
+      },
+      {
+        "internalType": "uint16",
+        "name": "n",
+        "type": "uint16"
+      },
+      {
+        "internalType": "uint32",
+        "name": "maxAge",
+        "type": "uint32"
+      }
+    ],
+    "name": "preview",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "bytes32",
+            "name": "market",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint16",
+            "name": "adapterVersion",
+            "type": "uint16"
+          },
+          {
+            "internalType": "uint8",
+            "name": "priceDecimals",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint8",
+            "name": "sizeDecimals",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint64",
+            "name": "sourceBlock",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint32",
+            "name": "stamp",
+            "type": "uint32"
+          },
+          {
+            "internalType": "bool",
+            "name": "asksComplete",
+            "type": "bool"
+          },
+          {
+            "internalType": "bool",
+            "name": "bidsComplete",
+            "type": "bool"
+          },
+          {
+            "components": [
+              {
+                "internalType": "uint64",
+                "name": "price",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint64",
+                "name": "size",
+                "type": "uint64"
+              }
+            ],
+            "internalType": "struct ISpotBook.Level[]",
+            "name": "asks",
+            "type": "tuple[]"
+          },
+          {
+            "components": [
+              {
+                "internalType": "uint64",
+                "name": "price",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint64",
+                "name": "size",
+                "type": "uint64"
+              }
+            ],
+            "internalType": "struct ISpotBook.Level[]",
+            "name": "bids",
+            "type": "tuple[]"
+          }
+        ],
+        "internalType": "struct ISpotBook.Book",
+        "name": "book",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "uint80",
+            "name": "units",
+            "type": "uint80"
+          },
+          {
+            "internalType": "uint16",
+            "name": "accepted",
+            "type": "uint16"
+          },
+          {
+            "internalType": "bool",
+            "name": "complete",
+            "type": "bool"
+          },
+          {
+            "internalType": "enum RegistryCore.Reason",
+            "name": "reason",
+            "type": "uint8"
+          }
+        ],
+        "internalType": "struct RegistryCore.Decision",
+        "name": "a",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "uint80",
+            "name": "units",
+            "type": "uint80"
+          },
+          {
+            "internalType": "uint16",
+            "name": "accepted",
+            "type": "uint16"
+          },
+          {
+            "internalType": "bool",
+            "name": "complete",
+            "type": "bool"
+          },
+          {
+            "internalType": "enum RegistryCore.Reason",
+            "name": "reason",
+            "type": "uint8"
+          }
+        ],
+        "internalType": "struct RegistryCore.Decision",
+        "name": "b",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "priceDecimals",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint64",
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "strategy",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "market",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint64",
+            "name": "referencePrice",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint64",
+            "name": "lot",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint64",
+            "name": "cap",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint32",
+            "name": "entryAt",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "exitAt",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "window",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "maxAge",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint16",
+            "name": "feeBps",
+            "type": "uint16"
+          },
+          {
+            "internalType": "uint16",
+            "name": "maxN",
+            "type": "uint16"
+          }
+        ],
+        "internalType": "struct RegistryCore.Policy",
+        "name": "p",
+        "type": "tuple"
+      }
+    ],
+    "name": "registerSignal",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "id",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "id",
+        "type": "bytes32"
+      }
+    ],
+    "name": "round",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "address",
+            "name": "issuer",
+            "type": "address"
+          },
+          {
+            "components": [
+              {
+                "internalType": "uint64",
+                "name": "nonce",
+                "type": "uint64"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "strategy",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "market",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "uint64",
+                "name": "referencePrice",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint64",
+                "name": "lot",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint64",
+                "name": "cap",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint32",
+                "name": "entryAt",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "exitAt",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "window",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "maxAge",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint16",
+                "name": "feeBps",
+                "type": "uint16"
+              },
+              {
+                "internalType": "uint16",
+                "name": "maxN",
+                "type": "uint16"
+              }
+            ],
+            "internalType": "struct RegistryCore.Policy",
+            "name": "policy",
+            "type": "tuple"
+          },
+          {
+            "components": [
+              {
+                "internalType": "bytes32",
+                "name": "digest",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "uint64",
+                "name": "sourceBlock",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint32",
+                "name": "stamp",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "observedAt",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "lag",
+                "type": "uint32"
+              },
+              {
+                "components": [
+                  {
+                    "internalType": "uint80",
+                    "name": "units",
+                    "type": "uint80"
+                  },
+                  {
+                    "internalType": "uint16",
+                    "name": "accepted",
+                    "type": "uint16"
+                  },
+                  {
+                    "internalType": "bool",
+                    "name": "complete",
+                    "type": "bool"
+                  },
+                  {
+                    "internalType": "enum RegistryCore.Reason",
+                    "name": "reason",
+                    "type": "uint8"
+                  }
+                ],
+                "internalType": "struct RegistryCore.Decision",
+                "name": "result",
+                "type": "tuple"
+              }
+            ],
+            "internalType": "struct RegistryCore.Capture",
+            "name": "entry",
+            "type": "tuple"
+          },
+          {
+            "components": [
+              {
+                "internalType": "bytes32",
+                "name": "digest",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "uint64",
+                "name": "sourceBlock",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint32",
+                "name": "stamp",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "observedAt",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "lag",
+                "type": "uint32"
+              },
+              {
+                "components": [
+                  {
+                    "internalType": "uint80",
+                    "name": "units",
+                    "type": "uint80"
+                  },
+                  {
+                    "internalType": "uint16",
+                    "name": "accepted",
+                    "type": "uint16"
+                  },
+                  {
+                    "internalType": "bool",
+                    "name": "complete",
+                    "type": "bool"
+                  },
+                  {
+                    "internalType": "enum RegistryCore.Reason",
+                    "name": "reason",
+                    "type": "uint8"
+                  }
+                ],
+                "internalType": "struct RegistryCore.Decision",
+                "name": "result",
+                "type": "tuple"
+              }
+            ],
+            "internalType": "struct RegistryCore.Capture",
+            "name": "exit",
+            "type": "tuple"
+          },
+          {
+            "internalType": "uint16",
+            "name": "closedLowerBound",
+            "type": "uint16"
+          }
+        ],
+        "internalType": "struct RegistryCore.Round",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "sizeDecimals",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "id",
+        "type": "bytes32"
+      }
+    ],
+    "name": "status",
+    "outputs": [
+      {
+        "internalType": "enum RegistryCore.Phase",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  }
+]

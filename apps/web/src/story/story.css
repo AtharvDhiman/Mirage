@@ -1,0 +1,42 @@
+@font-face {
+  font-family: 'Exo 2';
+  src: url('@fontsource-variable/exo-2/files/exo-2-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+html:has(.mirage-story),
+html:has(.mirage-story) body {
+  background: #1f1d1f;
+  margin: 0;
+  scroll-behavior: auto;
+  overscroll-behavior: none;
+  overflow-x: clip;
+}
+.mirage-story .ms-distance {
+  height: calc(var(--length) * 1vh);
+  pointer-events: none;
+}
+.mirage-story .ms-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  z-index: 0;
+  touch-action: pan-y pinch-zoom;
+}
+.mirage-story[data-view='2'] .ms-stage {
+  cursor: grab;
+}
+.mirage-story[data-view='2'] .ms-stage:active {
+  cursor: grabbing;
+}
+.mirage-story[data-view='3'] .ms-shade {
+  background: linear-gradient(180deg, #0b0a0d42, transparent 69%);
+}
+.ms-shade {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}

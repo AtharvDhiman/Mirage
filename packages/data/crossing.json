@@ -1,0 +1,21 @@
+{
+  "fixture": "mirage-crossing-v1",
+  "referenceCents": 10000,
+  "maxEntryCents": 10100,
+  "orderUnits": 1,
+  "feeBpsEachSide": 0,
+  "signals": [
+    {
+      "id": "A",
+      "name": "Flash",
+      "entryAsks": [[10000, 8], [10100, 12], [10200, 10000]],
+      "exitBids": [[10050, 20]]
+    },
+    {
+      "id": "B",
+      "name": "Harbor",
+      "entryAsks": [[10000, 60], [10040, 20], [10200, 10000]],
+      "exitBids": [[10020, 80]]
+    }
+  ]
+}

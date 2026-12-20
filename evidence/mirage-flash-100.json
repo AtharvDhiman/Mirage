@@ -1,0 +1,122 @@
+{
+  "schema": "mirage.receipt.v1",
+  "signal": {
+    "schema": "mirage.signal.v1",
+    "model": "mirage.queue.v1",
+    "adapter": "paper.v1",
+    "issuer": "Mirage",
+    "id": "mirage-crossing-v1:A:1:10100:0",
+    "name": "Flash",
+    "fixture": "mirage-crossing-v1",
+    "reference": "10000",
+    "committedAt": 1797336000,
+    "market": {
+      "source": "synthetic",
+      "venue": "Mirage",
+      "network": "offline",
+      "kind": "spot",
+      "asset": "HYPE",
+      "quote": "USD",
+      "priceDecimals": 2,
+      "sizeDecimals": 0,
+      "depthLimit": 16
+    },
+    "policy": {
+      "lot": "1",
+      "cap": "10100",
+      "feeBps": 0,
+      "maxN": 10000,
+      "entryAt": 1797336060,
+      "exitAt": 1797339660,
+      "window": 60,
+      "maxAge": 15
+    },
+    "entry": {
+      "source": "Mirage/HYPE/USD",
+      "sequence": "1",
+      "sourceBlock": null,
+      "localBlock": null,
+      "timestamp": 1797336060,
+      "unit": "s",
+      "observedAt": 1797336062,
+      "asks": [
+        {
+          "price": "10000",
+          "size": "8"
+        },
+        {
+          "price": "10100",
+          "size": "12"
+        },
+        {
+          "price": "10200",
+          "size": "10000"
+        }
+      ],
+      "bids": [
+        {
+          "price": "9990",
+          "size": "20"
+        }
+      ],
+      "asksComplete": true,
+      "bidsComplete": true,
+      "truncation": null,
+      "kind": "exact",
+      "status": "captured"
+    },
+    "exit": {
+      "source": "Mirage/HYPE/USD",
+      "sequence": "2",
+      "sourceBlock": null,
+      "localBlock": null,
+      "timestamp": 1797339660,
+      "unit": "s",
+      "observedAt": 1797339662,
+      "asks": [
+        {
+          "price": "10300",
+          "size": "20"
+        }
+      ],
+      "bids": [
+        {
+          "price": "10050",
+          "size": "20"
+        }
+      ],
+      "asksComplete": true,
+      "bidsComplete": true,
+      "truncation": null,
+      "kind": "exact",
+      "status": "captured"
+    }
+  },
+  "n": 100,
+  "aggregate": {
+    "askLeft": "0",
+    "bidLeft": "0",
+    "closed": 20,
+    "entryFees": "0",
+    "exitFees": "0",
+    "filled": 20,
+    "flat": 0,
+    "inventoryBasis": "0",
+    "loss": 12,
+    "miss": 80,
+    "n": 100,
+    "net": "-200",
+    "open": 0,
+    "proceeds": "201000",
+    "rankable": true,
+    "spent": "201200",
+    "unknownEntry": 0,
+    "unknownExit": 0,
+    "win": 8,
+    "withinReference": 8,
+    "worstEntry": "10100",
+    "worstExit": "10050"
+  },
+  "revision": "2e1af82596e4a8bc89166fe28c133900cfe1cf70",
+  "digest": "0x35bed9b282f1ade704a41f72337d8ef715e94ec5c6ba3f155bba4ded047805d7"
+}

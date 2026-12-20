@@ -1,0 +1,122 @@
+# Mirage
+
+**One signal. Who gets filled?**
+
+A competition organizer can rank trading signals by one person's paper return. That leaves out the people who arrive after the cheapest offers disappear. Mirage gives every strategy its own finite book, sends the entire crowd through it in order, and tests whether those buyers could get out an hour later.
+
+![Mirage comparing Flash and Harbor at 100 hypothetical followers](submission/ASSETS/comparison.png)
+
+## Open Mirage
+
+[Launch the public demo](https://atharvdhiman.github.io/Mirage/) or [open Compare](https://atharvdhiman.github.io/Mirage/#/compare) directly. GitHub Pages serves the [compiled site](https://github.com/AtharvDhiman/Mirage). The calculations run in your browser.
+
+Double-click **[dist/Mirage.html](dist/Mirage.html)**. If you have the source, [build it first](#run-from-source). Once built, the viewer works offline without an account, API key or wallet.
+
+Scroll through the four chapters or choose one from the menu. The readout shows how much Flash and Harbor earn or lose **as a group** at the current follower count. Click the readout to open **Compare** at that exact count. The figures come from the same synthetic replay in both views.
+
+| Chapter | What to try |
+| --- | --- |
+| The signal | Start with one follower. Flash earns $0.50 and Harbor earns $0.20. **Start replay** and **Open app** open this comparison. |
+| Order book | Drag sideways to rotate the price levels. Flash has eight units at $100 and twelve more at $101. Harbor has sixty at $100. |
+| Crossover | At 12 followers Harbor takes the lead, earning $2.40 against Flash's $2.00. **Replay rank 9** opens the first nine orders, including Flash's first loss. |
+| The crowd | Look for the 20 Flash fills among 100 orders. **Compare all 100** and the closing **Open replay** button open that full group. |
+
+The browser draws the scenes locally and uses Canvas 2D if WebGL 2 is unavailable. Sound is optional. To go straight to a view, append its hash to the standalone file's address or use these links with the local server running.
+
+| View | Route |
+| --- | --- |
+| Mirage (default at `/`) | [`#/mirage`](http://127.0.0.1:5173/#/mirage) |
+| Signal casebook | [`#/casebook/07`](http://127.0.0.1:5173/#/casebook/07) |
+| Compare | [`#/compare`](http://127.0.0.1:5173/#/compare) |
+
+Older `#/northline` links redirect to `#/mirage`.
+
+## Explore the Signal casebook
+
+Choose **Menu → Casebook**. Each spread pairs a line chart with a circular diagram of orders. With motion enabled, move the lens over the chart to inspect results at different follower counts. Drag the lens on touch screens. With motion off, choose **Open replay** to inspect each count in Compare. Use the arrow keys, the numbered links or a swipe outside the book to change cases.
+
+| Case | Starting crowd | Question to investigate |
+| --- | ---: | --- |
+| [07 · Ranking reversal](http://127.0.0.1:5173/#/casebook/07) | 1 | What happens to the solo winner when 100 people follow? |
+| [08 · Entry limit](http://127.0.0.1:5173/#/casebook/08) | 100 | Why can only 20 followers buy within the cap? |
+| [09 · Thin exit](http://127.0.0.1:5173/#/casebook/09) | 20 | What happens when 20 people buy but only 15 can sell? |
+
+**Open replay** loads the selected case at its starting crowd size. In Compare, choose **Casebook** to return to the matching spread or the Mirage logo to return home.
+
+## Try the replay in a minute
+
+Choose **Start replay** on the home screen or go straight to [Compare on the local server](http://127.0.0.1:5173/#/compare).
+
+1. With one follower, Flash gains $0.50 and Harbor gains $0.20. Press **Try 100 followers**. Flash now loses $2 while Harbor gains $8. Click **Jump to 12** to find the first reversal, then return to 100.
+2. Expand **Why did the winner change?** or select Flash's losses. Rank 9 pays $101 and sells at $100.50. Rank 21 misses the trade because the next offer is $102. Check the $101 limit.
+3. Open Flash's **Inspect receipt**, then **Export JSON** and **Import and replay**. Try a changed quantity. The viewer shows exactly which check failed and retains the original file. **Replay local EVM logs** is a separate proof about the local registry.
+4. Return to one follower. Open **CoinGecko stress test**. The two synthetic hourly series lower Flash's exit bid to $100.39 and $99.89 respectively. The badge changes from pass to fail.
+
+Move the pointer over the ribbons to tilt them. In Compare, champagne represents Flash and pale blue represents Harbor. More followers add lights and the leading ribbon comes forward. Use the chart, **Show table** and individual ranks for exact values.
+
+Change tabs to see the two ribbons twist into a helix in Run lab, form linked rings in Evidence, trace waves in History and close into a replay loop in Method. **Pause motion** holds the artwork across these views. With reduced motion enabled, the pages open still. The Casebook has its own pause control.
+
+In **Compare**, scroll through the profit graph and the two strategy cards. The queue moves with them. Each board has one tile per follower for the first 100 orders. The raised tiles show fills. Scroll forward or backward, or choose a checkpoint. **Use 12 in comparison**, for example, sends that count to the chart. Until you choose it, the preview leaves your selection alone. With motion paused, the checkpoints work without scrolling. You can also focus the profit graph and use the arrow keys, Home or End.
+
+The models sit next to their matching sections on desktop and above them on mobile. As you scroll, the current panel or row lights up. Drag the model to turn it. Scroll in either direction or select a checkpoint. The arrow keys, Home and End move between checkpoints. A short screen or reduced motion keeps the buttons available without pinning the page.
+
+- **Run lab** previews the first 100 followers at most. The stacks show up to three price levels on either side. Totals include every captured level.
+- **Evidence** opens the selected receipt into its entry, settlement and exit cards. The 32 spokes show its digest, one byte per spoke.
+- **History** turns the filtered Flash scenarios into columns. Height shows closed trades. Empty dashed slots mark unavailable results. Choose **Inspect scenario** to open that example.
+- **Method** follows the original Flash example. Its 100 paper orders separate into fills and misses, then into gains and losses for the 20 filled orders.
+
+**Synthetic replay.** The scripted signals model hypothetical long-only spot trades. They have separate snapshots of a simulated HYPE/USD market. Both examples use equal order sizes and complete orders only. There is no replenishment or market response. An open position has an inventory basis, never a fictional sale price. A verified calculation cannot establish execution, future performance, timing fairness or complete disclosure by the issuer.
+
+## Run from source
+
+Use Node 22.19.0, npm 11.6.2, the lockfile and PowerShell 7 or a POSIX shell. Use `npm.cmd` or `npx.cmd` on Windows if needed.
+
+```sh
+npm ci
+npm run demo
+```
+
+The first `npm ci` needs network access if the packages are missing from your cache. Development and builds require no separate media files or downloads. Run `npm run build` to create the static site and `dist/Mirage.html`. The standalone file includes the replay engine, synthetic examples, local evidence, fonts and notices.
+
+Open [127.0.0.1:5173](http://127.0.0.1:5173/) or the local URL printed by Vite. The server listens on loopback. **Run lab** changes the policy on a copy. **History** separates synthetic examples from every local contract round and testnet results. **Method** explains the model. Hash links carry only the built-in example and settings. A standalone copy can share the hash suffix without revealing a file path.
+
+Install the matching Playwright browser once if needed. Offline runs then use the local toolchain.
+
+```sh
+npx playwright install chromium
+npm run doctor
+npm run check
+npm run verify:receipt -- evidence/mirage-flash-100.json
+npm run leaderboard -- 1 60
+```
+
+| Command after npm run | What it does |
+| --- | --- |
+| `demo`, `dev` | Serve the viewer locally with live code reload |
+| `build`, `preview` | Emit a static directory and standalone HTML, or serve the built directory |
+| `typecheck`, `lint`, `test` | Strict TypeScript, ESLint and Vitest including the independent reference matcher |
+| `test:contracts`, `deploy:dry-run` | Compile using the pinned solc, deploy to local Hardhat and replay bounded decisions |
+| `test:e2e` | Exercise the production build and refresh screenshots in Chromium |
+| `check` | Run type, lint, unit, contract, build and browser checks in sequence |
+| `doctor`, `benchmark` | Inspect offline dependencies and evidence, or time the 10,000-rank replay |
+| `verify:receipt`, `operator -- inspect` | Replay a paper receipt, or inspect the actual local contract events |
+| `leaderboard`, `relay` | Run the SDK example, or start the optional loopback provider service |
+| `probe:elysium`, `probe:coingecko` | Separate opt-in public read checks. They report unavailable evidence with a nonzero exit |
+| `deploy:live` | Print intent and refuse an unsupported or unapproved broadcast. No live configuration is pinned |
+| `deck`, `demo:record` | Generate the offline pitch or record the captioned local browser rehearsal |
+| `evidence`, `handoff` | Refresh offline checks and evidence or package the approved committed source files |
+| `handoff -- --versioned` | Package the current source with the first eight characters of its Git revision in the filename and keep earlier archives intact |
+
+## Review the implementation
+
+- [Method](docs/METHOD.md), [architecture](docs/ARCHITECTURE.md), [threat model](docs/THREAT_MODEL.md), [notices](docs/NOTICES.md) and [Windows guide in Hinglish](START-HERE-HI.md)
+- [Registry](contracts/MirageRegistry.sol), [event verifier](contracts/verify.ts), [local proof](evidence/chain-local.json), [contract tests and gas](docs/CHAIN.md) and [native interface gate](docs/ENABLE_EL1READ.md)
+- [Sponsor SDK](packages/sponsor/index.ts), [free access and endpoint mapping](docs/COINGECKO.md), [operator workflow](docs/PRODUCT.md) and [example paper signal](evidence/mirage-agent.json)
+- [Checks and measured results](docs/VERIFICATION.md), [deployment](docs/DEPLOY.md), [rules](docs/RULES.md) and [build history](docs/BUILD_LOG.md)
+- [Readiness](submission/READINESS.md), [TAIKAI draft](submission/TAIKAI.md), [offline pitch](submission/PITCH.html), [judge questions](submission/QA.md), [video](submission/REHEARSAL.webm) and [narration](submission/DEMO.md)
+
+## Release boundary
+
+Before publishing, review the [third-party notices](docs/NOTICES.md) and confirm the owner's approval and rights for the code, branding, any market data and submission materials.
+
+This December 2026 baseline predates the January 2027 build window. The public site runs the synthetic demo. The [RPC probe](evidence/chain-probe.json) observed advancing blocks on Elysium Testnet 99801. No supported native spot call was established. Only the local adapter was used. The CoinGecko relay is implemented, but no approved API credential was available. Observed sponsor evidence, native deployment, registration and award eligibility remain open. The static release used no funds or blockchain transactions.

@@ -1,0 +1,379 @@
+/* Keep the visual in view while the corresponding form, rows or notes pass it. */
+.ledger main .scene-story {
+  --scene-cover: 0px;
+  display: grid;
+  grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+  grid-template-areas: 'text visual';
+  align-items: start;
+  gap: clamp(22px, 3vw, 54px);
+  position: relative;
+  isolation: isolate;
+}
+.ledger main .scene-story > .scene-copy {
+  grid-area: text;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.scene-story > .scene-stage {
+  grid-area: visual;
+  min-width: 0;
+  z-index: 2;
+  align-self: start;
+}
+.scene-story[data-pinned] > .scene-stage {
+  position: sticky;
+  top: var(--stage-top, 0px);
+}
+.scene-copy :is(input, button, select, summary, [tabindex]) {
+  scroll-margin-top: calc(var(--scene-cover) + 14px);
+}
+.ledger .scene-copy .panel[data-scene-step] {
+  border-color: #ffffff20;
+  transition:
+    background-color 0.35s,
+    border-color 0.35s;
+}
+.ledger .scene-copy .panel[data-scene-current] {
+  border-color: #efc6a271;
+  background-color: #f0c6a20c;
+}
+.ledger .scene-copy .history > [data-scene-current] {
+  background: linear-gradient(90deg, #e9b38717, transparent);
+  box-shadow: inset 2px 0 var(--flash);
+}
+.ledger .scene-copy .history > div[data-scene-step] {
+  padding-inline: 10px 2px;
+}
+.ledger .scene-copy .stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.scene-copy .stats > *,
+.scene-copy .receipt-meta small {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.scene-copy .receipt-meta small {
+  line-height: 1.85;
+}
+.explore-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: clamp(9px, 1.5svh, 20px);
+  padding: 10px 0;
+  text-align: center;
+  background: radial-gradient(ellipse 50% 33% at 50% 40%, #bed2ff0e, transparent);
+}
+.explore-count,
+.explore-readout dt {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 10.5px;
+  color: var(--soft);
+}
+.explore-count span {
+  margin-left: 12px;
+  color: var(--flash);
+}
+.explore-intro h2 {
+  display: block;
+  margin: 6px 0;
+  font-size: clamp(26px, min(2.85vw, 4.9svh), 48px);
+  font-weight: 300;
+  letter-spacing: -0.024em;
+}
+.explore-stage p {
+  margin-inline: auto;
+  font-size: 13px;
+  max-width: 490px;
+  line-height: 1.38;
+  text-wrap: balance;
+}
+.explore-stage canvas {
+  display: block;
+  width: 100%;
+  height: clamp(182px, min(37svh, 25vw), 438px);
+  touch-action: pan-y pinch-zoom;
+}
+.ledger[data-depth-motion='running'] .explore-stage canvas {
+  cursor: grab;
+}
+.ledger[data-depth-motion='running'] .explore-stage canvas:active {
+  cursor: grabbing;
+}
+.explore-readout {
+  display: grid;
+  gap: 12px;
+}
+.explore-explanation {
+  min-height: 70px;
+}
+.explore-readout h3 {
+  justify-content: center;
+  font-size: clamp(17px, 1.6vw, 25px);
+  font-weight: 350;
+  margin: 0 0 4px;
+}
+.explore-readout dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  min-height: 62px;
+}
+.explore-readout dl > div + div {
+  border-left: 1px solid #ffffff28;
+}
+.explore-readout dd {
+  font-size: clamp(15px, 1.5vw, 24px);
+  margin: 6px 0 0;
+  line-height: 1.16;
+  font-weight: 365;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.explore-readout dl > div:first-child dd {
+  color: var(--flash);
+}
+.explore-readout dl > div:last-child dd {
+  color: var(--harbor);
+}
+@keyframes scene-caption {
+  from {
+    opacity: 0.45;
+    transform: translateY(4px);
+  }
+}
+.ledger[data-depth-motion='running'] .explore-readout > * {
+  animation: scene-caption 0.26s ease-out;
+}
+.explore-rail {
+  --progress: 0;
+  --position: calc((0.5 + (var(--steps) - 1) * var(--progress)) / var(--steps));
+  display: flex;
+  position: relative;
+  border-top: 1px solid #ffffff42;
+}
+.explore-rail::before,
+.explore-rail::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--flash), var(--harbor));
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(var(--position));
+  pointer-events: none;
+}
+.explore-rail::after {
+  width: 9px;
+  height: 9px;
+  background: white;
+  box-shadow: 0 0 12px #f0c6a2aa;
+  border-radius: 50%;
+  left: calc(100% * var(--position));
+  transform: translate(-50%, -43%);
+}
+.ledger .explore-rail button,
+.ledger .explore-rail button:hover:not(:disabled) {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  padding: 12px 0 6px;
+  background: none;
+  color: var(--soft);
+  letter-spacing: 0.035em;
+}
+.ledger .explore-rail button:hover:not(:disabled) {
+  color: white;
+}
+.ledger .explore-rail button[aria-pressed='true'] {
+  color: var(--flash);
+}
+.explore-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.explore-actions small {
+  display: flex;
+  align-items: center;
+  white-space: pre;
+}
+.explore-actions svg:first-child {
+  margin-right: 8px;
+}
+.explore-stage .manual-hint {
+  display: none;
+}
+.ledger:not([data-depth-motion='running']) .manual-hint {
+  display: inline;
+}
+
+@media (min-width: 901px) and (max-height: 760px) {
+  .explore-stage {
+    padding: 4px 0;
+    gap: 9px;
+  }
+  .explore-stage canvas {
+    height: clamp(150px, 100svh - 370px, 32svh);
+  }
+  .explore-readout {
+    gap: 5px;
+  }
+  .explore-intro h2 {
+    font-size: 28px;
+    margin: 3px 0;
+  }
+  .explore-explanation {
+    min-height: 65px;
+  }
+}
+@media (max-width: 900px) {
+  .ledger main .scene-story {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'visual' 'text';
+    gap: 12px;
+  }
+  .scene-story[data-pinned] > .scene-stage {
+    background: radial-gradient(ellipse 100% 90% at 50% 20%, #2c2b2e, #1c1b1e);
+    box-shadow: 0 10px 16px #10101455;
+    border-bottom: 1px solid #ffffff24;
+    padding-inline: 10px;
+  }
+  .explore-stage {
+    gap: 5px;
+    padding: 9px 0;
+  }
+  .explore-intro {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0 8px;
+    flex-wrap: wrap;
+  }
+  .explore-intro h2 {
+    font-size: clamp(16px, 4.3vw, 24px);
+    font-weight: 370;
+    margin: 0;
+    order: -1;
+  }
+  .explore-intro p {
+    margin: 3px 0 0;
+    max-width: none;
+    width: 100%;
+    font-size: 11px;
+    text-align: left;
+    text-wrap: pretty;
+  }
+  .explore-count {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .explore-count span {
+    margin-left: 5px;
+  }
+  .explore-readout {
+    gap: 4px;
+  }
+  .explore-explanation {
+    min-height: 0;
+  }
+  .explore-readout h3 {
+    font-size: 16px;
+    line-height: 1.14;
+    margin-bottom: 2px;
+  }
+  .explore-readout p {
+    font-size: 11px;
+    min-height: 2.76em;
+  }
+  .explore-readout dl {
+    min-height: 42px;
+  }
+  .explore-readout dt {
+    letter-spacing: 0.04em;
+    font-size: 10px;
+  }
+  .explore-readout dd {
+    margin: 1px 0 0;
+    font-size: 14px;
+  }
+  .explore-stage canvas {
+    height: clamp(145px, 21svh, 244px);
+  }
+  .ledger .explore-rail button,
+  .ledger .explore-rail button:hover:not(:disabled) {
+    min-height: 32px;
+    height: 32px;
+    font-size: 12px;
+    letter-spacing: 0;
+    padding: 6px 0;
+  }
+  .explore-actions small {
+    font-size: 11px;
+  }
+  .explore-actions button {
+    min-height: 32px;
+    font-size: 11px;
+    padding: 5px 12px;
+  }
+}
+@media (max-width: 900px) and (max-height: 890px) {
+  .explore-stage {
+    padding-block: 6px;
+    gap: 4px;
+  }
+  .explore-stage canvas {
+    height: clamp(132px, 21svh, 184px);
+  }
+  .explore-explanation p {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+@media (max-width: 520px) {
+  .ledger .scene-copy .history > div[data-scene-step] {
+    padding-inline: 5px 0;
+  }
+  .explore-count {
+    font-size: 0;
+  }
+  .explore-count span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 900px) and (max-height: 650px) {
+  .explore-intro p {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .explore-actions button,
+  .ledger .explore-rail button,
+  .ledger .explore-rail button:hover:not(:disabled) {
+    min-height: 28px;
+    height: 28px;
+    padding-block: 3px;
+  }
+}
+@media (max-width: 360px) {
+  .scene-story[data-pinned] > .scene-stage {
+    padding-inline: 5px;
+  }
+  .explore-actions button {
+    padding-inline: 8px;
+  }
+  .explore-actions small {
+    font-size: 10px;
+  }
+}

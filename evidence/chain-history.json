@@ -1,0 +1,71 @@
+{
+  "mode": "Local contract rehearsal",
+  "chainId": 31337,
+  "complete": 3,
+  "rounds": [
+    {
+      "id": "0x3f4543ae3539d3f7aad2f9f21335c2c0ba8c8fcbe6f7c312e023550b405f2f85",
+      "label": "Flash",
+      "status": "Complete",
+      "entered": 20,
+      "closed": 20,
+      "complete": true
+    },
+    {
+      "id": "0xf08f8648cc9196e18058813e1079fa5a56d1139367a364e29bf0a2678dca7653",
+      "label": "Skipped entry",
+      "status": "Missed entry",
+      "entered": null,
+      "closed": null,
+      "complete": false
+    },
+    {
+      "id": "0x7b1bf82916300b6d2d192884d7d6569c7f2eeb0a0fcbd089ecd3c15d73eebad4",
+      "label": "Skipped exit",
+      "status": "Missed exit",
+      "entered": 20,
+      "closed": null,
+      "complete": false
+    },
+    {
+      "id": "0x94de73dd216b2e5284c11d3611d7565356813f8d5a99d0602e3ad196bd07da73",
+      "label": "Less liquidity",
+      "status": "Complete",
+      "entered": 14,
+      "closed": 14,
+      "complete": true
+    },
+    {
+      "id": "0x0cb7e7fa3b3dad447083fb6b9c0a006c1663becf49dc1026c00b2a4fe8add194",
+      "label": "Window boundary",
+      "status": "Complete",
+      "entered": 20,
+      "closed": 20,
+      "complete": true
+    },
+    {
+      "id": "0x51baa47ffd1a64cfa742c84b4269ddfae189ce7868ee1a6c29180468f0db6e59",
+      "label": "Truncated asks",
+      "status": "Unknown entry depth",
+      "entered": 20,
+      "closed": 20,
+      "complete": false
+    },
+    {
+      "id": "0x517c9aea7bd67959674f151fa455dc64681805e3d077eaf4ba0f4f8d31065446",
+      "label": "16 levels per side",
+      "status": "Unknown entry depth",
+      "entered": 16,
+      "closed": 16,
+      "complete": false
+    },
+    {
+      "id": "0x91d4e55d8fac8a27238e1a59a2d0e658ba999f5538dcd250b7a85a701e3a0830",
+      "label": "Thin exit",
+      "status": "Open inventory",
+      "entered": 20,
+      "closed": 15,
+      "complete": false
+    }
+  ]
+}

@@ -1,0 +1,428 @@
+/* The text and hit targets stay on the page plane. Each instrument gets
+   its own vanishing point so the same model works in a narrow table cell. */
+.instrument {
+  --metal: var(--accent, var(--harbor));
+  --drift: 0;
+  --rise: 1;
+  --engage: 0;
+}
+.instrument-stage {
+  display: grid;
+  place-items: center;
+  perspective: 560px;
+  perspective-origin: 50% 48%;
+}
+.instrument-world,
+.glass-sheet,
+.ingot {
+  position: relative;
+  display: block;
+  transform-style: preserve-3d;
+}
+.ledger[data-depth-motion='running'] .instrument {
+  --drift: calc(var(--travel, 0.5) - 0.5);
+  --rise: var(--reveal, 1);
+}
+.ledger[data-depth-motion='running'] .instrument-world,
+.ledger[data-depth-motion='running'] .glass-sheet,
+.ledger[data-depth-motion='running'] .ingot {
+  transition: transform 0.46s cubic-bezier(0.16, 0.8, 0.24, 1);
+}
+.ledger[data-depth-motion='running']
+  :is(
+    .instrument:hover,
+    .receipt:hover .receipt-glyph,
+    .process-step:hover .instrument,
+    .capture-row:hover .instrument,
+    .history > div:is(:hover, :focus-within) .instrument
+  ) {
+  --engage: 1;
+}
+
+/* The three visible planes meet on the front edge. Only that plane carries
+   the measurement; the top and end add a constant material thickness. */
+.ingot {
+  --edge: color-mix(in srgb, var(--metal) 32%, #11111c);
+  height: 100%;
+  background:
+    linear-gradient(90deg, transparent 10%, #ffffff52 var(--light-x, 50%), transparent 90%),
+    linear-gradient(var(--edge), color-mix(in srgb, var(--metal) 75%, #17171a) 85%, var(--metal));
+  transform: translateZ(calc(0.5 * var(--depth)));
+}
+.ingot::before,
+.ingot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.ingot::before {
+  height: var(--depth);
+  transform-origin: center top;
+  transform: rotateX(-90deg);
+  background: linear-gradient(120deg, var(--metal), #fff 36%, var(--metal));
+}
+.ingot::after {
+  width: var(--depth);
+  left: 100%;
+  transform-origin: left;
+  transform: rotateY(90deg);
+  background: linear-gradient(140deg, var(--metal), var(--edge) 42%);
+}
+
+/* Run lab */
+.book-preview {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1fr 1.28fr;
+  gap: 12px;
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+}
+.book-preview > div,
+.best-asks span {
+  min-width: 0;
+}
+.book-preview > div > small,
+.receipt-digest > small,
+.mix-row > span:first-child {
+  color: var(--soft);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.book-count {
+  font-size: 27px;
+  font-weight: 350;
+}
+.best-asks > div {
+  display: flex;
+  gap: 7px;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--soft);
+}
+.book-preview .eligible {
+  color: var(--metal);
+}
+.depth-book {
+  height: 87px;
+}
+.depth-book .instrument-world,
+.process-model .instrument-world {
+  width: 78px;
+  height: 47px;
+  transform: rotateX(calc(57deg - 8deg * var(--engage) + 18deg * var(--drift)))
+    rotateZ(calc(-30deg + 32deg * var(--drift) + 14deg * var(--engage)));
+}
+.glass-sheet {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  color: #999aa1;
+  background:
+    linear-gradient(117deg, transparent 8%, #ffffff38 var(--light-x, 50%), transparent 78%),
+    repeating-linear-gradient(90deg, transparent 0 8px, #ffffff20 8px 9px),
+    color-mix(in srgb, currentColor 16%, #23232bd6);
+  box-shadow:
+    0 1px currentColor,
+    0 3px 0 #0b0c14;
+  transform: translateZ(calc(var(--deck) * (5px + 15px * var(--rise) + 6px * var(--engage))));
+}
+.depth-book .eligible {
+  background-color: color-mix(in srgb, var(--metal) 50%, #2b2c32c9);
+  box-shadow:
+    0 1px currentColor,
+    inset 0 0 12px #ffffff4f,
+    0 3px 0 #0b0c14;
+}
+.capture-row {
+  display: grid;
+  grid-template-columns: 1fr 0.8fr auto;
+  gap: 10px;
+  align-items: center;
+}
+.capture-lag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.clock-face .instrument-world {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--metal);
+  border-radius: 50%;
+  background:
+    radial-gradient(#212227 53%, transparent 55%),
+    repeating-conic-gradient(#cccdd1 0deg 2deg, transparent 2deg 15deg);
+  box-shadow:
+    1px 1px 0 #565967,
+    2px 2px 0 #a9aaae;
+  transform: rotateY(calc(-32deg + 24deg * var(--engage) + 38deg * var(--drift)))
+    rotateX(calc(15deg - 14deg * var(--engage)));
+}
+.clock-face span {
+  position: absolute;
+  left: 49%;
+  top: 18%;
+  height: 35%;
+  width: 2px;
+  transform-origin: bottom;
+  transform: translateZ(3px) rotate(var(--delay-angle));
+  background: var(--flash);
+  box-shadow: 0 0 5px var(--flash);
+}
+
+/* Evidence */
+.receipt-digest {
+  display: flex;
+  align-items: center;
+  flex: 1 0 210px;
+  max-width: 350px;
+  gap: 6px;
+}
+.receipt-glyph {
+  flex: 1;
+  height: 52px;
+  --depth: 7px;
+}
+.receipt-glyph .instrument-world {
+  display: flex;
+  align-items: end;
+  gap: 1.5%;
+  width: 92%;
+  height: 42px;
+  transform: rotateX(calc(-16deg + 20deg * var(--drift)))
+    rotateY(calc(-12deg - 6deg * var(--engage) + 16deg * var(--drift)));
+}
+.receipt-glyph .ingot {
+  flex: 1;
+  height: calc(12% + 88% * var(--value));
+  transform-origin: bottom;
+  transform: translateZ(calc(3.5px + var(--engage) * var(--value) * 18px))
+    scaleY(calc(0.12 + 0.88 * var(--rise)));
+}
+.order-mix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px 32px;
+  padding: 4px 0;
+}
+.mix-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--metal);
+}
+.mix-row .instrument-stage {
+  flex: 1;
+  min-width: 30px;
+  --depth: 7px;
+  perspective: 2200px;
+}
+.mix-row .instrument-world,
+.close-volume .instrument-world {
+  width: 100%;
+  height: 8px;
+  background: #ffffff12;
+}
+.mix-row .ingot,
+.close-volume .ingot {
+  transform-origin: left;
+  transform: translateZ(calc(0.5 * var(--depth) + 5px * var(--engage))) scaleX(var(--rise));
+}
+.mix-row .instrument-world {
+  /* Orthographic length preserves the fraction even for a full-width bar. */
+  transform: rotateX(calc(-28deg + 18deg * var(--drift) - 16deg * var(--engage)));
+}
+
+/* History */
+.close-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 400;
+}
+.close-volume {
+  --depth: 8px;
+  width: clamp(50px, 7vw, 100px);
+}
+.history .close-count .close-volume {
+  --metal: var(--flash);
+}
+.history > div:has(> small) .close-count .close-volume {
+  --metal: var(--harbor);
+}
+.close-volume .instrument-world {
+  height: 9px;
+  background: repeating-linear-gradient(90deg, #ffffff25 0 1px, transparent 1px 10%), #ffffff0d;
+  transform: rotateX(calc(-33deg + 15deg * var(--drift) - 10deg * var(--engage)))
+    rotateY(calc(-19deg + 14deg * var(--engage)));
+}
+.close-volume .ingot {
+  min-width: 1px;
+}
+
+/* Method */
+.process-step {
+  display: flex;
+  gap: clamp(12px, 2vw, 28px);
+  align-items: center;
+}
+.process-model {
+  width: 116px;
+  height: 104px;
+  flex: none;
+}
+.process-model .instrument-world {
+  width: 65px;
+  height: 76px;
+}
+.process-model .glass-sheet {
+  color: var(--harbor);
+  background-color: #3a4855c4;
+}
+.process-model .glass-sheet:last-child {
+  color: var(--flash);
+  background:
+    linear-gradient(124deg, transparent, #ffffff48 var(--light-x, 50%), transparent 82%), #594e46d6;
+}
+.commit .glass-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border-block: 3px solid currentColor;
+  background: repeating-linear-gradient(transparent 0 8px, currentColor 8px 9px);
+}
+.decide .instrument-world {
+  width: 78px;
+  height: 54px;
+}
+.decide .glass-sheet {
+  transform: translateZ(calc(var(--deck) * (5px + 16px * var(--rise) + 7px * var(--engage))))
+    rotateZ(calc(var(--deck) * (24deg + 48deg * var(--engage) + 34deg * var(--drift))));
+}
+.decide .glass-sheet:last-child {
+  background: repeating-linear-gradient(90deg, #f4c2a740 0 6px, transparent 6px 10px), #5b4943bf;
+}
+.replay .instrument-world {
+  width: 75px;
+  height: 75px;
+}
+.replay .glass-sheet {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.replay .glass-sheet::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 2px dotted currentColor;
+}
+.replay .glass-sheet svg.lucide {
+  width: 40px;
+  height: 40px;
+  transform: translateZ(5px) rotateZ(30deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .process-model .instrument-world,
+  .depth-book .instrument-world,
+  .receipt-glyph .ingot {
+    animation: instrument-float 6s ease-in-out infinite paused;
+  }
+  .receipt-glyph .ingot {
+    animation-delay: calc(-0.16s * var(--index));
+  }
+  .decide .instrument-world {
+    animation-delay: -2s;
+  }
+  .replay .instrument-world {
+    animation-delay: -4s;
+  }
+  .ledger[data-depth-motion='running'] .panel[data-in-view] :is(.instrument-world, .ingot) {
+    animation-play-state: running;
+  }
+}
+@keyframes instrument-float {
+  0%,
+  100% {
+    translate: 0 2px;
+  }
+  50% {
+    translate: 0 -3px;
+  }
+}
+@media (min-width: 741px) and (max-width: 1100px) {
+  .ledger .history > div button {
+    white-space: nowrap;
+    padding-inline: 4px;
+    gap: 6px;
+  }
+  .process-step {
+    flex-direction: column;
+    text-align: center;
+  }
+  .close-count {
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 740px) {
+  .ledger .flow:has(.process-step) {
+    gap: 3px;
+  }
+  .process-step {
+    gap: 20px;
+  }
+  .process-model {
+    height: 84px;
+    scale: 0.8;
+  }
+  .flow:has(.process-step) > svg {
+    margin-left: 47px;
+  }
+  .close-count {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+    padding-top: 6px;
+  }
+  .history > div > :nth-child(4).close-count {
+    align-items: flex-end;
+  }
+  .close-volume {
+    width: 72px;
+  }
+  .receipt-digest {
+    order: 1;
+    flex-basis: 100%;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 440px), (min-width: 741px) and (max-width: 960px) {
+  .depth-book {
+    scale: 0.72;
+  }
+  .book-preview {
+    gap: 4px;
+    grid-template-columns: 1fr 78px 1.35fr;
+  }
+  .book-preview > div > small {
+    font-size: 10px;
+    letter-spacing: 0.05em;
+  }
+  .book-count {
+    font-size: 21px;
+  }
+  .best-asks > div {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .capture-lag {
+    flex-direction: column;
+    gap: 2px;
+  }
+}

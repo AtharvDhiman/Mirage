@@ -1,0 +1,65 @@
+/* Keep each synthetic row on the same two lines beside the turntable. */
+.ledger .scene-copy .history > div {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto;
+  gap: 7px 12px;
+  min-height: 106px;
+  padding-block: 18px;
+}
+.ledger .scene-copy .history > div > :is(:nth-child(2), :nth-child(4)) {
+  text-align: right;
+}
+.ledger .scene-copy .history button {
+  grid-area: 1 / 3 / 3 / 4;
+  gap: 5px;
+  padding-inline: 6px;
+}
+.scene-copy [data-round]::before {
+  content: attr(data-round);
+  color: var(--flash);
+  margin-right: 9px;
+  font-size: 0.86em;
+  letter-spacing: 0.08em;
+}
+.scene-copy .close-count {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 0.9em;
+}
+.scene-copy .close-volume {
+  width: clamp(54px, 5vw, 76px);
+}
+.scene-copy .exit-levels {
+  display: grid;
+  gap: 6px;
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+  color: var(--harbor);
+}
+.scene-copy .capture-row {
+  grid-template-columns: 1.4fr 1fr auto;
+}
+.scene-copy .process-step {
+  flex-direction: row;
+  justify-content: space-between;
+  text-align: left;
+  gap: 12px;
+}
+.scene-copy .process-step small {
+  color: var(--flash);
+  text-transform: uppercase;
+}
+@media (max-width: 520px) {
+  .ledger .scene-copy .history > div {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .ledger .scene-copy .history button {
+    padding-inline: 2px;
+  }
+  .scene-copy .close-count {
+    font-size: 12px;
+  }
+  .scene-copy .process-model {
+    width: 78px;
+  }
+}
