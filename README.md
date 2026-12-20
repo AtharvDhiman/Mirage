@@ -8,9 +8,11 @@ A competition organizer can rank trading signals by one person's paper return. T
 
 ## Open Mirage
 
-[Launch the public demo](https://atharvdhiman.github.io/Mirage/) or [open Compare](https://atharvdhiman.github.io/Mirage/#/compare) directly. GitHub Pages serves the [compiled site](https://github.com/AtharvDhiman/Mirage). The calculations run in your browser.
+[Launch the public demo](https://atharvdhiman.github.io/Mirage/) or [open Compare](https://atharvdhiman.github.io/Mirage/#/compare) directly. The calculations run in your browser.
 
-Double-click **[dist/Mirage.html](dist/Mirage.html)**. If you have the source, [build it first](#run-from-source). Once built, the viewer works offline without an account, API key or wallet.
+The default branch, [`codex/source`](https://github.com/AtharvDhiman/Mirage/tree/codex/source), contains the full project. GitHub Pages serves the [compiled site on `main`](https://github.com/AtharvDhiman/Mirage/tree/main). Pushing changes to the source branch leaves the live site in place.
+
+For offline use, [build the project](#run-from-source) and double-click `dist/Mirage.html`. The viewer works without an account, API key or wallet.
 
 Scroll through the four chapters or choose one from the menu. The readout shows how much Flash and Harbor earn or lose **as a group** at the current follower count. Click the readout to open **Compare** at that exact count. The figures come from the same synthetic replay in both views.
 
@@ -72,6 +74,8 @@ The models sit next to their matching sections on desktop and above them on mobi
 Use Node 22.19.0, npm 11.6.2, the lockfile and PowerShell 7 or a POSIX shell. Use `npm.cmd` or `npx.cmd` on Windows if needed.
 
 ```sh
+git clone https://github.com/AtharvDhiman/Mirage.git
+cd Mirage
 npm ci
 npm run demo
 ```

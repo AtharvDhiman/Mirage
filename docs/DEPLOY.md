@@ -1,6 +1,6 @@
 # Run, rehearse and publish Mirage
 
-**[Open the public site](https://atharvdhiman.github.io/Mirage/).** The [GitHub Pages repository](https://github.com/AtharvDhiman/Mirage) contains the static demo. No contract or video was published. The static viewer is usable without a wallet, registration, API key or payment. A public website by itself cannot satisfy the main track's deployment requirement.
+**[Open the public site](https://atharvdhiman.github.io/Mirage/).** The [source branch](https://github.com/AtharvDhiman/Mirage/tree/codex/source) includes the application, contracts, tests and rehearsal materials. The [Pages branch](https://github.com/AtharvDhiman/Mirage/tree/main) serves the compiled demo. The viewer works without a wallet, registration, API key or payment. The contracts have only been rehearsed locally.
 
 After installing dependencies, run `npm run build` and double-click `dist/Mirage.html`. This standalone viewer includes the replay model, synthetic examples, local evidence, fonts and notices. The browser draws the 3D scenes, casebook plates and dashboard animation from code. Development and builds require no separate media downloads or caches. The build excludes the previous artwork and video.
 
@@ -55,7 +55,7 @@ The dry run compiles the pinned Solidity compiler locally, deploys controlled te
 
 ## GitHub Pages release
 
-Source revision `2e1af825` produced the files published on 19 December 2026 as [Pages commit a9a4bef](https://github.com/AtharvDhiman/Mirage/commit/a9a4befca7d961ca951d22d9af4d743c92142240). GitHub Pages serves the root of `main` over HTTPS. The source history, local imports, configuration, video and evidence archive stay outside the publishing repository.
+Local source revision `2e1af825` produced the files published on 19 December 2026 as [Pages commit a9a4bef](https://github.com/AtharvDhiman/Mirage/commit/a9a4befca7d961ca951d22d9af4d743c92142240). GitHub Pages serves the root of `main` over HTTPS. The [public source snapshot](https://github.com/AtharvDhiman/Mirage/commit/609197a2cf7a96f7af8d77325be3953603cc2fab) matches the complete local handoff `b27c6e1e`. Earlier commit IDs in the evidence refer to the original local history. Use `codex/source` for source changes and a separate checkout of `main` for site releases.
 
 1. From a reviewed checkout run `npm run check`. Inspect `dist/index.html`, bundled JS, local assets and licenses. Retain the hypothetical-data labels and privacy notice. No sponsor key or signing code belongs in the bundle. Vite uses relative asset paths and hash routes, so a subdirectory host does not need a route rewrite.
 2. Stage only `index.html`, `assets/`, `mirage.svg`, `Inter-LICENSE.txt`, `Manrope-LICENSE.txt`, `NOTICES.md` and an empty `.nojekyll` in a separate checkout of the public repository. Check that the JS and CSS filenames match the page and remove old release assets from that checkout.
