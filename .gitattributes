@@ -3,3 +3,4 @@
 *.webm binary
 *.woff2 binary
 *.zip binary
+*.cmd text eol=crlf

@@ -36,6 +36,19 @@ The bridge tests use mock devices, the SDK's protobuf codec and local WebSocket 
 
 Read the [camera notice](#camera-notice) and [terms](#terms-for-live-play) first. Use only your own camera and account. An internet connection is required.
 
+### Windows launcher
+
+1. [Register with Presage](https://physiology.presagetech.com/auth/register), activate the account using the email link and [sign in](https://physiology.presagetech.com/auth/login). Follow the [official registration steps](https://presagetech.com/docs/smartspectra-sdk/android/option-1-api-key). Copy your existing SmartSpectra API key from the developer portal. Leave OAuth and key rotation alone.
+2. Check that free usage is available for the session. [Presage describes a no-card trial](https://presagetech.com/smartspectra-sdk). Skip any payment or upgrade. Use Practice if the balance or billing terms are unclear. The launcher relies on your confirmation and cannot check account charges.
+3. Once Mirage and the SDK are installed and built, stop any previous server on port 4179. Double-click **Start-Pulse.cmd** in the project root. Paste the key into the masked box. Check the free credits box only after checking your account. Choose **Open Pulse** and leave the terminal open. If the browser does not open, use [the local game](http://127.0.0.1:4179/#/pulse). Press Ctrl+C in the terminal to stop it.
+4. Choose **Live pulse**, read the notices and start the camera only if you agree. The game waits for a stable reading. Use **Stop camera** to stop early. To record a separate session later, choose **Record demo** in the launcher. The [recorder](#record-a-private-demo-on-windows) asks for separate consent.
+
+Without **Remember**, the launcher passes the key to that local session only. With **Remember**, it saves a Windows DPAPI-encrypted copy in the ignored file `.presage.local` at the project root. A program running as the same Windows user can decrypt it. To reuse it on this PC, open the launcher again and leave the key box blank. To forget it without starting another session, delete just `.presage.local`. Clear any clipboard copy separately. Never share the key, a screenshot of the portal or a file containing credentials.
+
+The Windows launcher supplies both settings below for its own child process. The manual setup is optional. Invoking the Node server directly does not read the encrypted launcher file.
+
+### Manual setup
+
 1. Check your [Presage developer account](https://physiology.presagetech.com/) for **sufficient free credits** before a round. [Presage describes a free trial](https://presagetech.com/). An SDK session can consume credits. Mirage cannot query your balance or enforce provider billing limits. If free access is unavailable or uncertain, stay in Practice. No upgrade or payment is required for Practice.
 2. Stop the local server. In the repository root, add these two entries to your ignored `.env.local`, preserving any other settings. Replace the placeholder privately. Only set the second line once you have checked your free access.
 

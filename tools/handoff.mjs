@@ -9,7 +9,7 @@ import { zipSync, unzipSync } from 'fflate'
 const group = (folder, names) => names.trim().split(/\s+/).map(name => folder + name)
 const allow = [
   ...group('', `
-    README.md START-HERE-HI.md .env.example .gitattributes .gitignore .npmrc
+    README.md START-HERE-HI.md Start-Pulse.cmd .env.example .gitattributes .gitignore .npmrc
     package.json package-lock.json eslint.config.js tsconfig.json
     vite.config.ts vitest.config.ts playwright.config.ts
   `),
@@ -24,7 +24,7 @@ const allow = [
   `),
   ...group('apps/web/src/pulse/', 'Arena.tsx game.ts Pulse.tsx pulse.css'),
   ...group('apps/web/src/lens/', 'examples.ts Lens.tsx lens.css'),
-  ...group('tools/presage/', 'package.json package-lock.json capture.mjs server.mjs server.test.mjs smoke.mjs record.mjs'),
+  ...group('tools/presage/', 'package.json package-lock.json capture.mjs server.mjs server.test.mjs smoke.mjs record.mjs start.ps1'),
   ...group('tools/vision/', 'README.md RESULTS.md results.json cards.mjs reader.py requirements.txt serve.py test_server.py test_reader.py examples/covered.png examples/flash.png examples/harbor.png'),
   ...group('apps/web/src/explore/', 'types.ts Explorer.tsx explore.css pages.css useChapterScroll.ts method.ts lab.ts receipt.ts history.ts'),
   ...group('apps/web/src/story/', `

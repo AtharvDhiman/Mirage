@@ -1,4 +1,4 @@
-import { fork } from 'node:child_process'
+import { execFile, fork } from 'node:child_process'
 import { readFileSync, existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -22,18 +22,21 @@ function key() {
   return (process.env.PRESAGE_API_KEY ?? local.PRESAGE_API_KEY)?.trim()
 }
 
-function launch() {
-  // Give native code system paths only. The key travels over private IPC,
-  // never on the command line, through the browser or in diagnostics.
-  const env = Object.fromEntries(
+// Give native code and the URL opener system paths only.
+function systemPaths() {
+  return Object.fromEntries(
     Object.entries(process.env).filter(([k]) =>
       /^(PATH|SystemRoot|WINDIR|USERPROFILE|HOME|LOCALAPPDATA|APPDATA|TMP|TEMP|TMPDIR|XDG_CACHE_HOME|XDG_RUNTIME_DIR|DISPLAY|WAYLAND_DISPLAY)$/i.test(
         k,
       ),
     ),
   )
+}
+
+function launch() {
+  // The key travels to the camera over private IPC.
   return fork(new URL('./capture.mjs', import.meta.url), [], {
-    env,
+    env: systemPaths(),
     execArgv: [],
     stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
     windowsHide: true,
@@ -179,7 +182,7 @@ if (import.meta.filename === process.argv[1]) {
     process.exitCode = 1
   })
   server.listen(4179, host, () => {
-    console.log('Mirage · http://127.0.0.1:4179')
+    console.log('Mirage · http://127.0.0.1:4179/#/pulse')
     let configured = false
     try {
       configured = Boolean(key())
@@ -195,6 +198,22 @@ if (import.meta.filename === process.argv[1]) {
       console.log(
         'Telemetry is off. Presage says it stores measurements and sends them to Anthropic for Insights. See https://presagetech.com/legal/privacy-policy#b',
       )
+      if (process.platform === 'win32' && process.argv[2] === '--open') {
+        // Only after binding our own port. The browser must never inherit the key.
+        execFile(
+          'powershell.exe',
+          [
+            '-NoProfile',
+            '-NonInteractive',
+            '-Command',
+            "Start-Process -FilePath 'http://127.0.0.1:4179/#/pulse'",
+          ],
+          { env: systemPaths(), windowsHide: true },
+          (error) => {
+            if (error) console.log('Open the local Pulse link above in your browser.')
+          },
+        )
+      }
     }
   })
   process.once('SIGINT', shutdown)

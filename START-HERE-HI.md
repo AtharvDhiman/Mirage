@@ -6,6 +6,7 @@
 
 ## Dono competitions
 
+- **Presage key lagane ke liye** [register karo](https://physiology.presagetech.com/auth/register), email verify karo aur [portal](https://physiology.presagetech.com/auth/login) se API key copy karo. Free credits check karo. Build aur SDK install ke baad project mein `Start-Pulse.cmd` double-click karo, key paste karo aur **Open Pulse** chuno. **Remember** se Windows par encrypted copy save hoti hai. Camera ke liye alag consent chahiye. Key chat mein kabhi mat bhejna.
 - **DEV** ke liye [Pulse](https://atharvdhiman.github.io/Mirage/#/pulse) par Practice khelo. Blue Harbor pehli baar Flash se aage nikle tab tap karo. Asli video ke liye [local setup aur consent](docs/PULSE.md) padho. Apni free key sirf apne computer par rakho. Free credits confirm hone par hi camera start karo. Presage derived measurements Anthropic ke saath share karta hai.
 - **DoraHacks** ke liye [Lens](https://atharvdhiman.github.io/Mirage/#/lens) mein Hidden net select karo. Khaali amount ko khaali chhodkar Compare dabao. Apne screenshot par model chalane ke liye [local setup](tools/vision/README.md) use karo. January mein jo kaam hoga uska alag record chahiye.
 - [Dono drafts aur pending kaam](submission/READINESS.md) dekho. Purane TAIKAI, wallet aur CoinGecko steps alag hain.
