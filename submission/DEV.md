@@ -23,7 +23,7 @@ The two lines track the total simulated gains of two groups following fictional 
 
 **Draft blocker — live camera run and recording pending.** [Replace this paragraph with a public video link after verifying a real SmartSpectra round. Show consent, camera start, the live BPM label, paced arrivals, one call and camera shutdown. Record only information you agree to publish. The existing simulator rehearsal predates Pulse.]
 
-[Play a Practice round in your browser](https://atharvdhiman.github.io/Mirage/#/pulse). Choose 60 ticks per minute for one arrival per second. Tap **Call the flip** when Harbor first moves above Flash. Ties don't count. Practice uses a simulated clock and needs no account or camera.
+[Try the three-step walkthrough](https://atharvdhiman.github.io/Mirage/?learn=1#/pulse) or [play a Practice round in your browser](https://atharvdhiman.github.io/Mirage/#/pulse). Choose 60 ticks per minute for one arrival per second. Tap **Call the flip** when Harbor first moves above Flash. Ties don't count. Practice uses a simulated clock and needs no account or camera.
 
 ## Code
 

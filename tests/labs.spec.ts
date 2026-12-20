@@ -114,6 +114,31 @@ test('camera failure explains how to retry without scoring a round', async ({ pa
   await expect(start).toBeDisabled()
 })
 
+test('multiple faces end the session with a specific explanation and no score', async ({
+  page,
+  baseURL,
+}) => {
+  await mockLoopback(page, baseURL, (socket) => {
+    socket.onMessage((data) => {
+      if (JSON.parse(String(data)).type !== 'start') return
+      socket.send(JSON.stringify({ type: 'status', message: 'Waiting for a stable signal.' }))
+      socket.send(
+        JSON.stringify({
+          type: 'error',
+          message: 'More than one face detected. The session stopped. Only you should be in view.',
+        }),
+      )
+    })
+  })
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Start camera' }).click()
+  await expect(page.getByRole('heading', { name: 'More than one face detected' })).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('Only you should be in view.')
+  await expect(page.getByText('Waiting for a stable signal.')).toHaveCount(0)
+  await expect(page.locator('.pulse-arena, .pulse-stats')).toHaveCount(0)
+  await expect(page.getByRole('checkbox')).not.toBeChecked()
+})
+
 test('mock loopback requires consent, pauses on stale input, resumes, and sends stop', async ({
   page,
   baseURL,

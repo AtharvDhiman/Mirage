@@ -80,6 +80,8 @@ After you opt in, the status panel shows elapsed time and the latest sensor mess
 
 Neither path automatically retries a measurement. If the camera fails, look at the message below **No stable pulse received** for the specific stage.
 
+**More than one face detected** ends capture immediately. The SDK can report this even if you are alone. Before trying again, check your framing in Windows Camera, move away from mirrors or pictures of faces and close Windows Camera. Stay in Practice if you cannot keep other people out of view.
+
 The game starts only when you see **SmartSpectra · Live**, a BPM estimate, moving totals and **Call the flip**. The measurement attempt ends if there is no usable estimate within 40 seconds of sensor startup. **Session ended · No score** means no score was counted. Check the explanation on the board. The example in Practice is a separate demonstration.
 
 Once the round ends, verify that the camera indicator turns off, the BPM disappears and the page asks for fresh consent before another live round. The loopback server keeps three flags in memory for up to two minutes after capture to verify whether a stable estimate was delivered, whether another followed and whether the session failed. These flags contain no camera image, measurement value or key.

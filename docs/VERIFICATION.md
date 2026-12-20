@@ -6,6 +6,8 @@ Windows x64, 12 logical cores, Node 22.19.0, npm 11.6.2, TypeScript 5.9.3, Vite 
 
 ## Mirage story, Casebook and replay verification
 
+The later [Pulse update](DEPLOY.md#github-pages-release) passed 54 unit tests, 15 Node bridge and frame tests, eight Python worker tests and six targeted browser tests. Two simulated sensor rounds produced distinct crossings and correct scores. Stopped sessions showed no score. A Windows test passed 32 synthetic 720p frames through the local pipe and closed the worker. None of those checks measures a real pulse.
+
 Run `npm run evidence` to regenerate the offline checks, browser captures, examples and slides and validate the saved walkthrough. Use `npm run demo:record` after a build to record a new walkthrough. The table gives UTC start times on 20 December.
 
 | UTC | Command | Exit | Observed result |

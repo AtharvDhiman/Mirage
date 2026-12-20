@@ -19,7 +19,7 @@ function camera({ failure = false, readiness, connect } = {}) {
     MetricType: { PULSE_RATE: 15 },
     PixelFormat: { kBGR: 1 },
     CameraSelection: { default: { kind: 'default' }, byId: (id) => ({ kind: 'byId', id }) },
-    ValidationCode: { kOk: 0 },
+    ValidationCode: { kOk: 0, kMultipleFacesFound: 2 },
     ProcessingStatus: { kIdle: 1, kRunning: 3, kError: 5 },
     SmartSpectraLogLevel: { kNone: 4 },
     decodeMetrics: messages.decodeMetrics,
@@ -173,6 +173,22 @@ test('only fresh stable high-confidence pulse is relayed, in native percentage u
   assert.doesNotMatch(JSON.stringify(output), /test-only|do not forward/)
   assert.deepEqual(events, ['selected', 'started', 'stop', 'destroy'])
 })
+test('multiple faces terminate capture before another sample can reach the game', async () => {
+  const { device, stop, output, pulse, events } = camera()
+  device.emit('validationStatus', 2, 0, 'private native hint')
+  device.emit('validationStatus', 0)
+  pulse(200, [{}])
+  await stop()
+  assert.equal(output.at(-1).type, 'error')
+  assert.match(output.at(-1).message, /More than one face detected/)
+  assert.equal(
+    output.some((item) => item.type === 'pulse'),
+    false,
+  )
+  assert.doesNotMatch(JSON.stringify(output), /private native hint|test-only/)
+  assert.deepEqual(events, ['selected', 'started', 'stop', 'destroy'])
+})
+
 test('readiness, validation, clock and actual pulse are distinct stages', async () => {
   const { device, stop, output, pulse, events, epoch } = camera({
     readiness: async () => ({ verdict: 'ready' }),

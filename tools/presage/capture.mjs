@@ -18,8 +18,8 @@ const errors = new Map([
 ])
 const hints = new Map([
   [1, 'No face detected. Look at the camera in even light.'],
-  [2, 'More than one face detected. Only the consenting player should be in view.'],
   [3, 'Move to the center of the camera view.'],
+  [4, 'Adjust your distance so your whole face is in view.'],
   [5, 'Too dark. Add light in front of you.'],
   [6, 'Too bright. Avoid direct light on your face.'],
   [7, 'Move back to include your shoulders.'],
@@ -28,6 +28,8 @@ const hints = new Map([
   [12, 'Too much movement. Keep the camera and your head still.'],
   [13, 'Move a little farther from the camera.'],
   [14, 'Move a little closer to the camera.'],
+  [15, 'Your face is too high in the frame. Tilt the camera up slightly.'],
+  [16, 'Your face is too low in the frame. Tilt the camera down slightly.'],
   [17, 'Look straight at the camera.'],
 ])
 
@@ -144,6 +146,13 @@ export function capture(
       if (ready && !receivedMetrics) status('Camera frames received. Hold still in even light.')
     })
     sdk.on('validationStatus', (code) => {
+      if (closing) return
+      if (code === ValidationCode.kMultipleFacesFound) {
+        return fail(
+          null,
+          'More than one face detected. The session stopped. Only you should be in view. Check for faces in mirrors, photos and screens behind you.',
+        )
+      }
       const before = ready
       ready = code === ValidationCode.kOk
       if (!ready) status(hints.get(code) ?? 'Center one face in steady light and hold still.')
@@ -277,11 +286,13 @@ export function capture(
           if (!closing)
             fail(
               null,
-              delivered && !frameSeen && !receivedMetrics
-                ? 'The webcam delivered video but SmartSpectra did not process it. Check Presage service access.'
-                : !frameSeen && !receivedMetrics
-                  ? 'Camera started but no usable frames reached the SDK. Free the webcam and check desktop camera permissions.'
-                  : 'No stable pulse was available. Sit in even light, or use Practice.',
+              !ready && previous
+                ? previous
+                : delivered && !frameSeen && !receivedMetrics
+                  ? 'The webcam delivered video but SmartSpectra did not process it. Check Presage service access.'
+                  : !frameSeen && !receivedMetrics
+                    ? 'Camera started but no usable frames reached the SDK. Free the webcam and check desktop camera permissions.'
+                    : 'No stable pulse was available. Sit in even light, or use Practice.',
             )
         }, 40_000)
         deadline.unref()

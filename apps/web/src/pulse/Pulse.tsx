@@ -259,6 +259,7 @@ export function Pulse() {
   }
   const done = stage === 'done'
   const stopped = stage === 'stopped'
+  const multipleFaces = stopped && reason.startsWith('More than one face detected.')
   const waiting = stage === 'waiting' || stage === 'lost'
   const showSignal = !lesson && (stopped || waiting || (live && stage === 'ready'))
   const switchMode = (want: boolean) => {
@@ -333,9 +334,11 @@ export function Pulse() {
                   </span>
                   <h2>
                     {stopped
-                      ? live && !number
-                        ? 'No stable pulse received'
-                        : 'Round ended early'
+                      ? multipleFaces
+                        ? 'More than one face detected'
+                        : live && !number
+                          ? 'No stable pulse received'
+                          : 'Round ended early'
                       : stage === 'lost'
                         ? 'Clock paused'
                         : waiting
@@ -344,8 +347,10 @@ export function Pulse() {
                             ? 'Get ready for live play'
                             : 'Local camera required'}
                   </h2>
-                  {stopped && <p>{reason}</p>}
-                  {message && (
+                  {stopped && (
+                    <p>{multipleFaces ? reason.slice(reason.indexOf('. ') + 2) : reason}</p>
+                  )}
+                  {message && !multipleFaces && message !== reason && (
                     <p>
                       {stopped && <b>Last update · </b>}
                       {stopped ? message.split(/(?<=\.) /, 1)[0] : message}
@@ -643,7 +648,7 @@ export function Pulse() {
               <div className="pulse-foot">
                 <span>
                   {rounds && !showSignal
-                    ? hits + ' perfect / ' + rounds + ' rounds'
+                    ? hits + ' perfect / ' + rounds + (rounds === 1 ? ' round' : ' rounds')
                     : 'One tap per round'}
                 </span>
                 <button aria-pressed={quiet} onClick={() => silence((v) => !v)}>

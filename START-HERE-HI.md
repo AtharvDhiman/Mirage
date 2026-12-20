@@ -6,6 +6,10 @@
 
 ## Dono competitions
 
+**Pulse pehle bina camera ke seekho.** [How to play](https://atharvdhiman.github.io/Mirage/?learn=1#/pulse) kholo. **Add one follower** dabane par orange Flash $2.00 par aa jaata hai aur blue Harbor $2.40 par pahunchta hai. Ab **Call the flip** dabao. Har round mein pehli baar blue aage nikalte hi tap karna hai. Barabari par ruko. **Try practice** mein 60 ticks/min chunoge toh har second ek follower judega.
+
+Live pulse mein camera chalu hone ke baad bhi signal ka wait ho sakta hai. **Call the flip** aur badalte totals dikhein tab khelo. Pulse sirf speed set karti hai. **No score** ka matlab hai ki game ne us round ko count nahi kiya. Neeche wali line mein wajah dekho. Tab badalte hi camera band ho jaata hai.
+
 - **Presage key lagane ke liye** [register karo](https://physiology.presagetech.com/auth/register), email verify karo aur [portal](https://physiology.presagetech.com/auth/login) se API key copy karo. Free credits check karo. Build aur SDK install ke baad project mein `Start-Pulse.cmd` double-click karo, key paste karo aur **Open Pulse** chuno. **Remember** se Windows par encrypted copy save hoti hai. Camera ke liye alag consent chahiye. Key chat mein kabhi mat bhejna.
 - **DEV** ke liye [Pulse](https://atharvdhiman.github.io/Mirage/#/pulse) par Practice khelo. Blue Harbor pehli baar Flash se aage nikle tab tap karo. Asli video ke liye [local setup aur consent](docs/PULSE.md) padho. Apni free key sirf apne computer par rakho. Free credits confirm hone par hi camera start karo. Presage derived measurements Anthropic ke saath share karta hai.
 - **DoraHacks** ke liye [Lens](https://atharvdhiman.github.io/Mirage/#/lens) mein Hidden net select karo. Khaali amount ko khaali chhodkar Compare dabao. Apne screenshot par model chalane ke liye [local setup](tools/vision/README.md) use karo. January mein jo kaam hoga uska alag record chahiye.
