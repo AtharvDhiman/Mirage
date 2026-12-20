@@ -75,4 +75,11 @@ Started 2026-12-19 07:54 UTC. D:\Mirage empty, no repository, no inherited local
 - Fixed wheel easing overriding a subsequent native scroll. Revision `2e1af825` passed 39 browser tests, 52 unit tests and 20 local contract groups by 16:46:35 UTC.
 - Published the [static site](https://atharvdhiman.github.io/Mirage/) as [a9a4bef](https://github.com/AtharvDhiman/Mirage/commit/a9a4befca7d961ca951d22d9af4d743c92142240). Verified HTTPS access in fresh browser profiles and checked the deployed files against the production build.
 
+## Motion performance on 20 December 2026 UTC
+
+- Kept native scrolling across the dashboard and synchronized the landing cameras with one smoothed position. Reused background artwork and limited depth updates to the visible controls, models and chart layers.
+- Batched the 3D chart markers and ribbon geometry, bounded canvas resolution and enabled the animated Canvas fallback on slow software renderers. Shortened Casebook turns and page transitions.
+- Cached each rank grid separately from its moving highlight to avoid repainting 200 raised tiles.
+- Source revision `b56c684a` passed 39 browser tests, 52 unit tests and 20 local contract groups by 04:16:04 UTC.
+
 The [readiness matrix](../submission/READINESS.md) separates local work from external requirements. No access was granted, no form submitted, no API plan activated and no transaction broadcast. Incremental spend was ₹0. The local commits and repository archive document prior work. Recheck rules and describe the genuine build-window diff separately.
