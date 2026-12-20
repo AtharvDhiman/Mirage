@@ -41,6 +41,7 @@ $hint = Add-PulseControl Label 'Paste the API key from your developer portal' 25
 $box = Add-PulseControl TextBox '' 25 137 464 32
 $box.UseSystemPasswordChar = $true
 $box.AccessibleName = 'SmartSpectra API key'
+$box.ShortcutsEnabled = $true
 $remember = Add-PulseControl CheckBox 'Remember this key encrypted for my Windows account' 25 177 465 30
 $credits = Add-PulseControl CheckBox 'I checked my account and have enough free credits' 25 210 465 30
 $note = Add-PulseControl Label 'Camera stays off until you consent in Live pulse. Presage shares measurements with Anthropic. Check credits before each use.' 25 252 460 70
@@ -61,35 +62,72 @@ if ($saved) {
     $remember.Checked = $true
     $status.Text = 'Uncheck Remember to forget the key on next launch.'
 }
+function Get-PulseKeyValue([string]$text) {
+    # A pasted .env assignment or authorization header can include a label.
+    # Remove recognized wrappers only. Never merge multiple lines or split a secret.
+    $text = $text.Trim()
+    $text = ($text -replace '^(?:PRESAGE_API_KEY\s*=|API[ _-]?Key\s*:|Authorization\s*:)\s*', '').Trim()
+    $text = ($text -replace '^Bearer\s+', '').Trim()
+    if ($text.Length -ge 2 -and ($text[0] -eq '"' -or $text[0] -eq "'") -and $text[0] -eq $text[-1]) {
+        $text = $text.Substring(1, $text.Length - 2).Trim()
+    }
+    return $text
+}
 function Confirm-PulseSetup([string]$action) {
     if (!$credits.Checked) {
         $status.Text = 'Check your free credits first. Skip any paid upgrade.'
         return
     }
+    $stage = 'input'
     try {
-        $value = $box.Text.Trim()
-        if (!$value -and $saved) {
-            $secured = ConvertTo-SecureString ([IO.File]::ReadAllText($store).Trim())
+        $value = Get-PulseKeyValue $box.Text
+        if (!$box.Text.Trim() -and $saved) {
+            $stage = 'read'
+            $secured = ConvertTo-SecureString -String ([IO.File]::ReadAllText($store).Trim())
             $value = [Net.NetworkCredential]::new('', $secured).Password
         }
-        if (!$value -or $value -match '\s|^PRESAGE_API_KEY=|^replace_with_your_own_key$') {
-            $status.Text = 'Paste just the API key, without a label or spaces.'
+        if (!$value) {
+            $status.Text = 'The key box is empty. Copy your key and press Ctrl+V here.'
+            $box.Focus() | Out-Null
+            return
+        }
+        if ($value -match '\s|\p{Cf}|\p{Cc}|^https?://|^replace_with_your_own_key$|\*{3}|\u2022|\u2026') {
+            $status.Text = 'Use the portal Copy button for the full key. Remove any spaces or extra lines.'
+            $box.Focus() | Out-Null
+            $box.SelectAll()
             return
         }
         if ($remember.Checked -and (!$saved -or $box.Text.Trim())) {
             # ConvertFrom-SecureString uses Windows DPAPI for the current user.
-            $secured = ConvertTo-SecureString $value -AsPlainText -Force
-            [IO.File]::WriteAllText($store, (ConvertFrom-SecureString $secured))
-        } elseif (!$remember.Checked -and $saved) {
+            $stage = 'protect'
+            $secured = ConvertTo-SecureString -String $value -AsPlainText -Force
+            $encrypted = ConvertFrom-SecureString -SecureString $secured
+            $stage = 'save'
+            [IO.File]::WriteAllText($store, $encrypted)
+        } elseif (!$remember.Checked -and $saved -and !$script:preserveSaved) {
+            $stage = 'forget'
             [IO.File]::Delete($store)
         }
-        $script:credential = $value
-        $box.Clear()
-        $form.Tag = $action
-        $form.DialogResult = 'OK'
     } catch {
-        $status.Text = 'Could not use the protected file. Paste a fresh key and try again.'
+        # Saving is optional. Never fall back to a plaintext credential file.
+        if ($stage -eq 'protect' -or $stage -eq 'save') {
+            $script:preserveSaved = $true
+            $remember.Checked = $false
+            $why = if ($stage -eq 'protect') { 'Windows encryption unavailable.' } else { 'Cannot write the key file.' }
+            $status.Text = "$why Remember is off. Click again for this session only."
+        } elseif ($stage -eq 'read') {
+            $status.Text = 'Cannot unlock the saved key. Paste your portal key manually.'
+        } elseif ($stage -eq 'forget') {
+            $status.Text = 'Could not forget the stored key. Check .presage.local permissions.'
+        } else {
+            $status.Text = 'Could not read the key box. Paste the full value again.'
+        }
+        return
     }
+    $script:credential = $value
+    $box.Clear()
+    $form.Tag = $action
+    $form.DialogResult = 'OK'
 }
 $launch.Add_Click({ Confirm-PulseSetup 'play' })
 $record.Add_Click({ Confirm-PulseSetup 'record' })

@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter, once } from 'node:events'
+import { PassThrough } from 'node:stream'
+import { directShow } from './directshow.mjs'
 import { WebSocket } from 'ws'
 import messages from '@smartspectra/node-sdk/messages'
 import { createBridge } from './server.mjs'
@@ -8,14 +10,15 @@ import { capture } from './capture.mjs'
 
 // Only the SDK's protobuf codec is used here. Discovery, native capture,
 // credentials and a provider connection are never needed to run these tests.
-function camera({ failure = false } = {}) {
+function camera({ failure = false, readiness, connect } = {}) {
   const events = [],
     output = []
   const device = new EventEmitter()
   const epoch = Date.UTC(2026, 11, 20)
   const sdk = {
     MetricType: { PULSE_RATE: 15 },
-    CameraSelection: { default: { kind: 'default' } },
+    PixelFormat: { kBGR: 1 },
+    CameraSelection: { default: { kind: 'default' }, byId: (id) => ({ kind: 'byId', id }) },
     ValidationCode: { kOk: 0 },
     ProcessingStatus: { kIdle: 1, kRunning: 3, kError: 5 },
     SmartSpectraLogLevel: { kNone: 4 },
@@ -33,8 +36,21 @@ function camera({ failure = false } = {}) {
       on(event, callback) {
         device.on(event, callback)
       }
-      useCamera(selection) {
-        assert.deepEqual(selection, { kind: 'default' })
+      static availableCameras() {
+        return [{ id: 'test-camera' }]
+      }
+      checkDeviceReadiness = readiness
+      useCustomInput() {
+        events.push('custom')
+      }
+      sendFrame(bytes, width, height, stride, format, stamp) {
+        events.push([bytes.byteLength, width, height, stride, format, stamp])
+      }
+      useCamera(selection, options) {
+        if (process.platform === 'win32') {
+          assert.deepEqual(selection, { kind: 'byId', id: 'test-camera' })
+          assert.deepEqual(options, { width: 1280, height: 720, fps: 30 })
+        } else assert.deepEqual(selection, { kind: 'default' })
         events.push('selected')
       }
       start() {
@@ -56,6 +72,7 @@ function camera({ failure = false } = {}) {
     'test-only',
     (e) => output.push(e),
     () => time,
+    connect,
   )
   function pulse(ms, entries) {
     time = epoch + ms
@@ -70,6 +87,66 @@ function camera({ failure = false } = {}) {
   }
   return { device, events, output, stop, pulse, epoch }
 }
+
+test('Windows camera handshake requires SDK start, delivers fresh local frames and clears on stop', async () => {
+  const proc = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(),
+    stdout: new PassThrough(),
+    exitCode: 0,
+  })
+  const launch = (_exe, args, options) => {
+    assert.equal(options.env.PRESAGE_API_KEY, undefined)
+    assert.ok(!args.includes('test-only'))
+    return proc
+  }
+  const { events, stop, output, epoch, pulse } = camera({
+    connect: (callbacks) => directShow(callbacks, launch, 'test.exe'),
+  })
+  proc.stdout.write('REA')
+  assert.equal(proc.stdin.read(), null)
+  assert.deepEqual(events, [])
+  proc.stdout.write('DY\n')
+  assert.deepEqual(events, ['custom', 'started'])
+  assert.equal(proc.stdin.read().toString(), 'G')
+  const frame = Buffer.alloc(16 + 320 * 240 * 3)
+  frame.writeUInt32LE(320, 8)
+  frame.writeUInt32LE(240, 12)
+  for (const stamp of [epoch - 501, epoch, epoch]) {
+    frame.writeBigUInt64LE(BigInt(stamp * 1000))
+    proc.stdout.write(frame)
+  }
+  assert.deepEqual(events.slice(2), [[230400, 320, 240, 960, 1, epoch * 1000]])
+  assert.ok(output.every((item) => item.type === 'status'))
+  pulse(200, [{}])
+  assert.equal(output.at(-1).type, 'pulse')
+  await stop()
+  assert.ok(proc.stdin.writableEnded)
+  assert.ok(proc.stdout.destroyed)
+  assert.deepEqual(events.slice(-2), ['stop', 'destroy'])
+})
+
+test('a failed Windows camera worker cannot start another measurement', async () => {
+  for (const scenario of ['missing', 'failed', 'stopped']) {
+    const proc = Object.assign(new EventEmitter(), {
+      stdin: new PassThrough(),
+      stdout: new PassThrough(),
+      exitCode: 3,
+    })
+    const { events, stop, output } = camera({
+      connect: (callbacks) => directShow(callbacks, () => proc, 'test.exe'),
+    })
+    if (scenario === 'stopped') await stop()
+    if (scenario !== 'missing') proc.stdout.write('READY\n')
+    proc.emit('close')
+    await stop()
+    if (scenario === 'missing') assert.deepEqual(events, ['selected', 'started', 'stop', 'destroy'])
+    if (scenario === 'failed') {
+      assert.deepEqual(events, ['custom', 'started', 'stop', 'destroy'])
+      assert.match(output.at(-1).message, /Webcam unavailable/)
+    }
+    if (scenario === 'stopped') assert.equal(events.includes('started'), false)
+  }
+})
 
 test('only fresh stable high-confidence pulse is relayed, in native percentage units', async () => {
   const { device, output, stop, pulse, events, epoch } = camera()
@@ -95,6 +172,50 @@ test('only fresh stable high-confidence pulse is relayed, in native percentage u
   )
   assert.doesNotMatch(JSON.stringify(output), /test-only|do not forward/)
   assert.deepEqual(events, ['selected', 'started', 'stop', 'destroy'])
+})
+test('readiness, validation, clock and actual pulse are distinct stages', async () => {
+  const { device, stop, output, pulse, events, epoch } = camera({
+    readiness: async () => ({ verdict: 'ready' }),
+  })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(events, ['selected', 'started'])
+  device.emit('processingStatus', 3)
+  device.emit('frameSentThrough', true, 0)
+  assert.match(output.at(-1).message, /frames received/i)
+  device.emit('validationStatus', 5, 0, 'private native hint')
+  assert.match(output.at(-1).message, /dark/)
+  device.emit('validationStatus', 0)
+  pulse(4200, [{ timestamp: epoch * 1000 }])
+  assert.match(output.at(-1).message, /timestamp/)
+  pulse(4300, [{}])
+  assert.equal(output.at(-1).type, 'pulse')
+  assert.doesNotMatch(JSON.stringify(output), /private native hint|test-camera|test-only/)
+  await stop()
+})
+test('a blocked check or a stop during readiness cannot start a measurement', async () => {
+  for (const [verdict, reason] of [
+    ['blocked', 'camera permission demo-secret'],
+    ['inconclusive', 'network demo-secret'],
+    ['limited', 'slow demo-secret'],
+  ]) {
+    const { events, stop, output } = camera({ readiness: async () => ({ verdict, reason }) })
+    await new Promise((resolve) => setImmediate(resolve))
+    await stop()
+    assert.deepEqual(events, ['selected', 'destroy'])
+    assert.equal(output.at(-1).type, 'error')
+    assert.doesNotMatch(JSON.stringify(output), /demo-secret|test-camera|test-only/)
+  }
+  let release
+  const { events, stop } = camera({
+    readiness: () =>
+      new Promise((resolve) => {
+        release = resolve
+      }),
+  })
+  const done = stop()
+  release({ verdict: 'ready' })
+  await done
+  assert.deepEqual(events, ['selected', 'destroy'])
 })
 test('native failures destroy once and sanitize all diagnostics', async () => {
   for (const failure of [true, false]) {
@@ -152,6 +273,45 @@ async function bridge(t, { enabled = true, hang = false, limit } = {}) {
   return { origin, socket, children, open }
 }
 const start = { type: 'start', consent: true }
+test('local check reports the delivery state without secrets or measurement values', async (t) => {
+  const { origin, open, children } = await bridge(t)
+  const path = origin + '/pulse-check'
+  const headers = { 'X-Mirage-Check': '1' }
+  const check = async () => {
+    const response = await fetch(path, { headers })
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    return response.json()
+  }
+  assert.equal((await fetch(path)).status, 404)
+  assert.equal(
+    (await fetch(path, { headers: { ...headers, Origin: 'https://example.invalid' } })).status,
+    404,
+  )
+  assert.deepEqual(await check(), { configured: true, active: false, check: null })
+  assert.equal(children.length, 0)
+  const { ws, closed } = await open(start)
+  await once(ws, 'message')
+  const observed = { stable: true, repeated: false, failed: false }
+  assert.deepEqual(await check(), { configured: true, active: true, check: observed })
+  children[0].emit('message', { type: 'pulse', bpm: 84, confidence: 91 })
+  await once(ws, 'message')
+  ws.send(JSON.stringify({ type: 'stop' }))
+  await closed
+  assert.deepEqual(await check(), {
+    configured: true,
+    active: false,
+    check: { ...observed, repeated: true },
+  })
+  const second = await open(start)
+  await once(second.ws, 'message')
+  children[1].emit('message', { type: 'error', message: 'Session failed.' })
+  await second.closed
+  assert.deepEqual(await check(), {
+    configured: true,
+    active: false,
+    check: { ...observed, failed: true },
+  })
+})
 test('refuses other origins, paths, private files, invalid consent and missing configuration', async (t) => {
   const { origin, socket, children, open } = await bridge(t, { enabled: false })
   for (const path of ['/server.mjs', '/.env.local', '/assets/hidden.map', '/Mirage.html'])

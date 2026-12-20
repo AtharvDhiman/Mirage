@@ -48,6 +48,8 @@ function launch() {
 export function createBridge({ getKey = key, spawn = launch, limit = 90_000 } = {}) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 256, perMessageDeflate: false })
   let session
+  // Short-lived, local verification only. Never retain a rate, image, key or SDK message.
+  let check = null
   const server = createServer(async (req, res) => {
     if (
       req.headers.host !== host + ':' + req.socket.localPort ||
@@ -57,6 +59,27 @@ export function createBridge({ getKey = key, spawn = launch, limit = 90_000 } = 
       return
     }
     const url = req.url.split('?')[0]
+    if (
+      req.url === '/pulse-check' &&
+      req.headers['x-mirage-check'] === '1' &&
+      (!req.headers.origin || req.headers.origin === 'http://' + req.headers.host)
+    ) {
+      let configured = false
+      try {
+        configured = Boolean(getKey())
+      } catch {
+        /* unavailable */
+      }
+      res
+        .writeHead(200, {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-store',
+          'Cross-Origin-Resource-Policy': 'same-origin',
+          'X-Content-Type-Options': 'nosniff',
+        })
+        .end(JSON.stringify({ configured, active: Boolean(session), check }))
+      return
+    }
     const path = url === '/' ? 'index.html' : url.slice(1)
     const asset = /^assets\/[A-Za-z0-9_-]+\.(js|css|woff2|png)$/.exec(path)
     const mime = asset ? assets[asset[1]] : pages.get(path)
@@ -97,7 +120,8 @@ export function createBridge({ getKey = key, spawn = launch, limit = 90_000 } = 
   })
   function connect(ws) {
     let child,
-      ending = false
+      ending = false,
+      run = null
     const consentTimer = setTimeout(() => stop(), 10_000)
     let deadline, drain, force
     function send(msg) {
@@ -108,7 +132,13 @@ export function createBridge({ getKey = key, spawn = launch, limit = 90_000 } = 
       clearTimeout(deadline)
       clearTimeout(drain)
       clearTimeout(force)
-      if (session === stop) session = undefined
+      if (session === stop) {
+        session = undefined
+        if (!ending) run.failed = true
+        setTimeout(() => {
+          if (check === run) check = null
+        }, 120_000).unref()
+      }
       if (!ending) send({ type: 'error', message: 'Camera session ended unexpectedly.' })
       ending = true
       send({ type: 'stopped' })
@@ -117,6 +147,7 @@ export function createBridge({ getKey = key, spawn = launch, limit = 90_000 } = 
     function stop(reason) {
       if (ending) return
       ending = true
+      if (reason && run) run.failed = true
       if (reason) send({ type: 'error', message: reason })
       if (!child) return ended()
       if (child.connected) child.send({ type: 'stop' })
@@ -144,6 +175,7 @@ export function createBridge({ getKey = key, spawn = launch, limit = 90_000 } = 
             'Camera disabled. A local Presage key and free access confirmation are required.',
           )
         session = stop
+        check = run = { stable: false, repeated: false, failed: false }
         send({ type: 'status', message: 'Starting the default camera on this computer.' })
         child = spawn()
         child.on('error', () => stop('Camera process unavailable.'))
@@ -152,6 +184,10 @@ export function createBridge({ getKey = key, spawn = launch, limit = 90_000 } = 
           if (ending) return
           if (event.type === 'error') return stop(event.message)
           if (ws.bufferedAmount > 4096) return stop('Camera connection stalled.')
+          if (event.type === 'pulse' && ws.readyState === WebSocket.OPEN) {
+            run.repeated = run.stable
+            run.stable = true
+          }
           if (event.type === 'pulse' || event.type === 'status') send(event)
         })
         // Allow the SDK to drain first. The hard deadline also covers blocked
@@ -206,7 +242,7 @@ if (import.meta.filename === process.argv[1]) {
             '-NoProfile',
             '-NonInteractive',
             '-Command',
-            "Start-Process -FilePath 'http://127.0.0.1:4179/#/pulse'",
+            "Start-Process -FilePath 'http://127.0.0.1:4179/?mode=live#/pulse'",
           ],
           { env: systemPaths(), windowsHide: true },
           (error) => {

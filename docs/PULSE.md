@@ -6,6 +6,8 @@
 
 ## Play one round
 
+Start with the [three-step walkthrough](https://atharvdhiman.github.io/Mirage/?learn=1#/pulse) or select **How to play**. Add one follower, compare the two totals and call the first blue lead. Take as long as you like. The walkthrough uses no camera or credits.
+
 1. Choose **Practice**, set the pace from 40 to 120 ticks per minute and select **Start practice**. Try 60 for one arrival per second.
 2. Each tick adds one follower to both fictional queues. Flash starts with cheap offers and pulls ahead. Once those offers run out, each new Flash fill loses 50 simulated cents while Harbor keeps gaining 20.
 3. Watch for the **first** arrival where blue Harbor is strictly above Flash. Tap **Call the flip** or press Space while that button has focus. A tie is too early. Use the numerical totals if you prefer. **Motion off** keeps the game playable.
@@ -41,11 +43,11 @@ Read the [camera notice](#camera-notice) and [terms](#terms-for-live-play) first
 1. [Register with Presage](https://physiology.presagetech.com/auth/register), activate the account using the email link and [sign in](https://physiology.presagetech.com/auth/login). Follow the [official registration steps](https://presagetech.com/docs/smartspectra-sdk/android/option-1-api-key). Copy your existing SmartSpectra API key from the developer portal. Leave OAuth and key rotation alone.
 2. Check that free usage is available for the session. [Presage describes a no-card trial](https://presagetech.com/smartspectra-sdk). Skip any payment or upgrade. Use Practice if the balance or billing terms are unclear. The launcher relies on your confirmation and cannot check account charges.
 3. Once Mirage and the SDK are installed and built, stop any previous server on port 4179. Double-click **Start-Pulse.cmd** in the project root. Paste the key into the masked box. Check the free credits box only after checking your account. Choose **Open Pulse** and leave the terminal open. If the browser does not open, use [the local game](http://127.0.0.1:4179/#/pulse). Press Ctrl+C in the terminal to stop it.
-4. Choose **Live pulse**, read the notices and start the camera only if you agree. The game waits for a stable reading. Use **Stop camera** to stop early. To record a separate session later, choose **Record demo** in the launcher. The [recorder](#record-a-private-demo-on-windows) asks for separate consent.
+4. The launcher opens [Live pulse](http://127.0.0.1:4179/?mode=live#/pulse) with the camera off. Read the notices and start the camera only if you agree. Keep the tab visible. Use **Stop camera** to stop early. To record a separate session later, choose **Record demo** in the launcher. The [recorder](#record-a-private-demo-on-windows) asks for separate consent.
 
 Without **Remember**, the launcher passes the key to that local session only. With **Remember**, it saves a Windows DPAPI-encrypted copy in the ignored file `.presage.local` at the project root. A program running as the same Windows user can decrypt it. To reuse it on this PC, open the launcher again and leave the key box blank. To forget it without starting another session, delete just `.presage.local`. Clear any clipboard copy separately. Never share the key, a screenshot of the portal or a file containing credentials.
 
-The Windows launcher supplies both settings below for its own child process. The manual setup is optional. Invoking the Node server directly does not read the encrypted launcher file.
+If saving fails, the launcher clears **Remember**. Choose **Open Pulse** again to use the current key for this session. The Windows launcher supplies both settings below for its own child process. The manual setup is optional. Invoking the Node server directly does not read the encrypted launcher file.
 
 ### Manual setup
 
@@ -71,7 +73,16 @@ MIRAGE_PRESAGE_FREE=yes
 
 ## Check a live session
 
-After you opt in, look for **SmartSpectra · Live**, a changing BPM estimate and arrivals paced by that estimate. The game should wait for the first trustworthy reading. Once the round ends, verify that the camera indicator turns off, the BPM disappears and the page asks for fresh consent before another live round. If camera access fails, the page should explain the failure and let you return to Practice.
+After you opt in, the status panel shows elapsed time and the latest sensor message. Keep this tab in view. The camera input depends on the computer.
+
+- **Windows with one camera and Python OpenCV installed.** Mirage uses DirectShow to open the camera and sends timestamped BGR frames to SmartSpectra through an in-memory pipe on the same computer. Only SmartSpectra produces pulse estimates. No frames enter the browser or a file. This [custom input](https://presagetech.com/docs/smartspectra-sdk/nodejs) does not support the SDK camera readiness probe. The worker receives no key. It stops on disconnect and has its own deadline. To check the worker offline, run `python.exe -I -B tools/presage/test_webcam.py` with Python 3.11+ and NumPy.
+- **Native camera.** Without that local adapter, Mirage requests the single Windows camera by ID or the default camera. Allow up to 40 seconds for the [device check](https://presagetech.com/docs/smartspectra-sdk/device-readiness). Only a ready verdict starts measurement. An inconclusive check means the SDK could not determine readiness.
+
+Neither path automatically retries a measurement. If the camera fails, look at the message below **No stable pulse received** for the specific stage.
+
+The game starts only when you see **SmartSpectra · Live**, a BPM estimate, moving totals and **Call the flip**. The measurement attempt ends if there is no usable estimate within 40 seconds of sensor startup. **Session ended · No score** means no score was counted. Check the explanation on the board. The example in Practice is a separate demonstration.
+
+Once the round ends, verify that the camera indicator turns off, the BPM disappears and the page asks for fresh consent before another live round. The loopback server keeps three flags in memory for up to two minutes after capture to verify whether a stable estimate was delivered, whether another followed and whether the session failed. These flags contain no camera image, measurement value or key.
 
 For a separate stop check, confirm free credits again, start a new round and switch tabs. Returning should show a stopped round with no reading. A live demo video should show actual SDK gameplay with permission to publish the displayed information. Keep setup files, credentials and unrelated windows out of the recording.
 

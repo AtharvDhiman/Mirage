@@ -116,6 +116,14 @@
   font-style: normal;
   color: var(--ice);
 }
+.pulse-page .pulse-learn {
+  display: flex;
+  padding: 0 4px;
+  color: var(--ice);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 14px;
+}
 .pulse-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
@@ -194,11 +202,101 @@
   justify-content: space-between;
   background: #33323899;
 }
-.pulse-deck h2 {
+.pulse-deck h2,
+.pulse-signal h2 {
   font-size: clamp(24px, 2.35vw, 36px);
   letter-spacing: -0.025em;
   line-height: 1.14;
   font-weight: 380;
+}
+.pulse-deck[data-setup='true'] {
+  gap: 14px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.pulse-layout:has([data-setup='true']) {
+  grid-template-columns: minmax(0, 1.1fr) minmax(370px, 1fr);
+}
+.pulse-lesson {
+  flex: 1;
+}
+.pulse-lesson > div {
+  flex: 1;
+}
+.pulse-lesson h2 {
+  color: var(--ice);
+}
+.pulse-signal {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  align-content: center;
+  min-height: clamp(330px, 53svh, 530px);
+  gap: 20px;
+  background: radial-gradient(ellipse at 50% 18%, #48576955, transparent 70%), #1e1e23;
+}
+.pulse-signal .pulse-kicker {
+  justify-content: center;
+}
+.pulse-signal :is(h2, p) {
+  margin-top: 10px;
+}
+.pulse-signal p {
+  max-width: 43ch;
+  overflow-wrap: anywhere;
+}
+.pulse-signal .pulse-guidance {
+  color: var(--ice);
+  margin-top: 0;
+}
+.pulse-scanner {
+  position: relative;
+  width: 70px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  margin: 12px;
+  color: var(--ice);
+  border-radius: 50%;
+  border: 1px solid #b8dcf355;
+  background: linear-gradient(145deg, #465363, #20202b);
+  box-shadow:
+    inset 0 1px 3px #cde4ff33,
+    0 0 36px #b8dcf315;
+}
+.pulse-scanner::before,
+.pulse-scanner::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 1px solid #b8dcf332;
+  border-radius: inherit;
+}
+.pulse-scanner::after {
+  inset: -15px;
+  opacity: 0.45;
+}
+[data-scanning='true'] .pulse-scanner::before {
+  border-top-color: var(--glow);
+  border-bottom-color: var(--ice);
+  animation: pulse-scan 2.6s linear infinite;
+}
+@keyframes pulse-scan {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.pulse-time {
+  width: min(100%, 310px);
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  font-size: 13px;
+  gap: 8px;
+}
+.pulse-time .pulse-line {
+  grid-column: 1/-1;
+  margin: 0;
 }
 .pulse-deck div p {
   margin-top: 10px;
@@ -323,7 +421,8 @@
     margin-top: 10px;
     font-size: 14px;
   }
-  .pulse-layout {
+  .pulse-layout,
+  .pulse-layout:has([data-setup='true']) {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
@@ -332,6 +431,19 @@
     position: static;
     padding: 16px;
     border-radius: 16px;
+  }
+  .pulse-signal {
+    gap: 12px;
+    min-height: 0;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .pulse-scanner {
+    width: 42px;
+    margin: 14px;
+  }
+  .pulse-lesson > div {
+    min-height: 118px;
   }
   .pulse-arena {
     height: clamp(154px, 25svh, 250px);

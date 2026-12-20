@@ -12,12 +12,32 @@ import { Arena } from './Arena'
 import { LIMIT, nextPhase, result, round } from './game'
 import './pulse.css'
 
-type State = 'ready' | 'waiting' | 'playing' | 'lost' | 'done'
+type State = 'ready' | 'waiting' | 'playing' | 'lost' | 'done' | 'stopped'
 const local = location.origin === 'http://127.0.0.1:4179'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const money = (v: number) => (v < 0 ? '−' : v > 0 ? '+' : '') + '$' + Math.abs(v).toFixed(2)
 const preview = round(8)
+const options = new URLSearchParams(location.search)
+const teach = options.get('learn') === '1'
 const ttl = 3000
+
+function SessionTime({ start }: { start: number }) {
+  const elapsed = () => Math.min(90, Math.floor((performance.now() - start) / 1000))
+  const [seconds, setSeconds] = useState(elapsed)
+  useEffect(() => {
+    const timer = window.setInterval(() => setSeconds(elapsed()), 1000)
+    return () => window.clearInterval(timer)
+  }, [start])
+  return (
+    <div className="pulse-time" role="timer">
+      <span>Session time</span>
+      <span>{seconds}s / 90s</span>
+      <div className="pulse-line">
+        <div style={{ transform: 'scaleX(' + seconds / 90 + ')' }} />
+      </div>
+    </div>
+  )
+}
 
 function Privacy() {
   return (
@@ -36,11 +56,15 @@ function Privacy() {
 export function Pulse() {
   const [game, setGame] = useState(preview)
   const [stage, setStage] = useState<State>('ready')
-  const [number, setNumber] = useState(20)
+  const [number, setNumber] = useState(preview.first - 1)
+  const [lesson, setLesson] = useState(teach ? 1 : 0)
   const [guess, call] = useState<number | null>(null)
-  const [live, setLive] = useState(false)
+  const [live, setLive] = useState(local && !teach && options.get('mode') === 'live')
   const [bpm, showRate] = useState<number | null>(null)
   const [message, notify] = useState('')
+  const [reason, setReason] = useState('')
+  const [started, setStarted] = useState(0)
+  const previous = useRef<number | null>(null)
   const [consent, agree] = useState(false)
   const [quiet, silence] = useState(reduced.matches)
   const [speed, setSpeed] = useState(72)
@@ -53,17 +77,13 @@ export function Pulse() {
   const engaged = running || stage === 'lost' || stage === 'waiting'
   const action = useRef<HTMLButtonElement>(null)
   const root = useRef<HTMLElement>(null)
+  const reveal = () => root.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
 
   useEffect(() => {
     const change = () => silence(reduced.matches)
     const end = () => {
       if (!release.current) return
-      release.current()
-      setStage('ready')
-      agree(false)
-      showRate(null)
-      setNumber(LIMIT)
-      notify('Round stopped. Start again when you’re ready.')
+      stop('The page was hidden. Keep this tab visible throughout the next round.')
     }
     const hide = () => {
       if (document.hidden) end()
@@ -101,16 +121,19 @@ export function Pulse() {
     release.current?.()
     showRate(null)
     agree(false)
-    setNumber(LIMIT)
-    setStage('ready')
-    notify(text)
+    setStage('stopped')
+    setReason(text)
+    requestAnimationFrame(reveal)
   }
   function start() {
     if (release.current || (live && (!local || !consent))) return
-    const challenge = round(5 + Math.floor(Math.random() * 8))
+    const last = previous.current
+    const pick = 5 + Math.floor(Math.random() * (last === null ? 8 : 7))
+    const challenge = round(last !== null && pick >= last ? pick + 1 : pick)
     setGame(challenge)
     call(null)
-    setNumber(1)
+    setNumber(live ? 0 : 1)
+    setReason('')
     notify('')
     agree(false)
     let socket: WebSocket | undefined,
@@ -141,18 +164,23 @@ export function Pulse() {
       showRate(null)
       call(n)
       setStage('done')
-      setNumber(LIMIT)
+      setNumber(challenge.first)
       setRounds((v) => v + 1)
       if (n === challenge.first) setHits((v) => v + 1)
     }
     const resume = () => {
+      previous.current = challenge.cheap
+      setNumber(current)
       prev = performance.now()
       paused = false
       setStage('playing')
       notify('')
       frame = requestAnimationFrame(tick)
       requestAnimationFrame(() => {
-        if (!closed) action.current?.focus({ preventScroll: true })
+        if (!closed) {
+          reveal()
+          action.current?.focus({ preventScroll: true })
+        }
       })
     }
     function tick(now: number) {
@@ -161,7 +189,6 @@ export function Pulse() {
         paused = true
         setStage('lost')
         showRate(null)
-        notify('Clock paused. Waiting for a fresh, stable signal.')
         return
       }
       phase.current = nextPhase(phase.current, rate, now - prev)
@@ -176,14 +203,15 @@ export function Pulse() {
       }
       frame = requestAnimationFrame(tick)
     }
-    root.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    reveal()
     if (!live) {
       showRate(rate)
       resume()
       return
     }
     setStage('waiting')
-    notify('Waiting for SmartSpectra. Face the camera in even light.')
+    const startTime = performance.now()
+    setStarted(startTime)
     try {
       socket = new WebSocket('ws://127.0.0.1:4179/pulse')
       const ws = socket
@@ -197,14 +225,20 @@ export function Pulse() {
           return stop('Could not read the sensor. Camera session ended.')
         }
         if (msg?.type === 'status' && typeof msg.message === 'string') {
-          if (paused) notify(msg.message)
+          notify(msg.message)
           return
         }
         if (msg?.type === 'error')
           return stop(typeof msg.message === 'string' ? msg.message : 'Sensor error. Try again.')
-        if (msg?.type === 'stopped') return stop('Camera session ended. You can start a new round.')
+        if (msg?.type === 'stopped')
+          return stop(
+            performance.now() - startTime >= 88_000
+              ? 'The camera session reached its time limit.'
+              : 'The local camera session ended.',
+          )
         if (
           msg?.type !== 'pulse' ||
+          msg.stable === false ||
           !Number.isFinite(msg.bpm) ||
           msg.bpm <= 0 ||
           !Number.isFinite(msg.confidence) ||
@@ -213,6 +247,7 @@ export function Pulse() {
         )
           return
         seen = performance.now()
+        notify('')
         rate = msg.bpm
         showRate(Math.round(rate))
         if (paused) resume()
@@ -223,14 +258,28 @@ export function Pulse() {
     }
   }
   const done = stage === 'done'
+  const stopped = stage === 'stopped'
+  const waiting = stage === 'waiting' || stage === 'lost'
+  const showSignal = !lesson && (stopped || waiting || (live && stage === 'ready'))
   const switchMode = (want: boolean) => {
     if (engaged) return
+    setLesson(0)
     setLive(want)
     agree(false)
     notify('')
     setStage('ready')
-    setNumber(LIMIT)
+    setNumber(preview.first - 1)
     setGame(preview)
+    if (lesson || done) requestAnimationFrame(reveal)
+  }
+  const explain = () => {
+    if (engaged) return
+    setGame(preview)
+    setNumber(preview.first - 1)
+    setLesson(1)
+    agree(false)
+    notify('')
+    requestAnimationFrame(reveal)
   }
   const filled = number / LIMIT
   return (
@@ -259,48 +308,161 @@ export function Pulse() {
               </h1>
             </div>
             <p>
-              Tap when Harbor’s blue line first moves above Flash. Each tick adds one follower to
-              both queues.
+              Tap once when blue Harbor first earns more than orange Flash. Each tick adds one
+              follower.
+              {!engaged && !done && !lesson && (
+                <button className="pulse-learn" onClick={explain}>
+                  How to play
+                </button>
+              )}
             </p>
           </div>
           <div className="pulse-layout">
-            <div className="pulse-board">
-              <div className="pulse-stats">
-                <div>
-                  Flash <strong>{money(game.flash[number])}</strong>
+            {showSignal ? (
+              <div className="pulse-board pulse-signal" data-scanning={waiting && !quiet}>
+                <div className="pulse-scanner" aria-hidden="true">
+                  {stopped ? <CircleStop /> : <Camera />}
                 </div>
-                <div>
-                  {engaged ? 'Followers' : done ? 'Final' : 'Preview'}{' '}
-                  <strong>
-                    {number}
-                    <small> / 20</small>
-                  </strong>
+                <div role="status">
+                  <span className="pulse-kicker">
+                    {stopped
+                      ? 'Session ended · No score'
+                      : waiting
+                        ? 'SmartSpectra · Live setup'
+                        : 'Camera off'}
+                  </span>
+                  <h2>
+                    {stopped
+                      ? live && !number
+                        ? 'No stable pulse received'
+                        : 'Round ended early'
+                      : stage === 'lost'
+                        ? 'Clock paused'
+                        : waiting
+                          ? 'Finding a pulse…'
+                          : local
+                            ? 'Get ready for live play'
+                            : 'Local camera required'}
+                  </h2>
+                  {stopped && <p>{reason}</p>}
+                  {message && (
+                    <p>
+                      {stopped && <b>Last update · </b>}
+                      {stopped ? message.split(/(?<=\.) /, 1)[0] : message}
+                    </p>
+                  )}
                 </div>
-                <div>
-                  Harbor <strong>{money(game.harbor[number])}</strong>
+                {waiting && <SessionTime start={started} />}
+                <p className="pulse-guidance">
+                  {stopped
+                    ? live
+                      ? 'You can play Practice without a camera or credits.'
+                      : 'Start practice again when you’re ready.'
+                    : stage === 'lost'
+                      ? 'Paused at follower ' +
+                        number +
+                        '. The game resumes automatically when the signal stabilizes.'
+                      : waiting
+                        ? 'Keep your face centered in even light. The game starts only with a stable pulse estimate.'
+                        : local
+                          ? 'Close other camera apps. Face the camera in even light and keep this tab visible. A stable pulse starts the game automatically.'
+                          : 'Use the local setup to play to your pulse, or try Practice here.'}
+                </p>
+              </div>
+            ) : (
+              <div className="pulse-board">
+                <div className="pulse-stats">
+                  <div>
+                    Flash <strong>{money(game.flash[number])}</strong>
+                  </div>
+                  <div>
+                    {engaged || lesson ? 'Followers' : done ? 'First lead' : 'Example'}{' '}
+                    <strong>
+                      {number}
+                      <small> / 20</small>
+                    </strong>
+                  </div>
+                  <div>
+                    Harbor <strong>{money(game.harbor[number])}</strong>
+                  </div>
+                </div>
+                <div className="pulse-arena">
+                  <Arena
+                    flash={game.flash}
+                    harbor={game.harbor}
+                    count={number}
+                    phase={phase}
+                    active={running}
+                    still={quiet}
+                  />
+                </div>
+                <div className="pulse-line" aria-hidden="true">
+                  <div style={{ transform: 'scaleX(' + filled + ')' }} />
+                </div>
+                <div className="pulse-axis">
+                  <span>01</span>
+                  <span>
+                    {done
+                      ? (guess === null ? 'No call' : 'Your call ' + guess) +
+                        ' · Flip ' +
+                        game.first
+                      : 'Group net · simulated USD'}
+                  </span>
+                  <span>20</span>
                 </div>
               </div>
-              <div className="pulse-arena">
-                <Arena
-                  flash={game.flash}
-                  harbor={game.harbor}
-                  count={number}
-                  phase={phase}
-                  active={running}
-                  still={quiet}
-                />
-              </div>
-              <div className="pulse-line" aria-hidden="true">
-                <div style={{ transform: 'scaleX(' + filled + ')' }} />
-              </div>
-              <div className="pulse-axis">
-                <span>01</span>
-                <span>Group net · simulated USD</span>
-                <span>20</span>
-              </div>
-            </div>
-            <div className="pulse-deck">
-              {engaged || done ? (
+            )}
+            <div className="pulse-deck" data-setup={live && !lesson && !engaged && !done}>
+              {lesson ? (
+                <div className="pulse-live pulse-lesson">
+                  <span className="pulse-kicker">Walkthrough · {lesson} of 3 · No camera</span>
+                  <div role="status">
+                    {lesson === 1 ? (
+                      <>
+                        <h2>Wait. Flash leads.</h2>
+                        <p>
+                          At 11 followers, Flash has $2.50 and Harbor has $2.20. Wait while orange
+                          is ahead or the two are tied.
+                        </p>
+                      </>
+                    ) : lesson === 2 ? (
+                      <>
+                        <h2>Now tap!</h2>
+                        <p>
+                          Blue Harbor just reached $2.40. Orange Flash fell to $2.00. This is the
+                          first blue lead.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <h2>You caught the flip.</h2>
+                        <p>
+                          It happened at 12 here. The crossing changes each round. Watch the
+                          amounts, then tap once. Practice lets you choose the speed.
+                        </p>
+                      </>
+                    )}
+                  </div>
+                  <button
+                    className="pulse-go"
+                    onClick={() => {
+                      if (lesson === 3) return switchMode(false)
+                      setNumber(preview.first)
+                      setLesson(lesson + 1)
+                    }}
+                  >
+                    {lesson === 1
+                      ? 'Add one follower'
+                      : lesson === 2
+                        ? 'Call the flip'
+                        : 'Try practice'}
+                    <ArrowUpRight size={17} />
+                  </button>
+                  <button className="pulse-stop" onClick={() => switchMode(live)}>
+                    Back to {live ? 'Live pulse' : 'Practice'}
+                  </button>
+                </div>
+              ) : engaged || done ? (
                 <div className="pulse-live">
                   <span className="pulse-kicker">
                     <Activity size={17} />
@@ -316,8 +478,9 @@ export function Pulse() {
                     <div role="status">
                       <h2>{result(game.first, guess)}</h2>
                       <p>
-                        {guess !== null ? 'You called ' + guess + '. ' : ''}Harbor took the lead at{' '}
-                        {game.first}. Flash ran out of its cheaper offers after {game.cheap} fills.
+                        {guess !== null ? 'You called ' + guess + '. ' : ''}
+                        Harbor took the lead at {game.first}. Flash ran out of its cheaper offers
+                        after {game.cheap} fills.
                       </p>
                       <p>
                         At the flip, Harbor had {money(game.harbor[game.first])} against Flash’s{' '}
@@ -326,22 +489,39 @@ export function Pulse() {
                     </div>
                   ) : (
                     <>
-                      <h2>
-                        {bpm === null
-                          ? 'Finding a pulse…'
-                          : bpm + ' ' + (live ? 'BPM' : 'ticks/min')}
-                      </h2>
-                      <p>{running ? 'Watch the gap. Call it on the first blue lead.' : message}</p>
-                      {running && (
-                        <button
-                          className="pulse-go"
-                          ref={action}
-                          onClick={() => finish.current?.(number)}
-                        >
-                          Call the flip <span>Space</span>
-                        </button>
+                      {waiting && (
+                        <div>
+                          <h2>{stage === 'lost' ? 'Hold your tap' : 'Watch for blue'}</h2>
+                          <p>
+                            Keep this tab visible. When the graph moves, wait while orange Flash
+                            leads or the totals are tied.
+                          </p>
+                          <p>
+                            As soon as blue Harbor earns more, tap the button once or press Space.
+                            Your pulse sets the pace.
+                          </p>
+                        </div>
                       )}
-                      <button className="pulse-stop" onClick={() => stop('Round stopped.')}>
+                      {running && (
+                        <>
+                          <h2>{bpm + ' ' + (live ? 'BPM' : 'ticks/min')}</h2>
+                          <p>Watch the gap. Call it on the first blue lead.</p>
+                          <button
+                            key="call"
+                            className="pulse-go"
+                            ref={action}
+                            onClick={() => finish.current?.(number)}
+                          >
+                            Call the flip <span>Space</span>
+                          </button>
+                        </>
+                      )}
+                      <button
+                        className="pulse-stop"
+                        onClick={() =>
+                          stop(live ? 'You stopped the camera session.' : 'You ended practice.')
+                        }
+                      >
                         <CircleStop size={17} />
                         {live ? 'Stop camera' : 'End practice'}
                       </button>
@@ -351,11 +531,11 @@ export function Pulse() {
               ) : (
                 <>
                   <div className="pulse-toggle" role="group" aria-label="Game clock">
-                    <button aria-pressed={!live} onClick={() => switchMode(false)}>
+                    <button aria-pressed={!live} onClick={() => live && switchMode(false)}>
                       <Play size={14} />
                       Practice
                     </button>
-                    <button aria-pressed={live} onClick={() => switchMode(true)}>
+                    <button aria-pressed={live} onClick={() => !live && switchMode(true)}>
                       <Camera size={16} />
                       Live pulse
                     </button>
@@ -389,9 +569,9 @@ export function Pulse() {
                       <div>
                         <h2>Play to your pulse</h2>
                         <p>
-                          SmartSpectra uses the default camera and your pulse rate to set the pace.
-                          Stay comfortable. After three seconds without a reliable reading, the
-                          clock pauses.
+                          On Windows, OpenCV or SmartSpectra opens the camera locally. Your pulse
+                          rate sets the pace. The clock pauses after three seconds without a
+                          reliable reading.
                         </p>
                       </div>
                       <Privacy />
@@ -447,7 +627,6 @@ export function Pulse() {
                       </button>
                     </>
                   )}
-                  {message && <p role="status">{message}</p>}
                 </>
               )}
               {done && (
@@ -463,7 +642,9 @@ export function Pulse() {
               )}
               <div className="pulse-foot">
                 <span>
-                  {rounds ? hits + ' perfect / ' + rounds + ' rounds' : 'One tap per round'}
+                  {rounds && !showSignal
+                    ? hits + ' perfect / ' + rounds + ' rounds'
+                    : 'One tap per round'}
                 </span>
                 <button aria-pressed={quiet} onClick={() => silence((v) => !v)}>
                   {quiet ? 'Motion off' : 'Motion on'}

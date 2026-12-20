@@ -24,7 +24,7 @@ const allow = [
   `),
   ...group('apps/web/src/pulse/', 'Arena.tsx game.ts Pulse.tsx pulse.css'),
   ...group('apps/web/src/lens/', 'examples.ts Lens.tsx lens.css'),
-  ...group('tools/presage/', 'package.json package-lock.json capture.mjs server.mjs server.test.mjs smoke.mjs record.mjs start.ps1'),
+  ...group('tools/presage/', 'package.json package-lock.json capture.mjs directshow.mjs frames.mjs frames.test.mjs webcam.py test_webcam.py server.mjs server.test.mjs smoke.mjs record.mjs start.ps1'),
   ...group('tools/vision/', 'README.md RESULTS.md results.json cards.mjs reader.py requirements.txt serve.py test_server.py test_reader.py examples/covered.png examples/flash.png examples/harbor.png'),
   ...group('apps/web/src/explore/', 'types.ts Explorer.tsx explore.css pages.css useChapterScroll.ts method.ts lab.ts receipt.ts history.ts'),
   ...group('apps/web/src/story/', `

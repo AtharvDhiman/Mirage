@@ -1,4 +1,4 @@
-import { test, expect, type WebSocketRoute } from '@playwright/test'
+import { test, expect, type Page, type WebSocketRoute } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
@@ -26,10 +26,20 @@ test('practice works on small screens with no device or socket access', async ({
   await expect(page.getByText('Motion off')).toBeVisible()
   await act.tap()
   await expect(page.getByRole('status')).toContainText('Harbor took the lead')
+  const answer = () =>
+    page
+      .getByRole('status')
+      .innerText()
+      .then((text) => text.match(/lead at (\d+)/)?.[1])
+  const first = await answer()
+  expect(first).toBeDefined()
+  await expect(page.locator('.pulse-stats > div').nth(1)).toContainText('First lead ' + first)
+  await expect(page.locator('.pulse-axis')).toContainText('Flip ' + first)
   await page.getByText('Play again').tap()
   await expect(act).toBeFocused()
   await page.keyboard.press('Space')
   await expect(page.getByText(/perfect \/ 2 rounds/)).toBeVisible()
+  expect(await answer()).not.toEqual(first)
   await page.getByRole('link', { name: 'Lens' }).tap()
   await expect(page.getByLabel('Example scoreboard')).toHaveValue('0')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
@@ -37,30 +47,91 @@ test('practice works on small screens with no device or socket access', async ({
   await page.close()
 })
 
-test('mock loopback requires consent, pauses on stale input, resumes, and sends stop', async ({
+test('Pulse walkthrough teaches the first lead change without a camera or socket', async ({
   page,
-  baseURL,
 }) => {
+  const opened: string[] = []
+  await page.routeWebSocket(/.*/, async (socket) => {
+    opened.push(socket.url())
+    await socket.close()
+  })
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      document.documentElement.dataset.cameraRequested = 'true'
+      throw new DOMException('Camera blocked by test', 'NotAllowedError')
+    }
+  })
+  await page.goto('/?learn=1#/pulse')
+  const figures = page.locator('.pulse-stats strong')
+  const act = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await expect(figures).toHaveText(['+$2.50', '11 / 20', '+$2.20'])
+  await act('Add one follower')
+  await expect(figures).toHaveText(['+$2.00', '12 / 20', '+$2.40'])
+  await act('Call the flip')
+  await expect(page.getByRole('status')).toContainText('You caught the flip')
+  await act('Try practice')
+  await expect(page.getByRole('button', { name: 'Start practice' })).toBeEnabled()
+  await expect(page.locator('html')).not.toHaveAttribute('data-camera-requested', 'true')
+  expect(opened).toEqual([])
+})
+
+async function mockLoopback(
+  page: Page,
+  baseURL: string | undefined,
+  connect: (socket: WebSocketRoute) => void,
+) {
   // Fulfill every request locally from the test preview. No native SDK or webcam.
-  const events: string[] = []
-  let socket: WebSocketRoute | undefined
   await page.route('http://127.0.0.1:4179/**', async (route) => {
     const path = new URL(route.request().url()).pathname
     const response = await page.request.get(baseURL + path)
     await route.fulfill({ response })
   })
-  await page.routeWebSocket('ws://127.0.0.1:4179/pulse', (ws) => {
+  await page.routeWebSocket('ws://127.0.0.1:4179/pulse', connect)
+  await page.goto('http://127.0.0.1:4179/#/pulse')
+  await page.getByText('Live pulse', { exact: true }).click()
+}
+
+test('camera failure explains how to retry without scoring a round', async ({ page, baseURL }) => {
+  const message = 'Webcam unavailable. Close other camera apps and check desktop camera access.'
+  await mockLoopback(page, baseURL, (socket) => {
+    socket.onMessage((data) => {
+      if (String(data) !== JSON.stringify({ type: 'start', consent: true })) return
+      socket.send(JSON.stringify({ type: 'error', message }))
+      socket.send(JSON.stringify({ type: 'stopped' }))
+    })
+  })
+  const start = page.getByRole('button', { name: 'Start camera' })
+  const consent = page.getByRole('checkbox')
+  await consent.check()
+  await start.click()
+  const status = page.locator('.pulse-signal').getByRole('status')
+  await expect(status).toContainText(message)
+  await expect(status).toContainText('Session ended · No score')
+  await expect(page.getByRole('heading', { name: 'No stable pulse received' })).toBeVisible()
+  await expect(page.locator('.pulse-stats, .pulse-arena canvas')).toHaveCount(0)
+  await expect(page.getByText(/Harbor took the lead|perfect \/ \d+ rounds/)).toHaveCount(0)
+  await expect(consent).not.toBeChecked()
+  await expect(start).toBeDisabled()
+})
+
+test('mock loopback requires consent, pauses on stale input, resumes, and sends stop', async ({
+  page,
+  baseURL,
+}) => {
+  const events: string[] = []
+  let socket: WebSocketRoute | undefined
+  await mockLoopback(page, baseURL, (ws) => {
     socket = ws
     ws.onMessage((data) => events.push(String(data)))
   })
-  await page.goto('http://127.0.0.1:4179/#/pulse')
-  await page.getByText('Live pulse', { exact: true }).click()
   const start = page.getByRole('button', { name: 'Start camera' })
   await expect(start).toBeDisabled()
   await page.getByRole('checkbox').check()
   expect(socket).toBeUndefined()
   await start.click()
   await expect.poll(() => events).toEqual([JSON.stringify({ type: 'start', consent: true })])
+  await expect(page.getByRole('timer')).toBeVisible()
+  await expect(page.locator('.pulse-arena, .pulse-stats')).toHaveCount(0)
   const emit = (bpm: number, confidence: number) =>
     socket!.send(JSON.stringify({ type: 'pulse', bpm, confidence }))
   emit(84, 60)
@@ -76,6 +147,8 @@ test('mock loopback requires consent, pauses on stale input, resumes, and sends 
   await expect(start).toBeDisabled()
   await expect(page.getByRole('checkbox')).not.toBeChecked()
   await expect(page.getByText('82 BPM')).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('You stopped the camera session.')
+  await expect(page.locator('.pulse-arena, .pulse-stats')).toHaveCount(0)
 })
 
 test('all three images and their recorded answers work from the standalone file', async ({
