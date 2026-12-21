@@ -710,6 +710,55 @@
       "args": []
     },
     {
+      "name": "prepare_seat",
+      "discriminator": [
+        128,
+        165,
+        198,
+        81,
+        178,
+        174,
+        210,
+        46
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "room",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  114,
+                  101,
+                  110,
+                  97,
+                  45,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "room.id",
+                "account": "Room"
+              }
+            ]
+          }
+        },
+        {
+          "name": "session_token"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "process_undelegation",
       "discriminator": [
         196,
