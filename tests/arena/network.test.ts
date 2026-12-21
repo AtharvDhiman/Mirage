@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { Buffer } from 'node:buffer'
 import { describe, expect, test, vi } from 'vitest'
-import { Keypair, PublicKey, Transaction } from '@solana/web3.js'
+import { ComputeBudgetProgram, Keypair, PublicKey, Transaction } from '@solana/web3.js'
 import { type Idl } from '@coral-xyz/anchor'
 import * as sdk from '@magicblock-labs/ephemeral-rollups-sdk'
 import {
@@ -26,6 +26,7 @@ import {
   observe,
   NetworkClient,
   freezeSignature,
+  walletBudget,
   signer,
   confirmsAsset,
   inspectCollectible,
@@ -133,6 +134,11 @@ describe('Anchor instructions and relay', () => {
       )
     sign.mockRejectedValueOnce(new Error('User rejected'))
     await expect(create()).rejects.toThrow('User rejected')
+    expect(sign.mock.calls[0][0].instructions).toEqual([
+      ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0 }),
+      ComputeBudgetProgram.setComputeUnitLimit({ units: 200_000 }),
+      codec.ix({ name: 'create', args: { id: [...id], mode: 1, capacity: 2 } }, a.publicKey, room),
+    ])
     expect(submit).not.toHaveBeenCalled()
     expect(client.hasPending(room)).toBe(false)
 
@@ -225,6 +231,55 @@ describe('Anchor instructions and relay', () => {
     expect(confirmsAsset(asset, a.publicKey.toBase58())).toBe(true)
     expect(confirmsAsset(asset, b.publicKey.toBase58())).toBe(false)
     expect(confirmsAsset({ ...asset, owner: PROGRAM }, a.publicKey.toBase58())).toBe(false)
+  })
+  test('the session co-signature survives a wallet round trip with the fixed budget', async () => {
+    const tx = new Transaction({ feePayer: a.publicKey, recentBlockhash: ZERO }).add(
+      ...walletBudget(),
+      sessionIx(a.publicKey, b.publicKey, 999),
+    )
+    tx.partialSign(b)
+    const partial = tx.signatures[1].signature
+    const signed = await freezeSignature(
+      {
+        publicKey: a.publicKey,
+        sign: async (request) => {
+          const copy = Transaction.from(request.serialize({ requireAllSignatures: false }))
+          copy.partialSign(a)
+          return Transaction.from(copy.serialize())
+        },
+      },
+      tx,
+    )
+    expect(signed.signatures[1].signature).toEqual(partial)
+    expect(signed.verifySignatures(true)).toBe(true)
+  })
+  test('rejects a changed price or limit, an extra program and a missing signature', async () => {
+    const request = () =>
+      new Transaction({ feePayer: a.publicKey, recentBlockhash: ZERO }).add(
+        ...walletBudget(),
+        codec.ix({ name: 'ready' }, a.publicKey, room),
+      )
+    const edits = [
+      (tx: Transaction) => {
+        tx.instructions[0] = ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1 })
+      },
+      (tx: Transaction) => {
+        tx.instructions[1] = ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 })
+      },
+      (tx: Transaction) => tx.add({ programId: CORE, keys: [], data: Buffer.alloc(0) }),
+    ]
+    for (const edit of edits) {
+      const altered = request()
+      edit(altered)
+      altered.sign(a)
+      expect(altered.verifySignatures()).toBe(true)
+      await expect(
+        freezeSignature({ publicKey: a.publicKey, sign: async () => altered }, request()),
+      ).rejects.toThrow(/changed/)
+    }
+    await expect(
+      freezeSignature({ publicKey: a.publicKey, sign: async (tx) => tx }, request()),
+    ).rejects.toThrow(/omitted/)
   })
   test('wallet cannot change signed bytes and session is scoped to room, wallet, binding and expiry', async () => {
     const create = { name: 'create', args: { id: [...id], mode: 1, capacity: 2 } } as const

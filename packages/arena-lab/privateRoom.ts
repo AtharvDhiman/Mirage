@@ -23,7 +23,12 @@ import {
 } from '@magicblock-labs/ephemeral-rollups-sdk'
 import idl from '../../solana/private/idl/mirage_private.json' with { type: 'json' }
 import { privateAvailable, privateChannel, privateProgram, teeValidator } from './private.ts'
-import { connection, freezeSignature, type WalletSigner } from '../arena-client/transport.ts'
+import {
+  connection,
+  freezeSignature,
+  walletBudget,
+  type WalletSigner,
+} from '../arena-client/transport.ts'
 import { BASE, GENESIS } from '../arena-client/codec.ts'
 import type { Strategy } from '../engine/types.ts'
 import { forecast } from './challenges.ts'
@@ -276,7 +281,10 @@ export async function privateParticipant(
       const recentBlockhash = baseAction
         ? (await conn.getLatestBlockhash()).blockhash
         : await channel.latest()
-      const tx = new Transaction({ recentBlockhash, feePayer: wallet.publicKey }).add(ix)
+      const tx = new Transaction({ recentBlockhash, feePayer: wallet.publicKey }).add(
+        ...walletBudget(),
+        ix,
+      )
       if (!active) throw Error('Disconnected')
       const signed = await freezeSignature(wallet, tx)
       if (!active) throw Error('Disconnected')

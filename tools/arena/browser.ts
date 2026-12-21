@@ -2,7 +2,7 @@
 // A Playwright Wallet Standard test adapter passes unsigned instructions to Node.
 // The node signer admits one room, an ordered list of approved actions and no transfers.
 import { chromium, expect, type Page } from '@playwright/test'
-import { Keypair, Transaction, PublicKey, Connection } from '@solana/web3.js'
+import { ComputeBudgetProgram, Keypair, Transaction, PublicKey, Connection } from '@solana/web3.js'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -98,9 +98,9 @@ async function player(i: number) {
     const action = expected
     expected = ''
     const tx = Transaction.from(Buffer.from(input))
-    assert.equal(tx.instructions.length, 1)
+    assert.equal(tx.instructions.length, 3)
     assert(tx.feePayer?.equals(key.publicKey))
-    const ix = tx.instructions[0]
+    const ix = tx.instructions[2]
     assert(ix.programId.equals(PROGRAM))
     const def = idl.instructions.find((d) => d.name === action)!
     assert(ix.data.subarray(0, 8).equals(Buffer.from(def.discriminator)))
@@ -121,7 +121,12 @@ async function player(i: number) {
     const rebuilt = new Transaction({
       feePayer: key.publicKey,
       recentBlockhash: tx.recentBlockhash,
-    }).add(ref)
+    }).add(
+      // Pin the allowed budget here independently of the client under test.
+      ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0 }),
+      ComputeBudgetProgram.setComputeUnitLimit({ units: 200_000 }),
+      ref,
+    )
     assert(tx.serializeMessage().equals(rebuilt.serializeMessage()))
     tx.sign(key)
     signed.push({ action, participant: publicKeys[i], at: new Date().toISOString() })

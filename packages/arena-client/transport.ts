@@ -1,5 +1,6 @@
 import './runtime'
 import {
+  ComputeBudgetProgram,
   Connection,
   Keypair,
   PublicKey,
@@ -38,6 +39,14 @@ export function signer(key: Keypair): WalletSigner {
       return tx
     },
   }
+}
+// Phantom may fill in missing budget instructions at approval time. Pin the
+// single-program defaults before anyone signs, including the session co-signer.
+export function walletBudget() {
+  return [
+    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0 }),
+    ComputeBudgetProgram.setComputeUnitLimit({ units: 200_000 }),
+  ]
 }
 export function freezeSignature(wallet: WalletSigner, tx: Transaction) {
   const message = tx.serializeMessage()
@@ -342,7 +351,7 @@ export class NetworkClient {
       feePayer: wallet.publicKey,
       blockhash: latest.blockhash,
       lastValidBlockHeight: latest.lastValidBlockHeight,
-    }).add(ix)
+    }).add(...walletBudget(), ix)
     if (extra.length) tx.partialSign(...extra)
     const signed = await freezeSignature(wallet, tx)
     if (!signed.signature) throw Error('Missing signature.')
