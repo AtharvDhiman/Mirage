@@ -30,6 +30,14 @@ const b = await chromium.launch()
 try {
   const p = await b.newPage({ viewport: { width: 1440, height: 920 }, reducedMotion: 'reduce' })
   const issues = []
+  let subscribed = false
+  p.on('websocket', (ws) => {
+    if (new URL(ws.url()).hostname !== 'api.devnet.solana.com') return
+    ws.on('framereceived', ({ payload }) => {
+      const msg = JSON.parse(payload.toString())
+      if (typeof msg.result === 'number' && msg.id !== undefined) subscribed = true
+    })
+  })
   p.on('pageerror', (e) => issues.push(e.message.slice(0, 160)))
   p.on('request', (req) => {
     if (!['GET', 'HEAD', 'POST'].includes(req.method())) issues.push(req.method())
@@ -63,6 +71,11 @@ try {
         throw Error('No owner confirmation')
       })
     await check()
+    assert(
+      await p
+        .locator('.an-collectible img')
+        .evaluate((img) => img.complete && img.naturalWidth > 0),
+    )
     console.log('Confirmed owner in spectator view', link)
     if (i === 0) await screenshot(p, 'spectator')
   }
@@ -77,6 +90,24 @@ try {
   await check()
   await screenshot(p, 'mobile-replay')
   console.log('Mobile practice, replay, alternate book and signed-out spectator checks passed')
+  assert(subscribed, 'No acknowledged Solana account subscription')
+  console.log('Solana WebSocket subscription acknowledged')
+  await p.goto(url + '#/arena/sealed')
+  await p.getByText('Replay Devnet match').click()
+  for (const expired of [false, true]) {
+    if (expired) await p.getByRole('button', { name: 'Timeout', exact: true }).click()
+    await p.getByText('Verify on Devnet', { exact: true }).click()
+    await p
+      .getByText(expired ? /Verified on Devnet. Both cards/ : /Verified on Devnet. Both wallets/)
+      .waitFor()
+    await check()
+    if (!expired) await screenshot(p, 'private-replay')
+  }
+  console.log('Private published match and timeout replayed on a phone viewport')
+  await p.goto(url + '#/arena/standings')
+  await p.getByText(/Finalized slot/).waitFor()
+  await check()
+  console.log('Read finalized standings')
 } finally {
   await b.close()
 }
