@@ -39,7 +39,8 @@ for (const [url, width, height, entry] of [
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await launch(page, url)
     for (const name of ['Analyse screenshot', 'Analyse screenshot with Mirage Lens']) {
-      await expect(page.getByRole('link', { name, exact: true })).toBeInViewport({ ratio: 1 })
+      // Transformed subpixel bounds can yield 0.99999958 even for a fully visible link.
+      await expect(page.getByRole('link', { name, exact: true })).toBeInViewport({ ratio: 0.99999 })
     }
     await page.getByRole('link', { name: entry, exact: true }).click()
     await expect(page).toHaveURL(/#\/lens$/)
