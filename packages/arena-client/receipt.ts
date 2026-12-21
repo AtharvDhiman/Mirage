@@ -11,6 +11,8 @@ import {
   QUEUE,
   CORE,
   ZERO,
+  BASE,
+  ER,
   roomSchema,
   keyString,
   ruleName,
@@ -253,7 +255,13 @@ async function transactionName(
   const tx = await connection.getTransaction(signature, {
     commitment: layer === 'er' ? 'confirmed' : 'finalized',
     maxSupportedTransactionVersion: 0,
+  }).catch(e=>{
+    // Agave v4 also emits version-one system commits. web3.js 1.x only
+    // decodes legacy and v0 messages. Inspect the RPC JSON for that version.
+    if(e instanceof Error && /Transaction version \(1\)/i.test(e.message))return null
+    throw e
   })
+  if(!tx) return inspectVersionOne(client,layer,key,signature)
   if (!tx?.meta || tx.meta.err) return
   const m = tx.transaction.message
   const keys = m.getAccountKeys({ accountKeysFromLookups: tx.meta.loadedAddresses })
@@ -265,6 +273,33 @@ async function transactionName(
       continue
     const data = client.codec.instructions.decode(Buffer.from(ix.data))
     if (data && ref.shape.action.safeParse(data.name).success) return data.name
+  }
+}
+async function inspectVersionOne(client:NetworkClient,layer:TxRef['layer'],key:PublicKey,signature:string) {
+  const response=await fetch(layer==='base'?BASE:ER,{
+    method:'POST',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(10000),
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({jsonrpc:'2.0',method:'getTransaction',id:1,params:[
+      signature,{encoding:'json',maxSupportedTransactionVersion:1,commitment:layer==='base'?'finalized':'confirmed'}
+    ]})
+  })
+  if(!response.ok)throw Error('Version-one transaction lookup failed.')
+  const indices=z.number().int().nonnegative()
+  const v1=z.object({
+    version:z.literal(1),
+    meta:z.object({err:z.null(),loadedAddresses:z.object({writable:z.array(keyString),readonly:z.array(keyString)}).optional()}),
+    transaction:z.object({signatures:z.array(z.string()),message:z.object({
+      accountKeys:z.array(keyString),instructions:z.array(z.object({programIdIndex:indices,accounts:z.array(indices),data:z.string()}))
+    })})
+  }).parse((await response.json()).result)
+  if(v1.transaction.signatures[0]!==signature)throw Error('Unexpected transaction identity.')
+  const {message}=v1.transaction
+  const extra=v1.meta.loadedAddresses
+  const keys=[...message.accountKeys,...(extra?.writable??[]),...(extra?.readonly??[])]
+  for(const ix of message.instructions){
+    if(keys[ix.programIdIndex]!==PROGRAM.toBase58()||!ix.accounts.some(i=>keys[i]===key.toBase58()))continue
+    const data=client.codec.instructions.decode(Buffer.from(bs58.decode(ix.data)))
+    if(data&&ref.shape.action.safeParse(data.name).success)return data.name
   }
 }
 export async function references(client: NetworkClient, key: PublicKey) {
