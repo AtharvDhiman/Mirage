@@ -71,6 +71,7 @@ export function useCaseInput({
 
   useLayoutEffect(() => {
     let swipe: { id: number; x: number; y: number } | null = null
+    const room = document.querySelector<HTMLElement>('.case-room')
     function touchStart(event: TouchEvent) {
       swipe = null
       if (modified(event) || event.touches.length !== 1) return
@@ -83,15 +84,29 @@ export function useCaseInput({
     function cancelSwipe() {
       swipe = null
     }
+    function horizontalTurn(touch: Touch) {
+      if (!swipe || touch.identifier !== swipe.id) return false
+      const dx = Math.abs(touch.clientX - swipe.x)
+      return dx > 50 && dx > Math.abs(touch.clientY - swipe.y) * 1.4
+    }
+    function touchMove(event: TouchEvent) {
+      // Chromium can consume the next tap to stop a fling. Claim only a
+      // recognized horizontal page turn. Leave vertical scroll and zoom native.
+      if (
+        event.cancelable &&
+        !modified(event) &&
+        event.touches.length === 1 &&
+        horizontalTurn(event.touches[0])
+      )
+        event.preventDefault()
+    }
     function touchEnd(event: TouchEvent) {
       const start = swipe
-      swipe = null
-      if (!start || modified(event) || event.touches.length !== 0) return
       const touch = event.changedTouches[0]
-      if (!touch || touch.identifier !== start.id) return
-      const dx = touch.clientX - start.x
-      const dy = touch.clientY - start.y
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) request(dx < 0 ? 1 : -1)
+      const turn = touch && horizontalTurn(touch)
+      swipe = null
+      if (!start || !turn || modified(event) || event.touches.length !== 0) return
+      request(touch.clientX < start.x ? 1 : -1)
     }
     function keyDown(event: KeyboardEvent) {
       if (modified(event) || event.isComposing || editing(event)) return
@@ -103,11 +118,13 @@ export function useCaseInput({
     }
     window.addEventListener('keydown', keyDown)
     window.addEventListener('touchstart', touchStart, { passive: true })
+    room?.addEventListener('touchmove', touchMove, { passive: false })
     window.addEventListener('touchend', touchEnd, { passive: true })
     window.addEventListener('touchcancel', cancelSwipe, { passive: true })
     return () => {
       window.removeEventListener('keydown', keyDown)
       window.removeEventListener('touchstart', touchStart)
+      room?.removeEventListener('touchmove', touchMove)
       window.removeEventListener('touchend', touchEnd)
       window.removeEventListener('touchcancel', cancelSwipe)
       pending.current = null
