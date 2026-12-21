@@ -854,6 +854,9 @@ export function Network({ room, view }: Props) {
   useEffect(() => {
     if (!client || !key) return
     let ended = false
+    let finalRaw = '',
+      checking = '',
+      checkedAt = 0
     const sub = observe(
       client,
       key,
@@ -861,6 +864,8 @@ export function Network({ room, view }: Props) {
         show(s)
         mark('')
         if (s.layer === 'base' && s.room.phase >= 3) {
+          if (checking === s.raw || (s.raw === finalRaw && Date.now() - checkedAt < 30000)) return
+          checking = s.raw
           client
             .read(key, true)
             .then(async (final) => {
@@ -871,12 +876,17 @@ export function Network({ room, view }: Props) {
                 const result = await client.collectible(final)
                 if (!ended) award({ account: final.raw, ...result })
               }
+              finalRaw = final.raw
+              checkedAt = Date.now()
             })
             .catch((e) => {
               if (!ended) {
                 confirm('')
                 mark(failure(e))
               }
+            })
+            .finally(() => {
+              if (checking === s.raw) checking = ''
             })
         }
       },

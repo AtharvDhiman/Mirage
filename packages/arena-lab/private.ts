@@ -1,17 +1,34 @@
 import '../arena-client/runtime.ts'
 import {
   getAuthToken,
-  getPermissionStatus,
+  permissionPdaFromAccount,
+  PERMISSION_PROGRAM_ID,
   verifyTeeRpcIntegrity,
 } from '@magicblock-labs/ephemeral-rollups-sdk'
 import { PublicKey } from '@solana/web3.js'
 
 const endpoint = 'https://devnet-tee.magicblock.app'
+class TEEError extends Error {}
 export const teeValidator = new PublicKey('MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo')
 export const privateProgram = new PublicKey('DsTrEQR8TANCSVnfyg3aiwKPXaa4wgrbcnFonoeZf7CS')
 export function exactAccess(expected: string, allowed?: string[]) {
   if (allowed?.length !== 1 || allowed[0] !== expected)
     throw Error('Expected exactly the seated owner')
+}
+// EphemeralPermission::from_bytes in Rust SDK 0.16.2. The first 35 bytes
+// identify the card and privacy mode. Each Member adds a flag byte and key.
+export function checkGrant(b: Uint8Array, account: PublicKey, owner: PublicKey) {
+  if (b.length !== 101 || b[34] !== 1 || !new PublicKey(b.slice(2, 34)).equals(account))
+    throw Error('Unexpected access record')
+  const members = [35, 68].map((o) => ({ flags: b[o], key: new PublicKey(b.slice(o + 1, o + 33)) }))
+  if (b[0] !== 1 || !members.some((m) => m.flags === 0 && m.key.equals(privateProgram)))
+    throw Error('Unexpected access record')
+  exactAccess(
+    owner.toBase58(),
+    members.filter((m) => !m.key.equals(privateProgram)).map((m) => m.key.toBase58()),
+  )
+  if (!members.some((m) => m.key.equals(owner) && m.flags === 2))
+    throw Error('Invalid access grant')
 }
 
 export async function attest() {
@@ -44,9 +61,36 @@ async function rpc(url: string, method: string, params: unknown[] = []) {
       body: JSON.stringify({ jsonrpc: '2.0', method, params, id: 1 }),
     })
     const payload = await response.json()
+    if (payload?.error) {
+      const code = Number.isInteger(payload.error.code) ? payload.error.code : 0
+      const custom =
+        payload.error.data?.err?.InstructionError?.[1]?.Custom ??
+        Number(
+          /(?:custom program error: |Custom\()([0-9a-fx]+)/i.exec(
+            JSON.stringify(payload.error),
+          )?.[1],
+        )
+      const reason =
+        /permission|not authorized|unauthorized|not allowed|private|access denied/i.test(
+          payload.error.message ?? '',
+        )
+          ? 'denied'
+          : 'failed'
+      throw new TEEError(
+        'TEE ' +
+          method +
+          ' ' +
+          reason +
+          ' (' +
+          code +
+          (Number.isInteger(custom) ? ', program ' + custom : '') +
+          ')',
+      )
+    }
     if (!response.ok || payload?.error || payload?.id !== 1 || !('result' in payload)) throw Error()
     return payload.result
-  } catch {
+  } catch (error) {
+    if (error instanceof TEEError) throw error
     throw Error('TEE request could not be confirmed. Check the account before retrying.')
   }
 }
@@ -80,8 +124,21 @@ export async function privateChannel(
   }
   async function read(account: PublicKey) {
     try {
-      const { authorizedUsers } = await getPermissionStatus(current(), account)
-      exactAccess(owner.toBase58(), authorizedUsers)
+      const acl = (
+        await rpc(current(), 'getAccountInfo', [
+          permissionPdaFromAccount(account).toBase58(),
+          { encoding: 'base64' },
+        ])
+      )?.value
+      if (
+        !acl ||
+        acl.owner !== PERMISSION_PROGRAM_ID.toBase58() ||
+        acl.executable ||
+        acl.data?.[1] !== 'base64'
+      )
+        throw Error('Missing access control')
+      const b = Uint8Array.from(atob(acl.data[0]), (v) => v.charCodeAt(0))
+      checkGrant(b, account, owner)
       const value = (
         await rpc(current(), 'getAccountInfo', [account.toBase58(), { encoding: 'base64' }])
       )?.value
@@ -92,11 +149,52 @@ export async function privateChannel(
       )
         throw Error()
       return Uint8Array.from(atob(value.data[0]), (v) => v.charCodeAt(0))
-    } catch {
+    } catch (e) {
+      if (
+        e instanceof Error &&
+        /^(Missing access control|Unexpected access record|Expected exactly the seated owner|Invalid access grant)$/.test(
+          e.message,
+        )
+      )
+        throw e
       throw Error('Private account unavailable or access policy rejected')
     }
   }
   return {
+    async traceVisibility(signature: string) {
+      try {
+        const data = await rpc(current(), 'getTransaction', [
+          signature,
+          { encoding: 'json', maxSupportedTransactionVersion: 0 },
+        ])
+        if (data === null) return 'hidden'
+        if (!data?.transaction) throw Error('Unknown trace visibility')
+        const ix = data.transaction.message?.instructions
+        if (ix?.some((v: { data?: string }) => !!v.data) || data.meta?.logMessages?.length)
+          return 'readable'
+        return 'redacted'
+      } catch (error) {
+        if (error instanceof TEEError && error.message.includes('denied')) return 'denied'
+        throw error
+      }
+    },
+    async visibility(account: PublicKey) {
+      try {
+        const data = await rpc(current(), 'getAccountInfo', [
+          account.toBase58(),
+          { encoding: 'base64' },
+        ])
+        if (!data || !('value' in data)) throw Error('Unknown account visibility')
+        return data.value === null ? 'hidden' : data.value?.data?.[0] ? 'readable' : 'redacted'
+      } catch (error) {
+        if (error instanceof TEEError && error.message.includes('denied')) return 'denied'
+        throw error
+      }
+    },
+    async status(signature: string) {
+      const data = await rpc(current(), 'getSignatureStatuses', [[signature]])
+      return data?.value?.[0] as { err: unknown; slot: number } | null
+    },
     close() {
       url = ''
     },

@@ -1,14 +1,18 @@
 import { expect, test } from 'vitest'
 import { PublicKey } from '@solana/web3.js'
 import { permissionPdaFromAccount } from '@magicblock-labs/ephemeral-rollups-sdk'
-import { privateProgram } from '../../packages/arena-lab/private'
+import { privateProgram, checkGrant } from '../../packages/arena-lab/private'
 import {
   privateCard,
   decodeCard,
   instruction,
   revealedPair,
+  checkedRoom,
+  matchPair,
 } from '../../packages/arena-lab/privateRoom'
 import idl from '../../solana/private/idl/mirage_private.json'
+import completed from '../../evidence/arena/private.json'
+import expired from '../../evidence/arena/private-timeout.json'
 const id = Uint8Array.from({ length: 16 }, (_, i) => i + 1)
 const wallets = [
   new PublicKey('4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD'),
@@ -29,6 +33,25 @@ function sample(seat: 0 | 1, phase: number) {
   }
   return bytes
 }
+test('ephemeral permissions bind the program default and sole seated user', () => {
+  const grant = new Uint8Array(101),
+    card = privateCard(id, 0)
+  grant[0] = 1
+  grant.set(card.toBytes(), 2)
+  grant[34] = 1
+  grant.set(privateProgram.toBytes(), 36)
+  grant[68] = 2
+  grant.set(wallets[0].toBytes(), 69)
+  expect(() => checkGrant(grant, card, wallets[0])).not.toThrow()
+  expect(() => checkGrant(grant, card, wallets[1])).toThrow()
+  expect(() => checkGrant(grant, privateCard(id, 1), wallets[0])).toThrow()
+  for (const offset of [0, 34, 35, 36, 68, 69]) {
+    const altered = grant.slice()
+    altered[offset] ^= 1
+    expect(() => checkGrant(altered, card, wallets[0])).toThrow()
+  }
+  expect(() => checkGrant(Uint8Array.of(...grant, ...grant.slice(68)), card, wallets[0])).toThrow()
+})
 test('generated IDL builds each instruction and binds the protected pick to a single seat', () => {
   const [a, b] = wallets
   const open = instruction(id, a, { kind: 'open', other: b })
@@ -76,4 +99,21 @@ test('revealed simulated pair follows the ninth-follower book, rejects edited pa
   const expired = sample(1, 4)
   expired[66] = 2
   expect(() => revealedPair(id, sample(0, 4), expired)).toThrow()
+})
+test('both public test records pin the program, room and two distinct cards', () => {
+  for (const record of [completed, expired]) {
+    expect(checkedRoom(record).toString('hex')).toBe(record.room)
+    expect(() => checkedRoom({ ...record, program: wallets[0].toBase58() })).toThrow()
+    expect(() => checkedRoom({ ...record, cards: [...record.cards].reverse() })).toThrow()
+    expect(() => checkedRoom({ ...record, room: record.room + '00' })).toThrow()
+    expect(() => checkedRoom({ ...record, validator: '' })).toThrow()
+    const pair = {
+      expired: record.pair.expired,
+      results: record.pair.results.map((v) => ({ ...v, net: BigInt(v.net) })),
+    }
+    expect(matchPair(record, pair)).toBe(pair)
+    expect(() => matchPair(record, { ...pair, expired: !pair.expired })).toThrow()
+  }
+  const changed = completed.pair.results.map((v) => ({ ...v, net: BigInt(v.net) + 1n }))
+  expect(() => matchPair(completed, { expired: false, results: changed })).toThrow()
 })

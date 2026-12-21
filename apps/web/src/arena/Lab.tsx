@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, type ReactNode } from 'react'
-import { ArrowRight, RefreshCw, LockKeyhole, FileDown } from 'lucide-react'
+import { ArrowRight, RefreshCw, LockKeyhole, FileDown, ShieldCheck } from 'lucide-react'
+import completed from '../../../../evidence/arena/private.json'
+import timedOut from '../../../../evidence/arena/private-timeout.json'
 import {
   forecast,
   historicalMove,
@@ -639,7 +641,168 @@ function Market() {
 }
 
 type Saved = Awaited<ReturnType<typeof commit>>
+const publicGuide = 'https://github.com/AtharvDhiman/Mirage/blob/magicblock-arena/'
+function PrivateReplay() {
+  const [expired, change] = useState(false)
+  const [state, mark] = useState<'idle' | 'reading' | 'match' | 'unavailable' | 'different'>('idle')
+  const record = expired ? timedOut : completed
+  const name = expired ? 'private-timeout.json' : 'private.json'
+  const busy = state === 'reading'
+  async function replay() {
+    mark('reading')
+    try {
+      const { replayPublicRecord } = await import('../../../../packages/arena-lab/privateRoom')
+      await replayPublicRecord(record)
+      mark('match')
+    } catch (error) {
+      mark(
+        error instanceof Error &&
+          /public (outcome|room|seat)|replay|wrong network|different rooms/i.test(error.message)
+          ? 'different'
+          : 'unavailable',
+      )
+    }
+  }
+  return (
+    <Frame
+      left={
+        <>
+          <div className="eyebrow">
+            <LockKeyhole size={15} />
+            MagicBlock · private ER
+          </div>
+          <h2>Before the reveal</h2>
+          <p>
+            Two test wallets signed into MagicBlock’s trusted execution environment. An independent
+            spectator signed in to check what was visible.
+          </p>
+          <div className="lab-row" role="group" aria-label="Public Devnet records">
+            {[false, true].map((v) => (
+              <button
+                key={String(v)}
+                aria-pressed={v === expired}
+                disabled={busy}
+                onClick={() => {
+                  if (v !== expired) {
+                    change(v)
+                    mark('idle')
+                  }
+                }}
+              >
+                {v ? 'Timeout' : 'Completed match'}
+              </button>
+            ))}
+          </div>
+          <div className="lab-private-access">
+            <div>
+              <strong>Recorded access</strong>
+              <span>Card A</span>
+              <span>Card B</span>
+            </div>
+            {['Seat A', 'Seat B', 'Spectator'].map((role, i) => (
+              <div key={role}>
+                <span>{role}</span>
+                {[0, 1].map((seat) => (
+                  <span key={seat} data-visible={i === seat}>
+                    {i === seat ? 'Visible' : 'Hidden'}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+          <p>
+            {expired
+              ? 'Both cards were protected. No pick was accepted before the five-minute deadline.'
+              : 'The same access held after both picks were locked. The spectator received neither pick instructions nor logs.'}
+          </p>
+          <small>
+            These observations came from the signed test. The public replay can only check what was
+            released later.
+          </small>
+          <p>
+            <a href={publicGuide + 'evidence/arena/' + name} target="_blank" rel="noreferrer">
+              Test record ↗
+            </a>{' '}
+            ·{' '}
+            <a
+              href={publicGuide + 'docs/arena/LAB.md#hidden-picks'}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Signed CLI guide ↗
+            </a>
+          </p>
+        </>
+      }
+      right={
+        <>
+          <div className="eyebrow">After publication · Solana Devnet</div>
+          <h2>{expired ? 'Neither seat scored.' : 'Both picked Harbor.'}</h2>
+          <p>
+            {expired
+              ? 'The program cleared the cards and published an expired round.'
+              : 'Harbor had room for both players at $100. Each exited at $100.20. The amounts are simulated.'}
+          </p>
+          <div className="lab-private-pair">
+            {record.cards.map((card, i) => {
+              const result = record.pair.results[i]
+              return (
+                <div key={card}>
+                  <a
+                    href={'https://explorer.solana.com/address/' + card + '?cluster=devnet'}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Card {i ? 'B' : 'A'} ↗
+                  </a>
+                  <strong>{result ? '+' + usd(BigInt(result.net)) : 'Void'}</strong>
+                  <small>{result ? result.strategy + ' · rank ' + result.rank : 'Expired'}</small>
+                </div>
+              )
+            })}
+          </div>
+          <p>
+            Read both finalized cards directly from Devnet and check them against the recorded
+            result. No wallet or signature required.
+          </p>
+          <div className="lab-row">
+            <button className="primary" disabled={busy} onClick={() => void replay()}>
+              <ShieldCheck />
+              {busy ? 'Reading Devnet…' : state === 'match' ? 'Verify again' : 'Verify on Devnet'}
+            </button>
+            <button
+              onClick={() =>
+                save(
+                  name,
+                  new Blob([JSON.stringify(record, null, 2) + '\n'], { type: 'application/json' }),
+                )
+              }
+            >
+              <FileDown />
+              Save record
+            </button>
+          </div>
+          <p role="status" className="lab-private-status" data-state={state}>
+            {state === 'match'
+              ? expired
+                ? 'Verified on Devnet. Both cards expired with no picks or scores.'
+                : 'Verified on Devnet. Both wallets, picks, ranks and simulated gains match the replay.'
+              : state === 'reading'
+                ? 'Checking the network, account owners and room…'
+                : state === 'different'
+                  ? 'Verification failed. The outcome or room differs from the record.'
+                  : state === 'unavailable'
+                    ? 'Could not verify both cards. Check your network and retry.'
+                    : 'Saved test record · 21 Dec 2026 · awaiting a live check'}
+          </p>
+        </>
+      }
+    />
+  )
+}
+
 function Sealed() {
+  const [publicView, selectView] = useState(false)
   const [game, setGame] = useState<{ room: string; seat: 'A' | 'B'; solo: boolean } | null>(null)
   const [code, edit] = useState(''),
     [msg, tell] = useState(''),
@@ -749,8 +912,8 @@ function Sealed() {
           (ready === null
             ? 'Program status unavailable.'
             : ready
-              ? 'Private program detected. The current game still uses local commitments.'
-              : 'The separate private program has not been deployed.'),
+              ? 'The private program is executable on Solana Devnet. Practice uses local commitments.'
+              : 'The program is unavailable on Solana Devnet.'),
       )
     } catch {
       setStatus('TEE attestation unavailable. The local round remains independent.')
@@ -759,166 +922,193 @@ function Sealed() {
     }
   }
   return (
-    <Frame
-      left={
-        <>
-          <div className="eyebrow">Commit and reveal · practice</div>
-          {!game ? (
+    <>
+      {!game && (
+        <div className="lab-row lab-private-nav" role="group" aria-label="Hidden picks mode">
+          <button aria-pressed={!publicView} onClick={() => selectView(false)}>
+            Play practice
+          </button>
+          <button aria-pressed={publicView} onClick={() => selectView(true)}>
+            <ShieldCheck />
+            Replay Devnet match
+          </button>
+        </div>
+      )}
+      {publicView ? (
+        <PrivateReplay />
+      ) : (
+        <Frame
+          left={
             <>
-              <h2>Two seats. One reveal.</h2>
-              <p>
-                Play a scripted seat or trade codes with another browser. Both choices stay in
-                memory until both commitments are locked. You have 120 seconds to finish. A refresh
-                discards your pick.
-              </p>
-              <div className="lab-row">
-                <button className="primary" onClick={() => void begin(true)} disabled={busy}>
-                  Play a bot
-                </button>
-                <button onClick={() => void begin(false)} disabled={busy}>
-                  Host by code
-                </button>
-              </div>
-              <label>
-                Join by code
-                <input
-                  maxLength={44}
-                  value={code}
-                  placeholder="Room code"
-                  onChange={(e) => edit(e.target.value)}
-                />
-              </label>
-              <button disabled={busy || !code.trim()} onClick={() => void begin(false, true)}>
-                Join as B
-              </button>
-            </>
-          ) : (
-            <>
-              <h2>
-                Seat {game.seat} ·{' '}
-                {picks ? 'Revealed' : expired ? 'Timed out' : expires(game.room) - now + 's'}
-              </h2>
-              {expired ? (
-                <p>No score. Both commitments and reveals are required.</p>
-              ) : picks ? (
+              <div className="eyebrow">Commit and reveal · practice</div>
+              {!game ? (
                 <>
-                  {(['A', 'B'] as const).map((seat, i) => {
-                    const choice = picks[seat]
-                    const fill = forecast(
-                      choice,
-                      (choice === 'Flash' ? 7 : 0) + (i === 1 && picks.A === choice ? 1 : 0),
-                    )
-                    return (
-                      <div key={seat}>
-                        <h3>
-                          Seat {seat} · {choice}
-                        </h3>
-                        <Result
-                          entry={fill.entry!.gross}
-                          exit={fill.exit!.gross}
-                          net={fill.net}
-                          rank={fill.rank}
-                        />
-                      </div>
-                    )
-                  })}
+                  <h2>Two seats. One reveal.</h2>
+                  <p>
+                    Play a scripted seat or trade codes with another browser. Both choices stay in
+                    memory until both commitments are locked. You have 120 seconds to finish. A
+                    refresh discards your pick.
+                  </p>
+                  <div className="lab-row">
+                    <button className="primary" onClick={() => void begin(true)} disabled={busy}>
+                      Play a bot
+                    </button>
+                    <button onClick={() => void begin(false)} disabled={busy}>
+                      Host by code
+                    </button>
+                  </div>
+                  <label>
+                    Join by code
+                    <input
+                      maxLength={44}
+                      value={code}
+                      placeholder="Room code"
+                      onChange={(e) => edit(e.target.value)}
+                    />
+                  </label>
+                  <button disabled={busy || !code.trim()} onClick={() => void begin(false, true)}>
+                    Join as B
+                  </button>
                 </>
               ) : (
                 <>
-                  {!game.solo && (
-                    <label>
-                      Room code
-                      <input readOnly value={game.room} onFocus={(e) => e.currentTarget.select()} />
-                    </label>
-                  )}
-                  {!mine ? (
-                    <Choice onPick={(s) => void seal(s)} disabled={busy} verb="Lock" />
-                  ) : game.solo ? (
-                    <button className="primary" onClick={() => void receive()} disabled={busy}>
-                      Verify and reveal both
-                    </button>
+                  <h2>
+                    Seat {game.seat} ·{' '}
+                    {picks ? 'Revealed' : expired ? 'Timed out' : expires(game.room) - now + 's'}
+                  </h2>
+                  {expired ? (
+                    <p>No score. Both commitments and reveals are required.</p>
+                  ) : picks ? (
+                    <>
+                      {(['A', 'B'] as const).map((seat, i) => {
+                        const choice = picks[seat]
+                        const fill = forecast(
+                          choice,
+                          (choice === 'Flash' ? 7 : 0) + (i === 1 && picks.A === choice ? 1 : 0),
+                        )
+                        return (
+                          <div key={seat}>
+                            <h3>
+                              Seat {seat} · {choice}
+                            </h3>
+                            <Result
+                              entry={fill.entry!.gross}
+                              exit={fill.exit!.gross}
+                              net={fill.net}
+                              rank={fill.rank}
+                            />
+                          </div>
+                        )
+                      })}
+                    </>
                   ) : (
                     <>
-                      <label>
-                        {theirs
-                          ? 'Share your reveal with the other seat'
-                          : 'Send your commitment to the other seat'}
-                        <input
-                          readOnly
-                          value={
-                            theirs && own.current
-                              ? own.current.reveal.choice + '.' + own.current.reveal.salt
-                              : mine.hash
-                          }
-                          onFocus={(e) => e.currentTarget.select()}
-                        />
-                      </label>
-                      <label>
-                        {theirs ? 'Other reveal' : 'Other commitment'}
-                        <input maxLength={80} value={code} onChange={(e) => edit(e.target.value)} />
-                      </label>
-                      <button
-                        className="primary"
-                        disabled={busy || !code.trim()}
-                        onClick={() => void receive()}
-                      >
-                        {theirs ? 'Verify both' : 'Bind commitments'}
-                      </button>
+                      {!game.solo && (
+                        <label>
+                          Room code
+                          <input
+                            readOnly
+                            value={game.room}
+                            onFocus={(e) => e.currentTarget.select()}
+                          />
+                        </label>
+                      )}
+                      {!mine ? (
+                        <Choice onPick={(s) => void seal(s)} disabled={busy} verb="Lock" />
+                      ) : game.solo ? (
+                        <button className="primary" onClick={() => void receive()} disabled={busy}>
+                          Verify and reveal both
+                        </button>
+                      ) : (
+                        <>
+                          <label>
+                            {theirs
+                              ? 'Share your reveal with the other seat'
+                              : 'Send your commitment to the other seat'}
+                            <input
+                              readOnly
+                              value={
+                                theirs && own.current
+                                  ? own.current.reveal.choice + '.' + own.current.reveal.salt
+                                  : mine.hash
+                              }
+                              onFocus={(e) => e.currentTarget.select()}
+                            />
+                          </label>
+                          <label>
+                            {theirs ? 'Other reveal' : 'Other commitment'}
+                            <input
+                              maxLength={80}
+                              value={code}
+                              onChange={(e) => edit(e.target.value)}
+                            />
+                          </label>
+                          <button
+                            className="primary"
+                            disabled={busy || !code.trim()}
+                            onClick={() => void receive()}
+                          >
+                            {theirs ? 'Verify both' : 'Bind commitments'}
+                          </button>
+                        </>
+                      )}
                     </>
                   )}
+                  <button disabled={busy} onClick={reset}>
+                    {picks || expired ? 'New round' : 'Leave round'}
+                  </button>
                 </>
               )}
-              <button disabled={busy} onClick={reset}>
-                {picks || expired ? 'New round' : 'Leave round'}
+              {msg && <p role="alert">{msg}</p>}
+            </>
+          }
+          right={
+            <>
+              <div className="eyebrow">Two salted commitments</div>
+              <h2>Seven Flash orders are in.</h2>
+              <p>
+                One $100 unit remains. The next costs $101. Both sell at $100.50. Harbor starts
+                empty and earns $0.20. Ties in strategy follow seat order A then B.
+              </p>
+              <p>
+                The other player can withhold their reveal and void practice. Never send a reveal
+                before receiving their commitment.
+              </p>
+              {theirs && (
+                <>
+                  <b>Other commitment</b>
+                  <code>{theirs.hash}</code>
+                </>
+              )}
+              {mine && (
+                <>
+                  <b>Your commitment</b>
+                  <code>{mine.hash}</code>
+                </>
+              )}
+              <p>
+                Practice stays in your browser. The Devnet replay shows a separate signed match. You
+                can also check MagicBlock’s trusted execution environment (TEE).
+              </p>
+              <button disabled={probing} onClick={() => void probe()}>
+                <LockKeyhole />
+                Check TEE
               </button>
+              {attestation && <p role="status">{attestation}</p>}
             </>
-          )}
-          {msg && <p role="alert">{msg}</p>}
-        </>
-      }
-      right={
-        <>
-          <div className="eyebrow">Two salted commitments</div>
-          <h2>Seven Flash orders are in.</h2>
-          <p>
-            One $100 unit remains. The next costs $101. Both sell at $100.50. Harbor starts empty
-            and earns $0.20. Ties in strategy follow seat order A then B.
-          </p>
-          <p>
-            The other player can withhold their reveal and void practice. Never send a reveal before
-            receiving their commitment.
-          </p>
-          {theirs && (
-            <>
-              <b>Other commitment</b>
-              <code>{theirs.hash}</code>
-            </>
-          )}
-          {mine && (
-            <>
-              <b>Your commitment</b>
-              <code>{mine.hash}</code>
-            </>
-          )}
-          <p>
-            This round runs in your browser. Private ER matchmaking is unavailable here. You can
-            independently check MagicBlock’s Devnet TEE.
-          </p>
-          <button disabled={probing} onClick={() => void probe()}>
-            <LockKeyhole />
-            Check TEE
-          </button>
-          {attestation && <p role="status">{attestation}</p>}
-        </>
-      }
-    />
+          }
+        />
+      )}
+    </>
   )
 }
 
 export function Lab({ mode }: { mode: Mode }) {
   return (
     <div className="lab">
-      <div className="eyebrow">Practice · no awards or real orders</div>
+      <div className="eyebrow">
+        {mode === 'sealed' ? 'Unranked' : 'Practice'} · no awards or real orders
+      </div>
       <h1>{copy[mode][0]}</h1>
       <p className="lab-lede">{copy[mode][1]}</p>
       <nav aria-label="Practice labs">

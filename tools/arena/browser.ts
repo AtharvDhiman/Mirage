@@ -14,6 +14,7 @@ import {
   GENESIS,
   Codec,
   PROGRAM,
+  ZERO,
   roomAddress,
   type Input,
 } from '../../packages/arena-client/codec'
@@ -209,8 +210,7 @@ try {
   assert.equal(check.room.phase, 3)
   const owner = publicKeys.indexOf(check.room.winner)
   assert(owner >= 0)
-  if (!(await network.ownership(check).catch(() => false)))
-    await [a, b][owner].click('claim', 'Claim Devnet collectible')
+  if (check.room.asset === ZERO) await [a, b][owner].click('claim', 'Claim Devnet collectible')
   await [a, b][owner].page
     .getByText(/Core ownership confirmed/)
     .first()
@@ -220,13 +220,26 @@ try {
     .getByText(/Core ownership confirmed/)
     .first()
     .waitFor({ timeout: 45000 })
-  await b.page.reload()
-  await b.connect()
-  await b.page
-    .getByText(/Core ownership confirmed/)
-    .first()
-    .waitFor({ timeout: 40000 })
-  assert(await network.ownership(await network.read(room, true)))
+  for (const user of [a, b]) {
+    await user.page.reload()
+    await user.connect()
+    await user.page
+      .getByText(/Core ownership confirmed/)
+      .first()
+      .waitFor({ timeout: 50000 })
+    await user.page.getByText(publicKeys[owner], { exact: false }).first().waitFor()
+  }
+  const address = room
+  await expect
+    .poll(
+      () =>
+        network
+          .read(address, true)
+          .then((next) => network.ownership(next))
+          .catch(() => false),
+      { timeout: 45000, intervals: [4000, 8000] },
+    )
+    .toBe(true)
   record(
     'Two signed browser seats, spectator, finalized account, reconnect and collectible ownership confirmed',
   )

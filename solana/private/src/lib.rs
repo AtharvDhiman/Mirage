@@ -127,10 +127,13 @@ pub mod mirage_private {
                     .members
                     .iter()
                     .any(|m| m.pubkey == card.owner && m.flags == TX_LOGS_FLAG)
+                // A private ER permission includes the owning program as
+                // its zero-flag default member. It has no user privileges.
+                && acl.members.len() == 2
                 && acl
                     .members
                     .iter()
-                    .all(|m| m.pubkey == address || m.pubkey == card.owner),
+                    .any(|m| m.pubkey == crate::ID && m.flags == 0),
             Fault::Access
         );
         card.lock(

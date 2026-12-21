@@ -399,6 +399,7 @@ export function observe(
     last: Snapshot | undefined,
     erSub: number | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
+  let lastEventRead = 0
   const refresh = async () => {
     if (done) return
     if (reading) {
@@ -406,6 +407,7 @@ export function observe(
       return
     }
     reading = true
+    lastEventRead = Date.now()
     clearTimeout(timer)
     try {
       const next = await client.read(key)
@@ -431,19 +433,26 @@ export function observe(
         timer = setTimeout(
           refresh,
           again && !failures
-            ? 100
+            ? 550
             : failures
               ? Math.min(25000, 1200 * 2 ** failures)
-              : last?.room.phase === 2
-                ? 2600
-                : 5500,
+              : last?.layer === 'base' && last.room.phase >= 3 && last.room.asset !== ZERO
+                ? 16000
+                : last?.room.phase === 2
+                  ? 4000
+                  : 6500,
         )
         again = false
       }
     }
   }
   function wake() {
-    void refresh()
+    if (done) return
+    const delay = 550 - (Date.now() - lastEventRead)
+    if (!reading && delay > 0) {
+      clearTimeout(timer)
+      timer = setTimeout(refresh, delay)
+    } else void refresh()
   }
   const sub = client.base.onAccountChange(key, wake, 'confirmed')
   window.addEventListener('focus', wake)

@@ -23,7 +23,7 @@ import {
 } from '@magicblock-labs/ephemeral-rollups-sdk'
 import idl from '../../solana/private/idl/mirage_private.json' with { type: 'json' }
 import { privateAvailable, privateChannel, privateProgram, teeValidator } from './private.ts'
-import { freezeSignature, type WalletSigner } from '../arena-client/transport.ts'
+import { connection, freezeSignature, type WalletSigner } from '../arena-client/transport.ts'
 import { BASE, GENESIS } from '../arena-client/codec.ts'
 import type { Strategy } from '../engine/types.ts'
 import { forecast } from './challenges.ts'
@@ -152,19 +152,77 @@ export function revealedPair(id: Uint8Array, a: Uint8Array, b: Uint8Array) {
   return { expired: false, results }
 }
 const base = () => new Connection(BASE, { commitment: 'confirmed', disableRetryOnRateLimit: true })
-export async function readPublicPair(id: Uint8Array) {
-  const conn = base()
+export async function readPublicPair(id: Uint8Array, participants?: string[]) {
+  const conn = connection(BASE)
   if ((await conn.getGenesisHash()) !== GENESIS) throw Error('Wrong network')
   const entries = await conn.getMultipleAccountsInfo(
     [privateCard(id, 0), privateCard(id, 1)],
     'finalized',
   )
-  const [a, b] = entries.map((entry) => {
+  const [a, b] = entries.map((entry, seat) => {
     if (!entry || !entry.owner.equals(privateProgram) || entry.executable)
       throw Error('Finalized pair unavailable')
+    if (
+      participants &&
+      decodeCard(entry.data, id, seat === 0 ? 0 : 1).owner.toBase58() !== participants[seat]
+    )
+      throw Error('Wrong public seat')
     return entry.data
   })
   return revealedPair(id, a, b)
+}
+
+// Public verification never enters the authenticated endpoint. Compare every
+// terminal result with the canonical book and the published observation.
+export type PublicPairRecord = {
+  schema: string
+  genesis: string
+  program: string
+  validator: string
+  room: string
+  cards: string[]
+  participants: string[]
+  pair: {
+    expired: boolean
+    results: { wallet: string; strategy: string; rank: number; net: string }[]
+  }
+}
+export function checkedRoom(record: PublicPairRecord) {
+  const id = Buffer.from(record.room, 'hex')
+  if (
+    !/^[0-9a-f]{32}$/.test(record.room) ||
+    record.schema !== 'mirage.lab.private.v1' ||
+    record.genesis !== GENESIS ||
+    record.program !== privateProgram.toBase58() ||
+    record.validator !== teeValidator.toBase58() ||
+    record.cards.length !== 2 ||
+    record.participants.length !== 2 ||
+    ([0, 1] as const).some((seat) => privateCard(id, seat).toBase58() !== record.cards[seat])
+  )
+    throw Error('Unexpected public room')
+  return id
+}
+export function matchPair(record: PublicPairRecord, pair: ReturnType<typeof revealedPair>) {
+  if (
+    pair.expired !== record.pair.expired ||
+    pair.results.length !== record.pair.results.length ||
+    pair.results.some((v, i) => {
+      const saved = record.pair.results[i]
+      return (
+        v.wallet !== record.participants[i] ||
+        saved.wallet !== v.wallet ||
+        saved.strategy !== v.strategy ||
+        saved.rank !== v.rank ||
+        saved.net !== v.net.toString()
+      )
+    })
+  )
+    throw Error('Public outcome differs')
+  return pair
+}
+export async function replayPublicRecord(record: PublicPairRecord) {
+  const id = checkedRoom(record)
+  return matchPair(record, await readPublicPair(id, record.participants))
 }
 
 export async function privateParticipant(
@@ -176,6 +234,11 @@ export async function privateParticipant(
   const conn = base()
   let active = true
   return {
+    visibility: channel.visibility,
+    traceVisibility: channel.traceVisibility,
+    status: channel.status,
+    read: async (room: Uint8Array, seat: Seat) =>
+      decodeCard(await channel.read(privateCard(room, seat)), room, seat),
     close() {
       active = false
       channel.close()

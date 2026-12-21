@@ -115,6 +115,60 @@
 .lab-row > label {
   flex: 1 0 105px;
 }
+.lab-private-nav {
+  margin-bottom: 18px;
+}
+.lab-private-access > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(56px, 22%));
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  align-items: center;
+}
+.lab-private-access > div > span:nth-child(n + 2) {
+  color: var(--muted);
+  text-align: center;
+}
+.lab-private-access > div > span[data-visible='true'] {
+  color: var(--ice);
+}
+.lab-private-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.lab-private-pair > div {
+  display: grid;
+  gap: 8px;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(125deg, #b8def310, transparent), #191a1d;
+  font-size: 14px;
+}
+.lab-private-pair strong {
+  font:
+    480 clamp(20px, 3vw, 34px) / 1.2 'Manrope Variable',
+    sans-serif;
+}
+.arena .lab .lab-private-pair a {
+  min-height: 28px;
+}
+.arena .lab .lab-private-status {
+  font-size: 14px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}
+.arena .lab .lab-private-status[data-state='match'] {
+  color: var(--ice);
+  border-color: currentColor;
+}
+.arena .lab .lab-private-status:is([data-state='different'], [data-state='unavailable']) {
+  color: var(--peach);
+  border-color: currentColor;
+}
 .lab-result {
   padding: 12px 0;
   border-block: 1px solid var(--line);

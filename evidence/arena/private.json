@@ -1,0 +1,127 @@
+{
+  "schema": "mirage.lab.private.v1",
+  "utc": "2026-12-21T07:50:17.895Z",
+  "genesis": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "program": "DsTrEQR8TANCSVnfyg3aiwKPXaa4wgrbcnFonoeZf7CS",
+  "deployment": "https://explorer.solana.com/tx/3LWQhRz2Dc2x3n1JUHVLgtyQBUA53HQ899ZZfZpWLGGJFztfMfyvgAXMZVYKNNqTbq84uYzSTKBcjbDLKSQjN17h?cluster=devnet",
+  "slot": 535432532,
+  "sha256": "e9711e4854f4618cd21eaa03ae3c395b4f606e11beabb434182e2ffc6ef37b48",
+  "validator": "MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo",
+  "participants": [
+    "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+    "HDJfiSR3Eb7KZTBkwAMCuwb7YiMWUprFKJbJNSdfHgfC"
+  ],
+  "cards": [
+    "9b61ckYnkguTcAY1FAxa3FHohVWHX7Wmp7HLjH2ve9Bq",
+    "HYhZJYRqWaM7vJTYyWuFrcyh7gw5FH8rM4bXfqBkDzMT"
+  ],
+  "room": "db15430f6472f1e5e21038639414dee7",
+  "refs": {
+    "open": {
+      "signature": "wGoxSaHLDcr9zxY1vf8F5tFUYNnQJ814wQhYJh9xQAWcifi4j5CQQamtwhvzGXxqeZbpQyYzWpYsrYMr1pimTgw",
+      "layer": "Devnet",
+      "status": "submitted",
+      "slot": 535432796,
+      "url": "https://explorer.solana.com/tx/wGoxSaHLDcr9zxY1vf8F5tFUYNnQJ814wQhYJh9xQAWcifi4j5CQQamtwhvzGXxqeZbpQyYzWpYsrYMr1pimTgw?cluster=devnet"
+    },
+    "route0": {
+      "signature": "59iSDHPXqNyfe65SqKgqni9Qk3pm5J996D3vsht1tnJhfD9fezUbbW4Fm1iPCE1oSc9YPTDKX57RMvqtCZnPKVFW",
+      "layer": "Devnet",
+      "status": "submitted",
+      "slot": 535432801,
+      "url": "https://explorer.solana.com/tx/59iSDHPXqNyfe65SqKgqni9Qk3pm5J996D3vsht1tnJhfD9fezUbbW4Fm1iPCE1oSc9YPTDKX57RMvqtCZnPKVFW?cluster=devnet"
+    },
+    "route1": {
+      "signature": "yjuZ6cFy7tGPWjvSgbcSoTPh3Tfx8SkF1RMGzCe6t7gMt8kabbqtnYXTAeayb1AiFbWVRs6zmjcSK4XUwJLQqbd",
+      "layer": "Devnet",
+      "status": "submitted",
+      "slot": 535432806,
+      "url": "https://explorer.solana.com/tx/yjuZ6cFy7tGPWjvSgbcSoTPh3Tfx8SkF1RMGzCe6t7gMt8kabbqtnYXTAeayb1AiFbWVRs6zmjcSK4XUwJLQqbd?cluster=devnet"
+    },
+    "protect0": {
+      "signature": "tMXjvszNbUvCMRDUsT8Qf95navA7JT4s9Gz5PdqcQiLADmtSSVAmXoBMZNLwZXnN4JhLm3R3x6m4eFJVT7nKmTM",
+      "layer": "TEE",
+      "status": "submitted",
+      "slot": 1108133267
+    },
+    "protect1": {
+      "signature": "2tumwKPzSeEFNSM4KLWMqdgLHsSv31nfUcQBL2qRv2KeeC7XsZKDVeuLDuFmSgjXihStnP7ywwCodtmo4Eb98btU",
+      "layer": "TEE",
+      "status": "submitted",
+      "slot": 1108133395
+    },
+    "pick0": {
+      "signature": "2oA1P9MuRCZei2Aao5JWjbU668bXazdFhc7wLqjG9VTEiUVZmDrkUn3NZ8gLxiPBBvetViTZDTv1aqM6R5339h8n",
+      "layer": "TEE",
+      "status": "submitted",
+      "slot": 1108133584
+    },
+    "pick1": {
+      "signature": "62r8ck2u7BenN9BsQXXGv46fH9Khz4RQUNH7pcr3Axk4tihVZpeNWWN58BCFzrN3SuSe3Tpj7j1w98Ca2UWGwQY6",
+      "layer": "TEE",
+      "status": "submitted",
+      "slot": 1108133953
+    },
+    "reveal": {
+      "signature": "UaaAQwDiwP1dQQds9xdRpSQ3hagVTXywnxz8vhbum3CciSuMVX9ZFdPSv2SzX9SwRZQTKmeviGke1JLoFfm7z1T",
+      "layer": "TEE",
+      "status": "submitted",
+      "slot": 1108134153
+    },
+    "publish": {
+      "signature": "2MPdrze2prm8Ki82VN5JmkshE5yBhpdx4Bs4DYNeHHfzyU9EBMbATQpAGNdWh9ErYXzVEAmst5nEBXbrPs2tJiB2",
+      "layer": "TEE",
+      "status": "submitted",
+      "slot": 1108134263
+    }
+  },
+  "checks": {
+    "1": [
+      {
+        "seat": 0,
+        "owner": "readable",
+        "opponent": "hidden",
+        "observer": "hidden"
+      },
+      {
+        "seat": 1,
+        "owner": "readable",
+        "opponent": "hidden",
+        "observer": "hidden"
+      }
+    ],
+    "2": [
+      {
+        "seat": 0,
+        "owner": "readable",
+        "opponent": "hidden",
+        "observer": "hidden",
+        "trace": "redacted"
+      },
+      {
+        "seat": 1,
+        "owner": "readable",
+        "opponent": "hidden",
+        "observer": "hidden",
+        "trace": "redacted"
+      }
+    ]
+  },
+  "pair": {
+    "expired": false,
+    "results": [
+      {
+        "wallet": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+        "strategy": "Harbor",
+        "rank": 1,
+        "net": "20"
+      },
+      {
+        "wallet": "HDJfiSR3Eb7KZTBkwAMCuwb7YiMWUprFKJbJNSdfHgfC",
+        "strategy": "Harbor",
+        "rank": 2,
+        "net": "20"
+      }
+    ]
+  }
+}
