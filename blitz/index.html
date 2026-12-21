@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mirage Arena · The race for the last fill</title>
+  <meta name="description" content="A 77-second tour of a multiplayer trading game on MagicBlock and Solana Devnet. Replay two races where a single change in arrival order flips the winner.">
+  <meta property="og:title" content="Mirage Arena · Same signal. Different result.">
+  <meta property="og:image" content="https://atharvdhiman.github.io/Mirage/blitz/cover.jpg">
+  <link rel="icon" href="../mirage.svg">
+  <style>
+    @font-face{font-family:Manrope;src:url(../assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2) format("woff2");font-weight:200 800;font-display:swap}
+    @font-face{font-family:Inter;src:url(../assets/inter-latin-wght-normal-B-_oQOMI.woff2) format("woff2");font-weight:100 900;font-display:swap}
+    *{box-sizing:border-box}
+    :root{color-scheme:dark;--ice:#bde5f8;--warm:#ffc491;--line:#434348}
+    body{margin:0;background:radial-gradient(ellipse at 73% 20%,#292c31,transparent 58%),#1c1c20;color:#faf6ef;font:16px/1.55 Inter,system-ui,sans-serif}
+    main{width:min(1440px,91%);margin:auto;padding-bottom:28px}
+    header,nav,footer,.player-meta,.brand{display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px}
+    header,footer,.player-meta{justify-content:space-between}
+    header{padding:22px 0;border-bottom:1px solid var(--line)}
+    a{color:var(--ice);text-decoration:none;font-weight:600}
+    a:hover{text-decoration:underline;text-underline-offset:.25em}
+    :focus-visible{outline:3px solid var(--warm);outline-offset:4px}
+    .brand{font-size:15px;letter-spacing:.23em;color:inherit;gap:12px}
+    .brand img{width:36px}
+    .tag{color:var(--warm);letter-spacing:.14em;text-transform:uppercase;font:600 12px/1.5 Inter,sans-serif}
+    .hero{display:grid;grid-template-columns: minmax(285px, .8fr) 1.55fr;align-items:center;gap:4vw;padding:clamp(40px,6vw,92px) 0}
+    h1{font:600 clamp(53px,4.95vw,78px)/1.02 Manrope,sans-serif;letter-spacing:-.065em;margin:18px 0 24px}
+    h1 span{color:var(--ice)}
+    p{color:#cbcad0;margin:0;max-width:42ch}
+    nav{margin-top:28px;font-size:15px}
+    nav a{padding-block:11px}
+    .play{background:var(--ice);color:#151a1f;border-radius:10px;padding:13px 20px}
+    .play:hover{background:#daf3ff;text-decoration:none}
+    figure{margin:0;min-width:0}
+    video{background:#111;display:block;aspect-ratio:16/9;width:100%;border-radius:16px;box-shadow:0 22px 48px #0004}
+    .player-meta{margin-top:14px;font-size:13px;color:#bdbbc3}
+    .proof{border-block:1px solid var(--line);padding:30px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:5vw}
+    h2{font:600 23px/1.24 Manrope,sans-serif;letter-spacing:-.035em;margin:0 0 10px}
+    h2 small{font:500 13px Inter,sans-serif;color:var(--warm);margin-right:14px;vertical-align:middle}
+    .proof p,footer{font-size:14px}
+    footer{padding-top:24px;color:#bdbbc3}
+    @media(max-width:920px){
+      main{width:min(92%,720px)}.hero,.proof{grid-template-columns:1fr;gap:28px}.hero{padding:30px 0}
+      h1{font-size:clamp(43px,8vw,65px);margin:12px 0 16px}p{max-width:60ch}nav{margin-top:16px}
+      .proof{gap:23px}.brand img{width:30px}.tag{font-size:11px}header{padding:14px 0}
+    }
+    @media(max-width:540px){header .tag{display:none} .player-meta{gap:7px 14px;font-size:12px} h1 span{display:block} .play{padding:12px 14px}nav{gap:16px;font-size:14px}}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="brand" href="../arena/"><img src="../mirage.svg" alt="">MIRAGE ARENA</a>
+      <span class="tag">Solana Blitz V11 &nbsp; / &nbsp; Play the Market</span>
+      <a href="https://github.com/AtharvDhiman/Mirage/tree/magicblock-arena">Source ↗</a>
+    </header>
+    <section class="hero" aria-labelledby="hook">
+      <div>
+        <div class="tag">01:17 &nbsp; / &nbsp; Game demo</div>
+        <h1 id="hook">Same signal. <span>Different result.</span></h1>
+        <p>Two players copy the same trade. Only one can buy the last $100 unit. In this 60-second race, your place in the queue can turn a win into a loss.</p>
+        <nav aria-label="Try Mirage Arena">
+          <a class="play" href="../arena/#/arena/practice">Play without a wallet</a>
+          <a href="../arena/#/arena/proof">Verify rounds ↗</a>
+        </nav>
+      </div>
+      <figure>
+        <video aria-label="Mirage Arena narrated game demo" controls playsinline preload="metadata" poster="cover.jpg">
+          <source src="mirage-arena.mp4" type="video/mp4">
+          <track kind="captions" label="English" srclang="en" src="arena.en.vtt" default>
+          <track kind="subtitles" label="Hinglish" srclang="hi-Latn" src="arena.hi-Latn.vtt">
+        </video>
+        <figcaption class="player-meta">
+          <a href="mirage-arena.mp4">Open MP4 ↗</a>
+          <span>60 fps · English / Hinglish CC</span>
+          <a href="../media/mirage-demo-v1.mp4">Full film · 03:12 ↗</a>
+        </figcaption>
+      </figure>
+    </section>
+    <section class="proof" aria-label="How to verify the result">
+      <div><h2><small>01</small>Take a seat</h2><p>Pick Flash in Practice. Seven buyers are ahead of you. If your rival gets the eighth unit first, yours costs $101. Both sell for $100.50.</p></div>
+      <div><h2><small>02</small>Reverse the queue</h2><p>In ranked play, a MagicBlock Ephemeral Rollup orders signed moves against one <a href="https://explorer.solana.com/tx/55JXST8r7eBboRX52ncurBSGfdZsFL62GCKdnnQuuz7ipVLKzQLHyPAiixTVigo2xjgEQNbbutzFKs3LzGK79XWU?cluster=devnet">delegated room</a>. Each fill changes the next buyer’s price.</p></div>
+      <div><h2><small>03</small>Check the winner</h2><p>Compare <a href="../arena/#/arena/proof">two settled rounds</a> on Solana Devnet. The wallets swap places. The winning wallet can claim a Metaplex Core trophy.</p></div>
+    </section>
+    <footer>
+      <span>Simulated trades · Devnet trophies have no cash value.</span>
+      <a href="https://github.com/AtharvDhiman/Mirage/blob/magicblock-arena/submission/magicblock/README.md">Judge guide &amp; transaction records ↗</a>
+    </footer>
+  </main>
+</body>
+</html>
