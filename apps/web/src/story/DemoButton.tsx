@@ -32,6 +32,7 @@ export function DemoButton({ onOpenChange }: { onOpenChange: (open: boolean) => 
       setOpen(true)
     })
     dialog.current!.showModal()
+    dialog.current!.querySelector('button')?.focus({ preventScroll: true })
     onOpenChange(true)
     // If the browser blocks autoplay the native play control remains available.
     void video.current!.play().catch(() => {})

@@ -1199,6 +1199,15 @@ html:has(.mirage-story) {
     display: inline;
   }
 }
+@media (min-width: 360px) and (max-width: 389px) {
+  .mirage-story .ms-labs {
+    gap: .8rem;
+    letter-spacing: .08em;
+  }
+  .mirage-story .ms-overlay a.ms-open-lens {
+    padding-inline: .85rem;
+  }
+}
 @media (max-width: 359px) {
   .mirage-story .ms-overlay a.ms-mirage {
     display: none;

@@ -64,9 +64,13 @@ test('Watch Demo loads only on demand and recovers from an unavailable film', as
       body: url.endsWith('.jpg') ? '<svg xmlns="http://www.w3.org/2000/svg"/>' : '',
     })
   })
-  await page.setViewportSize({ width: 320, height: 568 })
+  await page.setViewportSize({ width: 360, height: 740 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await launch(page, '/')
+  const logo = await page.getByRole('button', { name: 'Mirage home' }).boundingBox()
+  const app = await page.getByRole('link', { name: 'Open app' }).boundingBox()
+  expect(app!.x - logo!.x - logo!.width).toBeGreaterThan(10)
+  await page.setViewportSize({ width: 320, height: 568 })
   const watch = page.getByRole('button', { name: 'Watch Demo' })
   await expect(watch).toBeInViewport({ ratio: 0.99999 })
   await expect(page.locator('video')).toHaveCount(0)
@@ -74,6 +78,7 @@ test('Watch Demo loads only on demand and recovers from an unavailable film', as
   await watch.click()
   const dialog = page.getByRole('dialog', { name: 'Mirage demo' })
   await expect(dialog).toBeInViewport({ ratio: 0.99999 })
+  await expect(dialog.getByRole('button', { name: 'Close demo' })).toBeFocused()
   await expect(dialog.getByRole('alert')).toContainText('The video could not load')
   expect(requests.some((url) => url.endsWith('.mp4'))).toBe(true)
   await expect(dialog.getByRole('link', { name: 'Download HD' })).toHaveAttribute(
