@@ -21,6 +21,7 @@ import {
 import { NetworkClient } from '../../packages/arena-client/transport'
 const origin = 'http://127.0.0.1:4210'
 const initial = process.argv.find((v) => v.startsWith('--resume='))?.slice(9)
+const split = process.argv.includes('--split')
 if (!process.argv.includes('--execute'))
   throw Error('Opt-in Devnet test only. Start the verified local preview before --execute.')
 const connection = new Connection(BASE, 'finalized')
@@ -48,6 +49,7 @@ if (room) {
   const proof = JSON.parse(readFileSync('evidence/arena/ui-' + room.toBase58() + '.json', 'utf8'))
   assert.equal(proof.room, room.toBase58())
   assert.equal(proof.signed[0].action, 'create')
+  assert.equal(proof.split ?? false, split, 'Resume with the original strategies.')
   const before = (await network.read(room)).room
   assert.equal(before.host, publicKeys[0])
   assert.equal(before.mode, 1)
@@ -68,6 +70,7 @@ function record(status: string) {
     program: PROGRAM.toBase58(),
     cluster: GENESIS,
     room: room.toBase58(),
+    split,
     signed,
     status,
   }
@@ -108,7 +111,10 @@ async function player(i: number) {
       room = roomAddress(id)
       cmd = { name: 'create', args: { id: [...id], mode: 1, capacity: 2 } }
     } else if (action === 'copy_order')
-      cmd = { name: 'copy_order', args: { strategy: 1, action_id: ix.data.readUInt32LE(9) } }
+      cmd = {
+        name: 'copy_order',
+        args: { strategy: split && i === 1 ? 2 : 1, action_id: ix.data.readUInt32LE(9) },
+      }
     else cmd = { name: action as Input['name'] }
     assert(room)
     const ref = codec.ix(cmd, key.publicKey, room)
@@ -191,11 +197,16 @@ try {
   await w.goto(url.replace('/play/', '/watch/'))
   if (check.room.phase < 2) await a.click('start', 'Start 60 seconds')
   if (check.room.phase < 3) {
+    if (split && !check.room.seats[1]?.action_id)
+      await b.page.locator('button.ar-lane.Harbor').click()
     await Promise.all(
       [a, b].map((user, i) =>
         check.room.seats[i]?.action_id
           ? null
-          : user.click('copy_order', /Sign binding copy.*Flash/),
+          : user.click(
+              'copy_order',
+              split && i === 1 ? /Sign binding copy.*Harbor/ : /Sign binding copy.*Flash/,
+            ),
       ),
     )
     await a.click('settle', 'Settle the round')
@@ -210,6 +221,16 @@ try {
   assert.equal(check.room.phase, 3)
   const owner = publicKeys.indexOf(check.room.winner)
   assert(owner >= 0)
+  if (split) {
+    assert.equal(owner, 0)
+    assert.deepEqual(
+      check.room.seats.map((s) => [s.strategy, s.rank, s.net]),
+      [
+        [1, 8, '50'],
+        [2, 1, '20'],
+      ],
+    )
+  } else assert.deepEqual(check.room.seats.map((s) => s.rank).sort(), [8, 9])
   if (check.room.asset === ZERO) await [a, b][owner].click('claim', 'Claim Devnet collectible')
   await [a, b][owner].page
     .getByText(/Core ownership confirmed/)

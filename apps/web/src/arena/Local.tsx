@@ -86,6 +86,7 @@ export function Local({ id, watch }: { id?: string; watch: boolean }) {
   const round = room ? state(room) : null
   const player = signer?.player
   const seated = !!player && round?.seats.includes(player)
+  const full = !!round && round.seats.length >= (room?.mode === 'ninth' ? 2 : 8)
   const ready = !!player && round?.ready.includes(player)
   const active = round?.orders.find((o) => o.player === player)
   const api = location.hostname === '127.0.0.1'
@@ -103,8 +104,10 @@ export function Local({ id, watch }: { id?: string; watch: boolean }) {
     setRoom((old) =>
       old && (old.entries.length > next.entries.length || old.now > next.now) ? old : next,
     )
-    if (next.entries.some((item) => item.command.id === unresolved.current?.command.id))
+    if (next.entries.some((item) => item.command.id === unresolved.current?.command.id)) {
       unresolved.current = null
+      warn('')
+    }
     stale('')
   }
   useEffect(() => {
@@ -142,9 +145,9 @@ export function Local({ id, watch }: { id?: string; watch: boolean }) {
     if (!signer || busy) return
     pending(true)
     warn('')
+    let signed = unresolved.current
     try {
       const roomId = action === 'create' ? randomId() : id!
-      let signed = unresolved.current
       if (!signed) {
         signed = await signer.sign({
           scope: rules,
@@ -161,6 +164,8 @@ export function Local({ id, watch }: { id?: string; watch: boolean }) {
       if (signed.command.action === 'create') location.hash = '#/arena/room/' + next.id
       else update(next)
     } catch (e) {
+      // Polling can confirm an accepted signature before a lost POST response times out.
+      if (signed && !unresolved.current) return
       if (!(e instanceof TypeError) && !(e instanceof DOMException)) unresolved.current = null
       warn(e instanceof Error ? e.message : 'Room unavailable.')
     } finally {
@@ -252,15 +257,16 @@ export function Local({ id, watch }: { id?: string; watch: boolean }) {
             </section>
           </div>
         </>
-      ) : !room || !round ? (
+      ) : !room || !round || (!watch && !signer && !error) ? (
         <p role="status">Opening table…</p>
       ) : round.status === 'closed' ? (
         <>
           <Outcome
+            key={player}
             orders={round.orders}
             player={player}
             play={room}
-            retry={watch ? undefined : () => send('create')}
+            retry={watch || !seated || disabled ? undefined : () => send('create')}
           />
           <section className="panel">
             <h2>Local standings</h2>
@@ -327,10 +333,15 @@ export function Local({ id, watch }: { id?: string; watch: boolean }) {
                         ' #' +
                         active.fill.rank +
                         ' · Waiting for close'
-                      : watch
+                      : watch || !seated
                         ? 'Read-only feed'
                         : 'Quotes are indicative until accepted.'}
                   </p>
+                  {!watch && !seated && (
+                    <p>
+                      This round has started. <a href={'#/arena/spectate/' + id}>Watch instead</a>
+                    </p>
+                  )}
                 </>
               ) : (
                 <>
@@ -341,7 +352,13 @@ export function Local({ id, watch }: { id?: string; watch: boolean }) {
                   </p>
                   <Rules mode={room.mode} />
                   {!watch &&
-                    (!seated ? (
+                    (!seated && full ? (
+                      <p role="status">
+                        Room full. <a href={'#/arena/spectate/' + id}>Watch instead</a>
+                      </p>
+                    ) : !seated && !signer ? (
+                      <a href={'#/arena/spectate/' + id}>Watch instead</a>
+                    ) : !seated ? (
                       <button className="primary" disabled={disabled} onClick={() => send('join')}>
                         Sign to join
                       </button>
@@ -356,18 +373,22 @@ export function Local({ id, watch }: { id?: string; watch: boolean }) {
               )}
             </section>
             <section className="panel">
-              <h2>{round.start === null ? 'Invite players' : 'Accepted orders'}</h2>
+              <h2>{round.start === null ? (full ? 'Invite spectators' : 'Invite players') : 'Accepted orders'}</h2>
               <p className="ar-note" data-room-id={id}>
                 {id}
               </p>
               <div className="ar-actions">
-                <CopyLink hash={'#/arena/room/' + id} label="Copy invite" />
+                {round.start === null && !full && (
+                  <CopyLink hash={'#/arena/room/' + id} label="Copy invite" />
+                )}
                 <CopyLink hash={'#/arena/spectate/' + id} label="Watch link" />
               </div>
-              {!round.start && (
+              {round.start === null && (
                 <p>
-                  Open the invite in another browser profile. Anyone can ready up. No host is needed
-                  to close the round. An abandoned lobby expires in five minutes.
+                  {full
+                    ? 'All seats are taken. Share the watch link for a read-only view.'
+                    : 'Open the invite in another browser profile.'}{' '}
+                  No host is needed to close the round. An abandoned lobby expires in five minutes.
                 </p>
               )}
               {round.orders

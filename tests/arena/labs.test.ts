@@ -191,6 +191,7 @@ test('classifier uses only observable depth and faithfully replays its frozen de
 })
 test('historical replay uses every weekday in chronological order and no actual order book', () => {
   expect(history.source).toBe('European Central Bank')
+  expect(new Intl.DateTimeFormat('en', { timeZone: history.zone }).resolvedOptions().timeZone).toBe('Europe/Berlin')
   const move = historicalMove(0, 4, 'Flash')
   expect(move.exit).toBe((10050n * 10898n) / 10842n)
   expect(() => historicalMove(4, 0, 'Harbor')).toThrow()

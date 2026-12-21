@@ -21,7 +21,7 @@ const output =
       url,
       terms: 'https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html',
       market: 'EUR/USD',
-      zone: 'Europe/Frankfurt',
+      zone: 'Europe/Berlin',
       unit: 'USD per EUR',
       records,
     },

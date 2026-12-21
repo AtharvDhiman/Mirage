@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDownRight,
   ArrowRight,
@@ -12,16 +12,13 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/inter/index.css'
 import '@fontsource-variable/manrope/index.css'
+import { crowd, money, practice, quote, sequence, type Mode } from '../../../../packages/arena'
 import {
-  crowd,
-  money,
-  practice,
-  quote,
-  sequence,
-  type Mode,
-  type Order,
-} from '../../../../packages/arena'
-import { arenaRoute, verifyReceipt, type Recipe } from '../../../../packages/arena/receipt'
+  arenaRoute,
+  practiceUrl,
+  verifyReceipt,
+  type Recipe,
+} from '../../../../packages/arena/receipt'
 import { Lanes, Outcome, Rules } from './view'
 import './arena.css'
 
@@ -206,11 +203,11 @@ function Home() {
     </>
   )
 }
-function Practice({ preset }: { preset?: Recipe }) {
-  const [play, run] = useState<Recipe | undefined>(preset)
-  const [mode, rule] = useState<Mode>('ninth')
-  const [position, place] = useState<Recipe['position']>('late')
-  const [strategy, choose] = useState<Recipe['strategy']>('Flash')
+function Practice({ preset, replay }: { preset?: Recipe; replay: boolean }) {
+  const [play, run] = useState<Recipe | undefined>(replay ? preset : undefined)
+  const [mode, rule] = useState<Mode>(preset?.mode ?? 'ninth')
+  const [position, place] = useState<Recipe['position']>(preset?.position ?? 'late')
+  const [strategy, choose] = useState<Recipe['strategy']>(preset?.strategy ?? 'Flash')
   const [explain, more] = useState(false)
   const at = mode === 'ninth' ? 1 : 27000
   const before = sequence([
@@ -227,9 +224,10 @@ function Practice({ preset }: { preset?: Recipe }) {
         player="You"
         play={play}
         retry={() => {
-          if (preset) location.hash = '#/arena/practice'
+          const nextPosition = play.position === 'late' ? 'early' : 'late'
+          if (replay) location.hash = practiceUrl({ ...play, position: nextPosition }, 'practice')
           else {
-            place(play.position === 'late' ? 'early' : 'late')
+            place(nextPosition)
             run(undefined)
             window.scrollTo(0, 0)
             document.querySelector<HTMLElement>('.ar-screen')?.focus({ preventScroll: true })
@@ -261,6 +259,9 @@ function Practice({ preset }: { preset?: Recipe }) {
               {mode === 'ninth' ? '60' : '33'}s · Paused
             </span>
           </div>
+          <p className="ar-note">
+            Select Flash or Harbor, choose who acts first, then copy one unit.
+          </p>
           <Lanes orders={before} selection={strategy} onPick={choose} />
           <button className="ar-explain" onClick={() => more(!explain)} aria-expanded={explain}>
             <CircleHelp /> Why does the last cheap unit matter?
@@ -293,7 +294,13 @@ function Practice({ preset }: { preset?: Recipe }) {
             </span>
             <strong>{money(next.entry!.gross)}</strong>
           </div>
-          <button className="primary" onClick={() => run({ strategy, position, mode })}>
+          <button
+            className="primary"
+            onClick={() => {
+              window.scrollTo(0, 0)
+              run({ strategy, position, mode })
+            }}
+          >
             Copy {strategy} <ArrowRight />
           </button>
           <p className="ar-note">
@@ -307,11 +314,8 @@ function Practice({ preset }: { preset?: Recipe }) {
   )
 }
 function Verify() {
-  const [result, set] = useState<{
-    play: Recipe | import('../../../../packages/arena').Room
-    orders: Order[]
-    detail: string
-  }>()
+  const [result, set] = useState<Awaited<ReturnType<typeof verifyReceipt>>>()
+  const request = useRef(0)
   const [msg, warn] = useState('')
   return (
     <>
@@ -328,12 +332,17 @@ function Verify() {
               const file = e.target.files?.[0]
               e.target.value = ''
               if (!file) return
+              const token = ++request.current
               set(undefined)
-              warn('')
+              warn('Checking the receipt…')
               try {
                 if (file.size > 100000) throw Error()
-                set(await verifyReceipt(await file.text()))
+                const checked = await verifyReceipt(await file.text())
+                if (token !== request.current) return
+                set(checked)
+                warn('')
               } catch {
+                if (token !== request.current) return
                 warn('Receipt mismatch or invalid file. Local Arena receipts only.')
               }
             }}
@@ -346,7 +355,15 @@ function Verify() {
           Inspect a Devnet room <ArrowUpRight />
         </a>
       </div>
-      {result && <Outcome orders={result.orders} play={result.play} />}
+      {result && (
+        <Outcome
+          key={request.current}
+          orders={result.orders}
+          play={result.play}
+          player={'entries' in result.play ? undefined : 'You'}
+          source={result.source}
+        />
+      )}
     </>
   )
 }
@@ -370,7 +387,7 @@ function Screen({ hash }: { hash: string }) {
       return <Verify />
     case 'practice':
     case 'replay':
-      return <Practice preset={route.play} />
+      return <Practice preset={route.play} replay={name === 'replay'} />
     case 'local':
     case 'room':
     case 'spectate':
@@ -386,7 +403,7 @@ function Screen({ hash }: { hash: string }) {
     case 'watch':
     case 'play':
     case 'standings':
-      return <Network view={name} room={id} />
+      return <Network view={name} room={id} preset={route.preset} />
   }
 }
 class Recover extends Component<{ children: ReactNode }, { bad: boolean }> {
@@ -439,11 +456,26 @@ function App() {
             <ScanLine />
             Lens
           </a>
-          <details key={hash}>
+          <details
+            key={hash}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && event.currentTarget.open) {
+                event.currentTarget.open = false
+                event.currentTarget.querySelector('summary')?.focus()
+              }
+            }}
+          >
             <summary>
               Menu <ArrowDownRight />
             </summary>
-            <div>
+            <div
+              onClick={(event) => {
+                if ((event.target as Element).closest('a')) {
+                  const menu = event.currentTarget.closest('details')
+                  if (menu) menu.open = false
+                }
+              }}
+            >
               {routes.map(([text, path]) => (
                 <a key={path} href={'#/arena/' + path}>
                   {text}

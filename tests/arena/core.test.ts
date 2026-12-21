@@ -206,3 +206,27 @@ test('safe practice links carry choices and no editable scores or arbitrary RPC'
     'Local replay only',
   )
 })
+test('rematch links contain only permitted practice choices or Devnet room settings', () => {
+  const recipe = { mode: 'classic', strategy: 'Harbor', position: 'early' } as const
+  expect(arenaRoute(practiceUrl(recipe, 'practice'))).toEqual({ name: 'practice', play: recipe })
+  for (const mode of [0, 1, 2, 3]) {
+    for (const capacity of [2, 4, 8]) {
+      expect(arenaRoute('#/arena/create/' + mode + '-' + capacity)).toEqual(
+        mode === 1 && capacity !== 2 ? null : { name: 'create', preset: { mode, capacity } },
+      )
+    }
+  }
+  for (const path of [
+    'create/1-3',
+    'create/3-1',
+    'create/2-9',
+    'create/4-2',
+    'create/01-2',
+    'create/1-2-3',
+    'create/0-3?extra=1',
+    'practice/unknown-Flash-late',
+    'practice/ninth-Flash-early-0',
+  ]) {
+    expect(arenaRoute('#/arena/' + path)).toBeNull()
+  }
+})

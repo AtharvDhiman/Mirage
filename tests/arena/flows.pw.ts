@@ -91,6 +91,13 @@ test('two isolated device signers race for the last unit, reload and replay from
   await expect(button(w, 'Sign to join')).toHaveCount(0)
   await button(b, 'Sign to join').click()
   await expect(button(b, 'Ready')).toBeEnabled()
+  await w.goto(base + '/room/' + id)
+  await expect(w.getByText(/Room full/)).toBeVisible()
+  await expect(button(w, 'Sign to join')).toHaveCount(0)
+  await expect(button(w, 'Copy invite')).toHaveCount(0)
+  await w.getByRole('link', { name: 'Watch instead' }).click()
+  await expect(w).toHaveURL(base + '/spectate/' + id)
+  await expect(button(w, 'Watch link')).toBeVisible()
   await b.reload()
   await Promise.all([button(a, 'Ready').click(), button(b, 'Ready').click()])
   for (const p of [a, b, w]) {
@@ -101,9 +108,19 @@ test('two isolated device signers race for the last unit, reload and replay from
   await expect(w.getByRole('heading', { name: 'Round replay' })).toBeVisible()
   for (const p of [a, b]) await expect(p.locator('h1')).toContainText('Your result')
   const outcomes = await Promise.all([a, b].map((p) => p.locator('h1 span').textContent()))
-  expect(outcomes.sort()).toEqual(['+$0.50', '−$0.50'])
-  await a.reload()
-  await expect(a.locator('h1')).toContainText('Your result')
+  expect([...outcomes].sort()).toEqual(['+$0.50', '−$0.50'])
+  // Reload both profiles. Each replay should resume at its own accepted order,
+  // even when the room arrives before the asynchronous device identity.
+  await Promise.all([a.reload(), b.reload()])
+  for (const [i, p] of [a, b].entries()) {
+    await expect(p.locator('h1')).toContainText('Your result')
+    await expect(p.locator('h1 span')).toHaveText(outcomes[i]!)
+    await expect(p.getByRole('slider', { name: 'Replay sequence' })).toHaveValue(
+      outcomes[i] === '+$0.50' ? '8' : '9',
+    )
+    await expect(p.locator('.ar-result-line small')).toHaveText(outcomes[i]!)
+  }
+  await expect(button(w, 'Rematch')).toHaveCount(0)
   const ev = w.waitForEvent('download')
   await button(w, 'Receipt').click()
   const content = await readFile(await (await ev).path(), 'utf8')

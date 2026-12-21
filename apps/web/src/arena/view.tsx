@@ -213,14 +213,16 @@ export function Outcome({
   player,
   play,
   retry,
+  source = __REVISION__,
 }: {
   orders: Order[]
   player?: string
   play: Recipe | Room
   retry?: () => void
+  source?: string
 }) {
   const self = orders.find((o) => o.player === player)
-  const [index, set] = useState(self?.seq ?? orders.length)
+  const [index, set] = useState(self?.seq ?? orders.find((o) => !o.simulated)?.seq ?? orders.length)
   const current = orders[index - 1]
   const room = 'entries' in play
   const alternative = alternate(orders, index)
@@ -241,7 +243,7 @@ export function Outcome({
       timeline.current.scrollLeft = el.offsetLeft - timeline.current.clientWidth / 2
   }, [index])
   const hash = room ? '#/arena/spectate/' + play.id : practiceUrl(play)
-  const focus = self ?? orders.find((o) => !o.simulated) ?? current
+  const focus = self ?? (current.simulated ? undefined : current)
   return (
     <div className="ar-outcome">
       <div className="ar-heading">
@@ -327,7 +329,9 @@ export function Outcome({
           </p>
           <h2>
             {current.strategy} #{current.fill.rank}{' '}
-            <span className="cool">{current.fill.outcome}</span>
+            <span className={(current.fill.net ?? 0n) < 0n ? 'warm' : 'cool'}>
+              {current.fill.outcome}
+            </span>
           </h2>
           <dl>
             {[
@@ -397,7 +401,7 @@ export function Outcome({
           onClick={() =>
             save(
               'mirage-arena.json',
-              new Blob([JSON.stringify(receipt(play, __REVISION__), null, 2)], {
+              new Blob([JSON.stringify(receipt(play, source), null, 2)], {
                 type: 'application/json',
               }),
             )
@@ -405,7 +409,7 @@ export function Outcome({
         >
           <Download /> Receipt
         </button>
-        <button onClick={() => card(orders, focus, room)}>
+        <button disabled={!focus} onClick={() => focus && card(orders, focus, room)}>
           <Download /> Performance card
         </button>
         <CopyLink hash={hash} label="Share replay" />

@@ -61,9 +61,14 @@ import {
 import './network.css'
 declare const __REVISION__: string
 
-type Props = { room?: string; view: 'create' | 'join' | 'watch' | 'standings' | 'play' }
+type Props = {
+  room?: string
+  view: 'create' | 'join' | 'watch' | 'standings' | 'play'
+  preset?: { mode: number; capacity: number }
+}
 type WalletOptions = Parameters<Parameters<typeof wallets>[0]>[0]
 const root = '#/arena/'
+const rematch = (r: Room) => root + 'create/' + r.mode + '-' + r.capacity
 const storage = new Map<string, TxRef[]>()
 const scenario = [
   'Every three seconds one simulated order enters Flash, then Harbor, before orders on that tick. Arrivals end at 57 seconds.',
@@ -233,7 +238,7 @@ function Board({ client }: { client: NetworkClient }) {
   const [mode, pick] = useState(1),
     [month, time] = useState(''),
     [lookup, find] = useState(''),
-    [page, turn] = useState(0)
+    [requestedPage, turn] = useState(0)
   const [error, warn] = useState(''),
     [loading, loadingSet] = useState(false)
   const data = useMemo(
@@ -241,6 +246,7 @@ function Board({ client }: { client: NetworkClient }) {
     [list, mode, month],
   )
   const mine = data.rows.findIndex((v) => v.wallet === lookup.trim())
+  const page = Math.max(0, Math.min(requestedPage, Math.ceil(data.rows.length / 8) - 1))
   async function load() {
     loadingSet(true)
     warn('')
@@ -264,8 +270,8 @@ function Board({ client }: { client: NetworkClient }) {
         </button>
       </div>
       <p className="an-hint">
-        One result per settled room. Closed net summed across wallets’ own orders. Ties use trophy
-        count, earliest settlement, then address. No solo, unresolved, local or simulated results.
+        One result per settled room. Closed net summed across wallets’ own orders. Ties use round
+        wins, earliest settlement, then address. No solo, unresolved, local or simulated results.
         One wallet can represent more than one person.
       </p>
       <div className="an-steps">
@@ -338,7 +344,10 @@ function Board({ client }: { client: NetworkClient }) {
                 #{page * 8 + i + 1} · {compact(v.wallet)} · {money(v.profit, true)}
               </summary>
               <address>{v.wallet}</address>
-              <small>{v.wins} trophies earned</small>
+              <small>
+                {v.wins} {v.wins === 1 ? 'round win' : 'round wins'} · {v.rooms.length}{' '}
+                {v.rooms.length === 1 ? 'result' : 'results'}
+              </small>
               {v.rooms.map((a) => (
                 <div key={a}>
                   <a href={root + 'watch/' + a}>Watch {compact(a)} ↗</a>
@@ -516,6 +525,7 @@ function Results({
     ),
   )
   const seat = rows[index]
+  const sale = seat && r.mode === 2 ? r.lab.sales[r.seats.indexOf(seat)] : undefined
   useEffect(() => {
     if (wallet) {
       const current = rows.findIndex((v) => v.wallet === wallet)
@@ -555,8 +565,29 @@ function Results({
   }
   return (
     <section className="panel an-grid">
-      <span className="eyebrow">Settled · {MODES[r.mode]}</span>
-      <h2>{r.winner === ZERO ? 'No eligible trophy' : compact(r.winner) + ' leads'}</h2>
+      <span className="eyebrow">
+        {finalized ? 'Settled' : 'Provisional'} · {MODES[r.mode]}
+      </span>
+      <h2>
+        {r.winner === ZERO
+          ? 'No eligible trophy'
+          : compact(r.winner) + (finalized ? ' won' : ' leads')}
+      </h2>
+      {r.winner === ZERO ? (
+        <small>
+          {rows.length < 2
+            ? 'At least two wallets must submit orders to qualify.'
+            : rows.some((v) => v.status === 4)
+              ? 'An unresolved position prevents a trophy.'
+              : 'No player closed with a positive result.'}
+        </small>
+      ) : r.asset === ZERO ? (
+        <small>
+          {finalized
+            ? 'Collectible unclaimed. Only the winning wallet can claim it.'
+            : 'Claims open after the round is finalized on Solana.'}
+        </small>
+      ) : null}
       {seat ? (
         <>
           <label>
@@ -578,6 +609,11 @@ function Results({
           <small>
             Sequence {seat.seq} · {when(seat.accepted_at)} · After this entry
           </small>
+          {sale?.sequence ? (
+            <small>
+              Exit #{sale.sequence} · {when(sale.observed)} · {money(BigInt(seat.exit))} proceeds
+            </small>
+          ) : null}
           <div className="an-steps">
             {(['Flash', 'Harbor'] as const).map((name) => {
               const used = before(r, seat, name) + Number(side(seat) === name)
@@ -652,7 +688,7 @@ function Results({
           Download Devnet receipt
         </button>
         <CopyLink hash={root + 'watch/' + s.address} label="Copy spectator link" />
-        <a href={root + 'create'}>Rematch ↗</a>
+        <a href={rematch(r)}>Rematch ↗</a>
       </div>
       {note && <small role="status">{note}</small>}
     </section>
@@ -717,15 +753,17 @@ function Extra({ r }: { r: Room }) {
     return (
       <div>
         <strong>
-          {r.lab.scenario
-            ? 'Draw ' +
-              r.lab.scenario +
-              ' · ' +
-              [0, 8, 4, 12, 16][r.lab.scenario] +
-              ' cheap Flash units'
-            : r.lab.draw_at
-              ? 'Waiting for the VRF callback'
-              : 'Draw after all players are ready'}
+          {r.phase === 4
+            ? 'Random round cancelled'
+            : r.lab.scenario
+              ? 'Draw ' +
+                r.lab.scenario +
+                ' · ' +
+                [0, 8, 4, 12, 16][r.lab.scenario] +
+                ' cheap Flash units'
+              : r.lab.draw_at
+                ? 'Waiting for the VRF callback'
+                : 'Draw after all players are ready'}
         </strong>
         <details>
           <summary>VRF evidence</summary>
@@ -742,23 +780,46 @@ function Extra({ r }: { r: Room }) {
   if (r.mode !== 2) return null
   const show = (value: number) =>
     '$' + Math.trunc(value / 1e8) + '.' + String(value % 1e8).padStart(8, '0')
+  // Observations are stored by seat. Each strategy consumes bids in accepted sale order.
+  const exits = r.seats
+    .map((seat, i) => ({ seat, observation: r.lab.sales[i] }))
+    .filter(({ observation }) => observation.sequence > 0)
+    .sort((a, b) => a.observation.sequence - b.observation.sequence)
   return (
     <div>
       <strong>
         MagicBlock SOL/USD ·{' '}
-        {r.lab.opening.price ? show(r.lab.opening.price) : 'Awaiting opening sample'}
+        {r.lab.opening.price
+          ? 'Opened at ' + show(r.lab.opening.price)
+          : r.phase === 4
+            ? 'Round cancelled'
+            : 'Awaiting opening sample'}
       </strong>
+      {exits.length > 0 && (
+        <div>
+          <h3>Accepted exits</h3>
+          {exits.map(({ seat, observation }) => (
+            <div className="an-entry" key={observation.sequence}>
+              <span>
+                #{observation.sequence} · {compact(seat.wallet)} · {side(seat)}
+                <small>Sold at {when(observation.observed)}</small>
+              </span>
+              <strong>{money(BigInt(seat.exit))}</strong>
+            </div>
+          ))}
+        </div>
+      )}
       <details>
         <summary>Oracle observations</summary>
         <address>{FEED.toBase58()}</address>
-        {r.lab.opening.published > 0 && <small>Open · {when(r.lab.opening.published)}</small>}
-        {r.lab.sales.map((v, i) =>
-          v.observed ? (
-            <small key={i}>
-              {compact(r.seats[i].wallet)} · {show(v.price)} · {when(v.published)}
-            </small>
-          ) : null,
+        {r.lab.opening.published > 0 && (
+          <small>Open · published {when(r.lab.opening.published)}</small>
         )}
+        {exits.map(({ observation: v }) => (
+          <small key={v.sequence}>
+            Sale #{v.sequence} · {show(v.price)} · published {when(v.published)}
+          </small>
+        ))}
         <small>
           Modeled bids step from $100.50 to $100 after one Flash exit and $100.20 to $99.95 after
           four Harbor exits. The SOL/USD move scales the bid by up to 5%.
@@ -767,11 +828,11 @@ function Extra({ r }: { r: Room }) {
     </div>
   )
 }
-export function Network({ room, view }: Props) {
+export function Network({ room, view, preset }: Props) {
   const [client, init] = useState<NetworkClient>()
   const [state, show] = useState<Snapshot>()
-  const [mode, pick] = useState(1),
-    [capacity, count] = useState(2),
+  const [mode, pick] = useState(preset?.mode ?? 1),
+    [capacity, count] = useState(preset?.capacity ?? 2),
     [choice, draft] = useState(1)
   const [busy, wait] = useState(false),
     [message, note] = useState(''),

@@ -130,14 +130,19 @@ export function arenaRoute(hash: string) {
     return { name, id }
   if ((name === 'room' || name === 'spectate') && idSchema.safeParse(id).success)
     return { name, id }
-  if (name === 'replay' && id) {
+  if (name === 'create' && id && /^[0-3]-[2-8]$/.test(id)) {
+    const [mode, capacity] = id.split('-').map(Number)
+    if (mode === 1 && capacity !== 2) return null
+    return { name, preset: { mode, capacity } }
+  }
+  if ((name === 'replay' || name === 'practice') && id) {
     const [mode, strategy, position, ...rest] = id.split('-')
     const p = recipe.safeParse({ mode, strategy, position })
     if (!rest.length && p.success) return { name, play: p.data }
   }
   return null
 }
-export function practiceUrl(play: Recipe) {
+export function practiceUrl(play: Recipe, page: 'practice' | 'replay' = 'replay') {
   if (!strategies.includes(play.strategy)) throw Error('Unknown strategy.')
-  return '#/arena/replay/' + [play.mode, play.strategy, play.position].join('-')
+  return '#/arena/' + page + '/' + [play.mode, play.strategy, play.position].join('-')
 }

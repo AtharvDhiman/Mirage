@@ -69,14 +69,19 @@ const usd = (c: bigint | null) =>
       String((c < 0n ? -c : c) % 100n).padStart(2, '0')
 const clock = () => Math.floor(Date.now() / 1000)
 const utc = (sec: number) => new Date(sec * 1000).toISOString().slice(11, 19) + ' UTC'
-function useNow(active: boolean) {
+function useNow(active: boolean, until?: number) {
   const [time, tick] = useState(clock)
   useEffect(() => {
     if (!active) return
-    tick(clock())
-    const id = setInterval(() => tick(clock()), 500)
+    const update = () => {
+      const now = clock()
+      tick(now)
+      if (until !== undefined && now >= until) clearInterval(id)
+    }
+    const id = setInterval(update, 500)
+    update()
     return () => clearInterval(id)
-  }, [active])
+  }, [active, until])
   return time
 }
 function Export({ mode, data }: { mode: Mode; data: unknown }) {
@@ -175,10 +180,11 @@ function Meter({ n, max, name }: { n: number; max: number; name: string }) {
     </div>
   )
 }
-function Ranked({ name }: { name: string }) {
+function Ranked({ mode }: { mode: 2 | 3 }) {
   return (
     <p>
-      For signed decisions choose {name} in <a href="#/arena/create">Create room ↗</a>.
+      For signed decisions, play {mode === 2 ? 'Timed market' : 'Random scenario'} on Devnet.{' '}
+      <a href={'#/arena/create/' + mode + '-2'}>Create room ↗</a>
     </p>
   )
 }
@@ -334,7 +340,7 @@ function Historical() {
       right={
         <>
           <div className="eyebrow">Historical rates · simulated fills</div>
-          <h2>What changes by Friday?</h2>
+          <h2>What changes by {Number(list[end].day.slice(-2))} June?</h2>
           <p>
             Flash enters ninth at $101. Harbor enters first at $100. The exit bid moves in
             proportion to the reference rate, rounded down to cents. No actual orders or depth are
@@ -432,7 +438,7 @@ function Draw() {
             In a ranked room all seats lock first. One authenticated callback must arrive within 60
             seconds, or the room can be cancelled. There is no second draw.
           </p>
-          <Ranked name="the random scenario" />
+          <Ranked mode={3} />
         </>
       }
     />
@@ -448,18 +454,22 @@ function Market() {
   const [error, warn] = useState(''),
     [busy, waiting] = useState(false)
   const [strategy, select] = useState<Strategy>('Flash')
-  const now = useNow(!!open)
-  const result = open
-    ? replayMarket(open, orders, Math.max(now, open.observed, orders.at(-1)?.quote.observed ?? 0))
-    : null
+  // Practice finishes at the player's sale. A rival still holding a unit at that
+  // instant stays open in the saved snapshot, even after the wall clock advances.
+  const sale = orders.find((o) => o.actor !== 'script' && o.side === 'exit')
+  const deadline = open ? open.observed + 60 : undefined
+  const time = useNow(!!open && !sale, deadline)
+  const now =
+    sale?.quote.observed ?? Math.min(deadline ?? time, Math.max(time, tick?.observed ?? 0))
+  const result = open ? replayMarket(open, orders, now) : null
   const remaining = result ? Math.max(0, result.deadline - now) : 60
   const seat = result?.positions.find((p) => p.actor === key.current?.actor)
   const ended = remaining === 0 || seat?.status === 'closed'
   const rival = result?.positions.find((p) => p.actor === 'script')
   const sold = result?.sold[strategy] ?? 0
-  const stale = !!tick && now - tick.published > 20
+  const stale = !ended && !!tick && now - tick.published > 20
   const fakeBid =
-    tick && open && remaining && !stale ? sellValue(open.price, tick.price, strategy, sold) : null
+    tick && open && !ended && !stale ? sellValue(open.price, tick.price, strategy, sold) : null
   async function act(step: 'start' | 'copy' | 'exit' | 'rival' | 'refresh') {
     waiting(true)
     warn('')
@@ -473,8 +483,9 @@ function Market() {
         return
       }
       if (!open || !key.current) return
-      if (quote.observed >= open.observed + 60)
-        throw Error('Round closed. Any unsold unit is unresolved.')
+      if (quote.observed >= open.observed + 60) throw Error('Round closed.')
+      if (tick && (quote.published < tick.published || quote.slot < tick.slot))
+        throw Error('The reference quote moved backwards.')
       if (step === 'refresh') {
         setTick(quote)
         return
@@ -509,11 +520,14 @@ function Market() {
           {tick && open ? (
             <>
               <p>
-                Opening reference {rate(open)}. Last sample {utc(tick.published)} ·{' '}
-                {stale ? 'stale' : 'published time'}. Each action fetches a new observation.
+                Opening reference {rate(open)}. Last sample published at {utc(tick.published)}.
+                {!ended &&
+                  (stale
+                    ? ' Price is stale. Update to see a bid.'
+                    : ' Each action fetches a new observation.')}
               </p>
               <div className="lab-split">
-                <b>{remaining}s left</b>
+                <b>{sale ? 'Round finished' : ended ? 'Time expired' : remaining + 's left'}</b>
                 {!ended && (
                   <button disabled={busy} onClick={() => void act('refresh')}>
                     Update price <RefreshCw />
@@ -521,12 +535,14 @@ function Market() {
                 )}
               </div>
               <Meter n={8 - sold} max={8} name={strategy + ' sell units left'} />
-              <p>
-                Next modeled bid {usd(fakeBid)}.{' '}
-                {strategy === 'Flash'
-                  ? 'Only the first sale has a $100.50 base. The rest start at $100.'
-                  : 'First four sales start at $100.20, then $99.95.'}
-              </p>
+              {!ended && (
+                <p>
+                  Next modeled bid {usd(fakeBid)}.{' '}
+                  {strategy === 'Flash'
+                    ? 'Only the first sale has a $100.50 base. The rest start at $100.'
+                    : 'First four sales start at $100.20, then $99.95.'}
+                </p>
+              )}
             </>
           ) : (
             <>
@@ -548,7 +564,7 @@ function Market() {
               spread information. The RPC supplies price only. Mirage models every depth level.
             </p>
           </details>
-          {error && <p role="alert">{error}</p>}
+          {error && !ended && <p role="alert">{error}</p>}
         </>
       }
       right={
@@ -564,12 +580,22 @@ function Market() {
                     : strategy + ' · one unit'}
               </h2>
               <Result entry={seat.entry} exit={seat.exit} net={seat.net} />
+              {rival?.status === 'closed' ? (
+                <p>The scripted rival sold first at {usd(rival.exit)}.</p>
+              ) : sale ? (
+                <p>
+                  You sold first. The replay stops at your exit with the scripted rival still
+                  holding.
+                </p>
+              ) : null}
               {!ended && (
                 <>
-                  <p>
-                    A scripted rival joined behind you. Sell first, or let the rival take one bid
-                    and compare the next price.
-                  </p>
+                  {rival?.status === 'open' && (
+                    <p>
+                      A scripted rival joined behind you. Sell first, or let the rival take one bid
+                      and compare the next price.
+                    </p>
+                  )}
                   <div className="lab-row">
                     <button disabled={busy} className="primary" onClick={() => void act('exit')}>
                       Sign early exit
@@ -620,6 +646,7 @@ function Market() {
           {ended && (
             <div className="lab-row">
               <button
+                disabled={busy}
                 onClick={() => {
                   setOpen(null)
                   setOrders([])
@@ -630,10 +657,10 @@ function Market() {
               >
                 Reset
               </button>
-              <Export mode="market" data={{ source, open, orders, result }} />
+              <Export mode="market" data={{ source, open, orders, result, snapshotAt: now }} />
             </div>
           )}
-          <Ranked name="manual exits" />
+          <Ranked mode={2} />
         </>
       }
     />
@@ -814,7 +841,7 @@ function Sealed() {
     [probing, setProbing] = useState(false)
   const own = useRef<Saved | null>(null),
     bot = useRef<Saved | null>(null)
-  const now = useNow(!!game && !picks)
+  const now = useNow(!!game && !picks, game ? expires(game.room) : undefined)
   const expired = !!game && !picks && now >= expires(game.room)
   function reset() {
     setGame(null)
@@ -980,6 +1007,17 @@ function Sealed() {
                     <p>No score. Both commitments and reveals are required.</p>
                   ) : picks ? (
                     <>
+                      {!game.solo && own.current && (
+                        <label>
+                          Share your reveal with the other seat
+                          <input
+                            readOnly
+                            value={own.current.reveal.choice + '.' + own.current.reveal.salt}
+                            onFocus={(e) => e.currentTarget.select()}
+                          />
+                          Keep this round open until the other seat has verified your reveal.
+                        </label>
+                      )}
                       {(['A', 'B'] as const).map((seat, i) => {
                         const choice = picks[seat]
                         const fill = forecast(
