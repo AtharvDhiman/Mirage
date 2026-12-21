@@ -1,8 +1,8 @@
 {
   "schema": "mirage.arena.mobile-wallet.v1",
-  "checkedAt": "2026-12-21T10:57:24.047Z",
-  "app": "a6146c7c47e230e0da908e317cf811d5d9a68d00",
-  "site": "bc2b3a4975e17bd0a39315bcd51f7660978ff2ed",
+  "checkedAt": "2026-12-21T11:30:00.164Z",
+  "app": "a54b2b726d9ec7a182bd417c50ceac09904abae5",
+  "site": "8ab2fc9f1c3c7f353c9f7e0907a69c0a15fb383a",
   "casebook": {
     "source": "e5714591dbdb0dc70ba89e6c495dc369e90edf70",
     "published": "a234bc9f57d7e6fe6493fc19a17cd34ad7bd7213",
@@ -19,9 +19,9 @@
     ]
   },
   "tests": {
-    "start": "2026-12-21T10:51:22.9933231Z",
-    "end": "2026-12-21T10:52:56.2221560Z",
-    "unit": 107,
+    "start": "2026-12-21T11:24:24.4160902Z",
+    "end": "2026-12-21T11:26:39.5722472Z",
+    "unit": 109,
     "arenaBrowser": 27,
     "commands": [
       "npm run typecheck",
@@ -80,10 +80,10 @@
     "assets": {
       "mirage_arena.json": "588c266812380bef07f8b1512e107cee5db103c67f1b816444cd1858029d40fc",
       "ARENA-NOTICES.txt": "d2fca46b6b6b735b86214e0efd1d67deadca97acf26446c9a73b3c7957082e6d",
-      "assets/arena-DezE9Pyj.js": "c678958a4ec5f0d946f638c137edb9088598706fcb5adf9f04f3dcd9a325c0d9",
       "assets/arena-DZ4PX81D.css": "9048b5093e8f319c1779a8bfe07055784eb6dde6a84723487c9ee367b889c5e3",
+      "assets/arena-GmJ3xFLP.js": "1e71ca746bb1d9fbbe9a0e60c7264435e3374073b678eb2d59e76a5020629cde",
       "assets/esm-D04sZ9C_.js": "35d71be2f873e3f53af26e6f21298ebf239568e7e3b63a938199b04ed0049875",
-      "assets/index.browser.esm-BHKlCTRP.js": "baa004e5065f69144049d3523f0a4089821b75bbfefb370e2eb6452da1ef3b95",
+      "assets/index.browser.esm-ow2ikBLr.js": "0e91d1b718c4162814e5266b62348fb97b71bfd3175636884c7245793da232ad",
       "assets/inter-cyrillic-ext-wght-normal-msQlbvh4.woff2": "3dbdfc81234bd786067d769931f1d0906c68d28680f642b5a3f2de7b46abb0fe",
       "assets/inter-cyrillic-wght-normal-2agz58b6.woff2": "1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c",
       "assets/inter-greek-ext-wght-normal-B3KD7d9_.woff2": "9f4d457df581f97116a801ebbb317f42fd18c15362ac63622dcd783d757de798",
@@ -91,23 +91,23 @@
       "assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2": "8bfb02595f5ea5b0869793008207c2b3cd9f8bebb4760c53f761c23c5d80b110",
       "assets/inter-latin-wght-normal-B-_oQOMI.woff2": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90",
       "assets/inter-vietnamese-wght-normal-DhWuCktV.woff2": "b3d4ae8f6a279afbc6693def1554dfdd725aa35e3fef0ded09e227c644a858be",
-      "assets/Lab-BmlMMpco.js": "263814f6b4efc86aa576a55f7029d3e71871debc2bd31f6e167e1b4bffd18a1d",
+      "assets/Lab-Ge33Bi7E.js": "668b5b200042ce8963ecf3c26470c2b5969b61a3431aab47ae3222c5fd3407bc",
       "assets/Lab-s5XLF2Gx.css": "faf3199612ee1bf99d0e819a9b18bad9649e501e99b6b9c98b70b0e3405a907b",
-      "assets/Local-Btvn1KLR.js": "ad147958aeac98d154fa99aa7baa16ca97e308f2681854e821a2d30762b36b69",
+      "assets/Local-C9XfqUFL.js": "0d6243924d264af8abf93b9c93d5043c8182b10e27eaf1a39b6a6b2637c9ce39",
       "assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2": "447c49583b1b735cc6f566151db1d24354cec41076c55dd98455cfbde9e806c1",
       "assets/manrope-greek-wght-normal-DYTlBpHj.woff2": "e507c109c31789b33994646b457ee288639324516357250607c9b1398186e069",
       "assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2": "2f7335119075b2079f1d882530bbc18728461612bf90743203d73a74a48f4d9b",
       "assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2": "8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e",
       "assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2": "dbf64d973b3987844df30992c93f47d24ac8935ee8c9b1e320942aeb1b367703",
-      "assets/Network-CsUYnbhT.js": "cd18dca77b6e69bc688027342ca47fa3feb5681aed5111685a2d20b0e7b3a372",
       "assets/Network-D9zUXJxF.css": "7b158771ef13a0680995aa39d3647c61b56b4c93738a8516df8a9e50d5337686",
-      "assets/private-Bs99VsCF.js": "c8df39f993afaca1319d30b3cd7e66e95f9f5672e1ed65fe79483ff9ecb26991",
-      "assets/privateRoom-uM3VOgoV.js": "b4bbf68da1284d6abd04d5651ad8f9aff13b725277c8870fc48cc4681a74612c",
-      "assets/Proof-D0MuZNIs.js": "7e971d17788cd08be0a11a915fccfbf8ec4bbbe5dee9f66965732c4deae4e2cf",
-      "assets/receipt-DmpGcd8l.js": "bf13c4bbc239fd07d61fb8fc9f0f9c217d43d0271aefd8197e319c7326321b2b",
-      "assets/refresh-cw-Do2Z-hF5.js": "62f5dcc36939e10fbc32b758ce8d85501ad294cb4c4abf94666ab978cb3fce5b",
-      "assets/transport-ZRRMtlPJ.js": "9ce4b573b4bd2afd893006175f2446bacea6501f62e53b340baed58020dbddfb",
-      "index.html": "bd377a752f34853c0cc806b7716877f8ed38476626f14f9185e33a658655e6fe"
+      "assets/Network-DOMfHT00.js": "7c0a09b0ca699f04fb8c5b2b1f62bb06b2d9fdac8825122f71f19ab3d5244074",
+      "assets/private-CIIhjlV-.js": "08275083f8c1592751693481cb9d565c8bdaa8add237b56b40750f24630b1638",
+      "assets/privateRoom-C4DHnH8R.js": "afcc93d61ed16b2a0df7b5633da3d2343f46e897f5476f24778e14f4694da60c",
+      "assets/Proof-nU57R6Ds.js": "4ddecd3f9850be8562fe18e985f865a91e1bb950d51f0e032faf8a61cc255593",
+      "assets/receipt-qHKxwZKO.js": "e352e53ad648c1a0363995516cd92875bf3647de4cf867aa34dce15e22fe2355",
+      "assets/refresh-cw-CWJlLKXv.js": "df3b4537168c3555a2a7f937ca7de6a2a6a92f02a13de75c1901c2badc7ab455",
+      "assets/transport-D9bPYgbY.js": "a144dea7f171e09c8043310b7b2ea109e080e1e849bcd63e87b49626b732378a",
+      "index.html": "9a8e9824d87ed4f6e8ef1035709fa557f6adaa7725dbfd2407c28c919cd01746"
     },
     "observations": [
       "Verified 30 asset hashes at https://atharvdhiman.github.io/Mirage/arena/",
@@ -139,14 +139,24 @@
     "phantom": {
       "connection": true,
       "signingRequested": true,
-      "memoSignatureStatus": "no signed response observed",
-      "scope": "Local extension test on a single memo using the Arena Wallet Standard adapter. No transaction broadcast."
+      "memoSignatureStatus": "verified",
+      "verifiedAt": "2026-12-21T11:25:32.514Z",
+      "scope": "Local Chrome extension on Solana Devnet. The Arena Wallet Standard adapter requested a signature on one memo with an explicit compute budget. The signed message matched byte for byte and all required signatures verified in the tab.",
+      "memo": "Mirage Arena Devnet check",
+      "computeUnitPriceMicroLamports": 0,
+      "computeUnitLimit": 200000,
+      "broadcast": false,
+      "initialFailure": "Phantom inserted compute budget instructions in the original request, which failed strict message comparison. The corrected client sets both values before any signature.",
+      "disconnected": true
     },
     "unverified": [
       "Physical device performance",
       "Native Solflare",
-      "Native wallet in a ranked match",
-      "Native Phantom signature completion"
+      "Native wallet in a ranked match"
+    ],
+    "releaseChecks": [
+      "360 px. Isolated release requested price 0, limit 200000 and one create instruction. Unsigned response rejected. No external requests.",
+      "1366 px. Isolated release requested price 0, limit 200000 and one create instruction. Unsigned response rejected. No external requests."
     ]
   }
 }
