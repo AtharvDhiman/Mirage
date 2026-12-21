@@ -179,9 +179,18 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    import argparse
+    import webbrowser
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--open", action="store_true", help="Open Lens in the default browser.")
+    args = parser.parse_args()
     if not (DIST / "index.html").is_file():
         raise SystemExit("Build the site with npm run build before starting Mirage Lens.")
     with Server(ADDRESS, Handler) as server:
+        print(f"Mirage Lens on {ORIGIN}/  |  Ctrl+C to stop", flush=True)
+        if args.open:
+            webbrowser.open(ORIGIN + "/")
         try:
             server.serve_forever()
         except KeyboardInterrupt:

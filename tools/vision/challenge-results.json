@@ -1,0 +1,37 @@
+{
+  "reversed": {
+    "strategy": "Flash",
+    "net": "+2.00",
+    "filled": 20,
+    "total": 100,
+    "raw": "{\n    \"strategy\": \"Flash\",\n    \"net\": \"+2.00\",\n    \"filled\": 20,\n    \"total\": 100\n}"
+  },
+  "ticket": {
+    "strategy": "Harbor",
+    "net": "+7.40",
+    "filled": 37,
+    "total": 37,
+    "raw": "{\n    \"strategy\": \"Harbor\",\n    \"net\": \"+7.40\",\n    \"filled\": 37,\n    \"total\": 37\n}"
+  },
+  "blurred": {
+    "strategy": "Flash",
+    "net": "-2.00",
+    "filled": 20,
+    "total": 100,
+    "raw": "{\n    \"strategy\": \"Flash\",\n    \"net\": \"-2.00\",\n    \"filled\": 20,\n    \"total\": 100\n}",
+    "quality": [
+      "blur",
+      "low-resolution"
+    ]
+  },
+  "clipped": {
+    "strategy": "Harbor",
+    "net": null,
+    "filled": 37,
+    "total": 37,
+    "raw": "{\n    \"strategy\": \"Harbor\",\n    \"net\": \"+$\",\n    \"filled\": 37,\n    \"total\": 37\n}",
+    "quality": [
+      "edge"
+    ]
+  }
+}

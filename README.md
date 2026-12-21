@@ -1,19 +1,18 @@
-# Mirage
+# Mirage Lens
 
-**One signal. Who gets filled?**
+**Can a shared scorecard be reproduced?** Lens checks fictional Flash and Harbor screenshots against an independent order-book simulation. A $2.00 gain on a screenshot can turn into a $2.00 loss when you run the same strategy and crowd size.
 
-A competition organizer can rank trading signals by one person's paper return. That leaves out the people who arrive after the cheapest offers disappear. Mirage gives every strategy its own finite book, sends the entire crowd through it in order, and tests whether those buyers could get out an hour later.
+[Try Lens](https://atharvdhiman.github.io/Mirage/) · [Run VisionPsy2 locally](tools/vision/README.md) · [Seven measured examples](tools/vision/RESULTS.md) · [DoraHacks draft](submission/DORAHACKS.md) · [Submission status](submission/READINESS.md)
 
-## Two ways to try Mirage
+1. Select **Flipped sign** and expand **Raw answer**. QVAC VisionPsy2-850M read the positive amount shown on the image.
+2. Choose **Compare with replay**. See which fields differ and compare the model output with your edits and the simulator.
+3. Try **Cropped amount**. Confirm what you can see and leave missing values blank. **Download report** gives you a printable HTML record without the screenshot or its filename.
 
-| Experience | What to try now | Run the integration locally |
-| --- | --- | --- |
-| [Mirage Pulse](https://atharvdhiman.github.io/Mirage/#/pulse) | Play one 20-arrival round and tap when Harbor first takes the lead. Practice uses a simulated clock. | [SmartSpectra setup, consent and privacy](docs/PULSE.md) · Requires an adult, webcam and a developer key with available free credits |
-| [Mirage Lens](https://atharvdhiman.github.io/Mirage/#/lens) | Review three recorded QVAC answers. Check the masked amount against the replay. | [VisionPsy2-850M setup](tools/vision/README.md) · [Raw outputs and evaluation](tools/vision/RESULTS.md) |
+The public site and standalone file replay seven recorded model answers. Any new PNG or JPEG can be reviewed manually in your browser. For a fresh AI reading, follow the [local setup](tools/vision/README.md), then run **Start-Lens.cmd** on Windows. Select an image from disk and press **Read image**. No account, API key, paid service or wallet is needed. Use fictional scorecards. A match only indicates agreement with this simulation.
 
-[Submission status](submission/READINESS.md) · [DEV draft](submission/DEV.md) · [DoraHacks draft](submission/DORAHACKS.md)
+## Behind the comparison
 
-The public site runs the simulator and examples in the browser. Only the separate loopback servers can process a new image or start a consenting player's camera. Both experiences use fictional orders. No wallet, blockchain deployment or market data subscription is needed.
+The simulation follows the crowd after the cheapest offers disappear. It gives each strategy a separate finite order book, fills each order in sequence, and checks whether buyers could sell an hour later.
 
 ![Mirage comparing Flash and Harbor at 100 hypothetical followers](submission/ASSETS/comparison.png)
 
@@ -25,7 +24,7 @@ The default branch, [`codex/source`](https://github.com/AtharvDhiman/Mirage/tree
 
 For offline use, [build the project](#run-from-source) and double-click `dist/Mirage.html`. The viewer works without an account, API key or wallet.
 
-Scroll through the four chapters or choose one from the menu. The readout shows how much Flash and Harbor earn or lose **as a group** at the current follower count. Click the readout to open **Compare** at that exact count. The figures come from the same synthetic replay in both views.
+Open [Story](https://atharvdhiman.github.io/Mirage/#/mirage). Scroll through the four chapters or choose one from the menu. The readout shows how much Flash and Harbor earn or lose **as a group** at the current follower count. Click the readout to open **Compare** at that exact count. The figures come from the same synthetic replay in both views.
 
 | Chapter | What to try |
 | --- | --- |
@@ -38,7 +37,8 @@ The browser draws the scenes locally and uses Canvas 2D if WebGL 2 is unavailabl
 
 | View | Route |
 | --- | --- |
-| Mirage (default at `/`) | [`#/mirage`](http://127.0.0.1:5173/#/mirage) |
+| Mirage Lens (default at `/`) | [`#/lens`](http://127.0.0.1:5173/#/lens) |
+| Story | [`#/mirage`](http://127.0.0.1:5173/#/mirage) |
 | Signal casebook | [`#/casebook/07`](http://127.0.0.1:5173/#/casebook/07) |
 | Compare | [`#/compare`](http://127.0.0.1:5173/#/compare) |
 
@@ -46,7 +46,7 @@ Older `#/northline` links redirect to `#/mirage`.
 
 ## Explore the Signal casebook
 
-Choose **Menu → Casebook**. Each spread pairs a line chart with a circular diagram of orders. With motion enabled, move the lens over the chart to inspect results at different follower counts. Drag the lens on touch screens. With motion off, choose **Open replay** to inspect each count in Compare. Use the arrow keys, the numbered links or a swipe outside the book to change cases.
+In Story, choose **Menu → Casebook**. Each spread pairs a line chart with a circular diagram of orders. With motion enabled, move the lens over the chart to inspect results at different follower counts. Drag the lens on touch screens. With motion off, choose **Open replay** to inspect each count in Compare. Use the arrow keys, the numbered links or a swipe outside the book to change cases.
 
 | Case | Starting crowd | Question to investigate |
 | --- | ---: | --- |
@@ -58,7 +58,7 @@ Choose **Menu → Casebook**. Each spread pairs a line chart with a circular dia
 
 ## Try the replay in a minute
 
-Choose **Start replay** on the home screen or go straight to [Compare on the local server](http://127.0.0.1:5173/#/compare).
+Choose **Start replay** in Story or go straight to [Compare on the local server](http://127.0.0.1:5173/#/compare).
 
 1. With one follower, Flash gains $0.50 and Harbor gains $0.20. Press **Try 100 followers**. Flash now loses $2 while Harbor gains $8. Click **Jump to 12** to find the first reversal, then return to 100.
 2. Expand **Why did the winner change?** or select Flash's losses. Rank 9 pays $101 and sells at $100.50. Rank 21 misses the trade because the next offer is $102. Check the $101 limit.
@@ -134,4 +134,4 @@ npm run leaderboard -- 1 60
 
 Before publishing, review the [third-party notices](docs/NOTICES.md) and confirm the owner's approval and rights for the code, branding, any market data and submission materials.
 
-The earlier Elysium materials are archived separately from the Pulse and Lens entries. The public site runs the synthetic demo. The [RPC probe](evidence/chain-probe.json) observed advancing blocks on Elysium Testnet 99801. No supported native spot call was established. Only the local adapter was used. The CoinGecko relay is implemented, but no approved API credential was available. Observed sponsor evidence, native deployment, registration and award eligibility remain open. The static release used no funds or blockchain transactions.
+The earlier Elysium materials are archived separately from the Lens prototype. The public site runs the synthetic demo. The [RPC probe](evidence/chain-probe.json) observed advancing blocks on Elysium Testnet 99801. No supported native spot call was established. Only the local adapter was used. The CoinGecko relay is implemented, but no approved API credential was available. Observed sponsor evidence, native deployment, registration and award eligibility remain open. The static release used no funds or blockchain transactions.

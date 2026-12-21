@@ -30,11 +30,11 @@ async function launch(page: Page, url: string) {
   await expect(page).toHaveTitle(/Mirage/)
 }
 
-test('The Mirage story opens first and lets a user rotate the book and enter Compare', async ({
+test('The Mirage story opens by its own route and lets a user rotate the book and enter Compare', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 960, height: 620 })
-  await launch(page, '/')
+  await launch(page, '/#/mirage')
   await expect(page.locator('.ms-prompt')).toBeVisible({ timeout: 8000 })
   await page.getByRole('button', { name: 'Order book' }).click()
   await expect(main(page)).toHaveAttribute('data-view', '2', { timeout: 12000 })
@@ -55,7 +55,7 @@ test('Offline file has four chapters on a phone and offers opt-in audio and the 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.context().setOffline(true)
-  await launch(page, pathToFileURL(resolve('dist/Mirage.html')).href)
+  await launch(page, pathToFileURL(resolve('dist/Mirage.html')).href + '#/mirage')
   await expect(canvas(page)).toHaveAttribute('data-renderer', /^(webgl2|canvas)$/)
   const sound = page.getByRole('button', { name: 'Enable sound' })
   await expect(sound).toHaveAttribute('aria-pressed', 'false')
@@ -81,7 +81,7 @@ test('Offline file has four chapters on a phone and offers opt-in audio and the 
   await page.getByRole('dialog').getByRole('link', { name: 'Casebook' }).click()
   await expect(page.getByRole('button', { name: 'Open replay' })).toBeVisible({ timeout: 9000 })
   await page.getByRole('link', { name: 'Mirage home' }).click()
-  await expect(main(page)).toHaveAttribute('data-ready', 'true', { timeout: 15000 })
+  await expect(page.locator('.mirage-lens')).toBeVisible()
 })
 
 test('A lost graphics context can fall back to Canvas without losing the current chapter', async ({

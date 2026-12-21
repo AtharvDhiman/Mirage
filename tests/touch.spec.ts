@@ -60,6 +60,8 @@ test('reverse a queue swipe and return to a scrollable home page', async ({ page
   await expect.poll(() => scroll(page)).toBe(0)
   await expect(rank).toHaveText('1')
   await link(page, 'Mirage home').tap()
+  await expect(page.locator('.mirage-lens')).toBeVisible()
+  await page.getByRole('link', {name:'Story',exact:true}).tap()
   await expect(page.locator('.mirage-story')).toHaveAttribute('data-ready', 'true', {
     timeout: 15000,
   })

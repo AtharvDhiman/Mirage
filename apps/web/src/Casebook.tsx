@@ -126,7 +126,7 @@ export function Casebook({ initial, onOpen }: Props) {
     >
       <div className="case-frame">
         <div className="case-mast">
-          <a className="case-brand" href="#/mirage" aria-label="Mirage home">
+          <a className="case-brand" href="#/lens" aria-label="Mirage home">
             <img src="./mirage.svg" width="39" height="36" alt="" />
             MIRAGE
           </a>

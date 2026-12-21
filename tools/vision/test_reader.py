@@ -1,11 +1,19 @@
 """Small offline checks for the extraction boundary. No model download needed."""
 
+from contextlib import redirect_stdout
+from io import StringIO
 import json
+import sys
 import unittest
+from unittest.mock import patch
+
+from PIL import Image
 
 if __package__:
+    from . import reader
     from .reader import HERE, parse_answer, read_card
 else:
+    import reader
     from reader import HERE, parse_answer, read_card
 
 
@@ -51,6 +59,49 @@ class ReaderTests(unittest.TestCase):
         for data in (b"", b"not a PNG", bytes(8 * 1024 * 1024 + 1)):
             with self.assertRaises(ValueError):
                 read_card(data)
+
+    def test_hidden_rgb_and_metadata_do_not_enter_the_model_image(self):
+        with Image.new("RGBA", (48, 32), (255, 0, 0, 0)) as source:
+            source.info["comment"] = "unrelated text"
+            source.putpixel((1, 1), (0, 255, 0, 0))
+            source.putpixel((2, 2), (42, 51, 77, 255))
+            image = reader.visible_image(source)
+        self.assertEqual(image.mode, "RGB")
+        self.assertEqual(image.info, {})
+        self.assertEqual(image.getpixel((0, 0)), (18, 18, 20))
+        self.assertEqual(image.getpixel((1, 1)), (18, 18, 20))
+        self.assertEqual(image.getpixel((2, 2)), (42, 51, 77))
+
+    def test_quality_flags_on_controlled_cards(self):
+        expected = {
+            "flash": [],
+            "harbor": [],
+            "covered": [],
+            "reversed": [],
+            "ticket": [],
+            "blurred": ["blur", "low-resolution"],
+            "clipped": ["edge"],
+        }
+        for name, flags in expected.items():
+            with self.subTest(name), Image.open(HERE / "examples" / f"{name}.png") as card:
+                self.assertEqual(reader.quality_flags(reader.visible_image(card)), flags)
+        with Image.new("RGB", (420, 240), "#aaaaaa") as blank:
+            self.assertIn("low-contrast", reader.quality_flags(blank))
+
+    def test_cli_default_set_and_all_layouts(self):
+        original = {"covered", "flash", "harbor"}
+        all_cards = original | {"reversed", "ticket", "blurred", "clipped"}
+        for args, names in (([], original), (["--all"], all_cards)):
+            output = StringIO()
+            with (
+                self.subTest(args),
+                patch.object(sys, "argv", ["reader.py", *args]),
+                patch.object(reader, "read_card", return_value={}) as read,
+                redirect_stdout(output),
+            ):
+                reader.main()
+                self.assertEqual(set(json.loads(output.getvalue())), names)
+                self.assertEqual(read.call_count, len(names))
 
 
 if __name__ == "__main__":

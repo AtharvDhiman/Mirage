@@ -96,9 +96,41 @@ def _engine():
     return torch, processor, model
 
 
+def visible_image(source):
+    """Flatten the same background as the browser. Discard hidden RGB and metadata."""
+    from PIL import Image, ImageOps
+
+    layer = ImageOps.exif_transpose(source).convert("RGBA")
+    image = Image.new("RGB", layer.size, "#121214")
+    image.paste(layer, mask=layer.getchannel("A"))
+    image.thumbnail((960, 960), Image.Resampling.LANCZOS)
+    return image
+
+
+def quality_flags(image):
+    """Review cues only. Avoid interpreting a sharp border as a readable value."""
+    import numpy as np
+
+    g = np.asarray(image.convert("L"), dtype=np.int32)
+    detail = (4 * g[1:-1, 1:-1] - g[1:-1, 2:] - g[1:-1, :-2]
+              - g[2:, 1:-1] - g[:-2, 1:-1])
+    strips = [g[1, 10:-10], g[-2, 10:-10], g[10:-10, 1], g[10:-10, -2]]
+    edge = sum(np.count_nonzero(abs(line[2:] - line[:-2]) > 40) for line in strips)
+    issues = []
+    if np.mean(detail ** 2) < 65:
+        issues.append("blur")
+    if image.width < 400 or image.height < 200:
+        issues.append("low-resolution")
+    if edge >= 3:
+        issues.append("edge")
+    if np.ptp(g) < 65:
+        issues.append("low-contrast")
+    return issues
+
+
 def read_card(image_bytes: bytes) -> dict:
     """Accept one limited-size still image. No paths, URLs or metadata enter the prompt."""
-    from PIL import Image, ImageOps
+    from PIL import Image
 
     if not image_bytes or len(image_bytes) > 8 * 1024 * 1024:
         raise ValueError("Choose a single image up to 8 MiB.")
@@ -113,11 +145,10 @@ def read_card(image_bytes: bytes) -> dict:
                 or getattr(source, "is_animated", False)
             ):
                 raise ValueError("Choose a single, tightly cropped scoreboard.")
-            image = ImageOps.exif_transpose(source).convert("RGB")
-            image.thumbnail((960, 960), Image.Resampling.LANCZOS)
-            image.info.clear()
+            image = visible_image(source)
     except (OSError, Image.DecompressionBombError) as exc:
         raise ValueError("Choose a valid PNG, JPEG or WebP image.") from exc
+    quality = quality_flags(image)
     with LOCK:
         torch, processor, model = _engine()
         messages = [
@@ -144,7 +175,10 @@ def read_card(image_bytes: bytes) -> dict:
                 skip_special_tokens=True,
                 clean_up_tokenization_spaces=False,
             )
-        return parse_answer(raw)
+        result = parse_answer(raw)
+        if quality:
+            result["quality"] = quality
+        return result
 
 
 def main():
@@ -152,6 +186,7 @@ def main():
     parser.add_argument(
         "--download", action="store_true", help="Only fetch pinned model files."
     )
+    parser.add_argument("--all", action="store_true", help="Read all example layouts.")
     parser.add_argument("paths", nargs="*", type=Path)
     args = parser.parse_args()
     if args.download:
@@ -166,7 +201,9 @@ def main():
             max_workers=2,
         )
         return
-    cards = args.paths or sorted((HERE / "examples").glob("*.png"))
+    directory = HERE / "examples"
+    cards = args.paths or (sorted(directory.glob("*.png")) if args.all else
+                           [directory / (n + ".png") for n in ("covered", "flash", "harbor")])
     results = {card.stem: read_card(card.read_bytes()) for card in cards}
     print(json.dumps(results, indent=2))
 

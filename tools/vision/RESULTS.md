@@ -1,8 +1,8 @@
-# Mirage Lens · PRE-EVENT baseline
+# Mirage Lens · Pre-event evaluation
 
-**20 December 2026 · Three controlled, fictional cards.** These measurements document work that predates the event. They cover one layout and two strategies. They do not estimate general screenshot accuracy.
+**December 2026 · Seven controlled, fictional cards.** All seven readings predate the January event. The model transcribed 26 fully visible fields correctly after normalization. On the two incomplete amounts, the model returned one explicit `null` and one fragment that the parser rejected. The seven comparisons yielded four matches, one discrepancy and two incomplete readings. This small test covers two simulated strategies and cannot estimate accuracy on general screenshots.
 
-## What the model saw
+## Original baseline · 20 December 2026
 
 [The renderer](cards.mjs) drew three 704 × 448 PNG scoreboards in Chromium. Each says “Synthetic replay”. A striped rectangle replaces the net amount in the third card. There are no hidden digits under it. The reader passed an RGB image first and the following instruction second. It supplied no filename, replay parameters, reference values or answer choices.
 
@@ -16,11 +16,11 @@
 
 **Manual review** found 11 matching visible fields after normalization and one appropriate abstention. No manual data corrections were needed. The replay value for the covered net was never used to fill the blank. To complete that comparison a reviewer needs an unobscured source. None of these checks verify the origin or authenticity of a screenshot.
 
-## Original decoded answers
+### Original decoded answers
 
 [CLI capture](results.json) preserves each response in `raw`. The parser only normalizes a well-formed signed amount and count strings after generation.
 
-### Flash
+#### Flash
 
 ```json
 {
@@ -31,7 +31,7 @@
 }
 ```
 
-### Harbor
+#### Harbor
 
 ```json
 {
@@ -42,7 +42,7 @@
 }
 ```
 
-### Covered
+#### Covered
 
 ```json
 {
@@ -53,6 +53,23 @@
 }
 ```
 
+## Four additional cards
+
+[The second renderer](challenges.mjs) changes the label order, paper color, dimensions, blur and crop. The original prompt and model stay fixed. The repeated run of the three baseline cards produced the same decoded text. Each link below opens the actual input. The [saved responses](challenge-results.json) preserve decoded text in `raw`, the parser's fields and any separate image warnings.
+
+| Input | Expected from the image | Original model answer, in field order | Review and final check |
+| --- | --- | --- | --- |
+| [Flipped sign](examples/reversed.png) | Flash · +$2.00 · 20 of 100 | `Flash`, `+2.00`, `20`, `100` | Keep the plus sign. The replay returns −$2.00 and 20 fills. **Figures differ** because the signs are opposite. |
+| [Compact layout](examples/ticket.png) | Harbor · +$7.40 · 37 of 37 | `Harbor`, `+7.40`, `37`, `37` | No edits. The replay returns +$7.40 and 37 fills. **Both figures match**. |
+| [Blurred receipt](examples/blurred.png) | Flash · −$2.00 · 20 of 100 | `Flash`, `-2.00`, `20`, `100` | Review the sign and counts after `blur` and `low-resolution` warnings. No edits. Replay gives −$2.00 and 20 fills. **Both figures match**. |
+| [Cropped amount](examples/clipped.png) | Harbor · unreadable amount · 37 of 37 | `Harbor`, `+$`, `37`, `37` | The `edge` warning prompts review. The parser rejects the fragment and leaves the amount blank. Replay gives +$7.40 and 37 fills. **Incomplete reading**. |
+
+No reviewer changed a data field in these four cases. A correct transcription can expose a wrong claim. The flipped-sign card intentionally reports a gain. The model copied that claim and the independent simulation exposed the discrepancy. The checker uses strategy and followers as inputs and compares only the amount and fill count.
+
+**Difficult case for QVAC Research.** The cropped card retains the currency prefix but loses the complete amount. We expected `null` for the net. VisionPsy2 returned `"+$"`, which contains no complete number. It would help if the model distinguished a visible prefix from a legible value and consistently abstained on partial currency fields. A partly cropped minus sign with every digit intact could still yield a plausible but incorrect amount.
+
+**Image checks.** The reader flattens transparency onto the preview background, then checks sharpness, size, contrast and changes near the frame boundary. These deterministic cues request human review. They provide no model confidence estimate and can miss blur or flag a decorative border. Neither warnings nor simulation results supply missing values to the reader.
+
 ## Independent replay check
 
 From the repository root after `npm ci`, run the following in PowerShell. The engine reports net amounts in cents.
@@ -61,7 +78,7 @@ From the repository root after `npm ci`, run the following in PowerShell. The en
 @'
 import { replay } from './packages/engine/index.ts'
 import { sample } from './packages/data/index.ts'
-for (const [strategy, n] of [['Flash',100], ['Harbor',100], ['Flash',12]]) {
+for (const [strategy, n] of [['Flash',100], ['Harbor',100], ['Flash',12], ['Harbor',37]]) {
   const row = replay(sample(strategy, 'crossing')).at(n)
   console.log(strategy, n, row.net, row.filled)
 }
@@ -72,6 +89,7 @@ for (const [strategy, n] of [['Flash',100], ['Harbor',100], ['Flash',12]]) {
 Flash 100 -200n 20
 Harbor 100 800n 80
 Flash 12 200n 12
+Harbor 37 740n 37
 ```
 
 ## Reproduction and feedback
@@ -80,4 +98,4 @@ Flash 12 200n 12
 
 Generation used greedy decoding, a 96-token limit and `enable_thinking=False`. Transformers warned that the processor ignored this option. The pinned [chat template](https://huggingface.co/qvac/VisionPsy2-850M/blob/f394118eec4441c9a3f3e282402778f550ca8241/chat_template.jinja) unconditionally inserts an empty thinking block. PyTorch used reference kernels for convolution and gated delta attention. Other runtimes can produce different text or latency.
 
-The hidden field worked on this clear mask. A partly cropped minus sign is a harder untested case because the remaining digits can look valid. The two clean answers also differ in currency formatting. A useful follow-up would score missing signs and abstentions separately across partial masks, compression and unfamiliar layouts. Until then, keep the signed amount visible beside the source during review.
+Run `.tmp/vision/Scripts/python.exe -B tools/vision/reader.py --all` from the repository root after setup. Compare the decoded answers by filename against both JSON captures. Future tests should vary compression, fonts and sign visibility on independently produced cards. Keep any later measurements separate from this pre-event run.

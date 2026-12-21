@@ -1,4 +1,12 @@
-# Mirage verification
+# Mirage Lens verification
+
+The [VisionPsy2 evaluation](../tools/vision/RESULTS.md) records the inputs, model readings and independent comparisons. Follow the [reader instructions](../tools/vision/README.md) to run a fresh local measurement. The [static viewer](https://atharvdhiman.github.io/Mirage/) uses recorded outputs for its seven examples and manual entry for new images.
+
+For each release check the [browser workflow](../tests/labs.spec.ts) and [deployment checklist](DEPLOY.md#github-pages-release). Verify clean, flipped, masked, cropped and blurred inputs. Check that a reviewer can clear uncertain figures and that the downloaded report preserves their corrections alongside the original answer. A matching comparison checks the simulation’s figures only.
+
+## Historical simulator evidence
+
+The measurements below refer to earlier builds. The [DoraHacks checklist](../submission/READINESS.md) covers the current project and its pending January evaluation.
 
 **20 December 2026 UTC · Mirage.** Local checks finished at 05:17:58. The [machine report](../evidence/verification.json) records commands, exit codes and elapsed times. The [manifest](../evidence/manifest.json) binds 17 artifacts to source revision `c78b0dc0`. The [captioned walkthrough](../submission/REHEARSAL.webm) starts at `#/casebook/07`, opens a replay and lasts [176.36 seconds](../evidence/recording.json). All scenarios use synthetic data. The demo runs without a viewer account, payment or live trade. The owner’s GitHub account hosted the static site.
 
@@ -6,9 +14,7 @@ Windows x64, 12 logical cores, Node 22.19.0, npm 11.6.2, TypeScript 5.9.3, Vite 
 
 ## Mirage story, Casebook and replay verification
 
-On 20 December 2026 a follow-up `npm run check` passed 54 unit tests, 20 local contract test groups and 54 browser tests. The browser cases include mobile layouts, delayed receipt imports, shared links, oversized Lens images, Pulse scoring and stalled sessions. Separate checks covered the Node bridge, DirectShow adapter and local framing preview using mock inputs. These checks do not establish a stable reading on a physical camera. The earlier evidence below describes its own source revision.
-
-The later [Pulse update](DEPLOY.md#github-pages-release) passed 54 unit tests, 15 Node bridge and frame tests, eight Python worker tests and six targeted browser tests. Two simulated sensor rounds produced distinct crossings and correct scores. Stopped sessions showed no score. A Windows test passed 32 synthetic 720p frames through the local pipe and closed the worker. None of those checks measures a real pulse.
+A follow-up run on 20 December 2026 passed 54 unit tests, 20 local contract checks and 54 browser tests on the then-current build. The cases included mobile layouts, delayed receipt imports, shared links and oversized Lens images.
 
 Run `npm run evidence` to regenerate the offline checks, browser captures, examples and slides and validate the saved walkthrough. Use `npm run demo:record` after a build to record a new walkthrough. The table gives UTC start times on 20 December.
 
@@ -30,7 +36,7 @@ Run `npm run evidence` to regenerate the offline checks, browser captures, examp
 | 05:15:23 | `npm run test:e2e` | 0 | 45 passed |
 | 05:17:54 | `npm run deck` | 0 | 5 slides and share image |
 
-**Pulse and Lens.** The [browser checks](../tests/labs.spec.ts) exercise mobile practice by tap and keyboard, a mocked loopback socket with consent, stale signal, recovery and stop, all three offline Lens examples and axe WCAG A/AA scans. The game tests cover each round and rate limits. Six separate bridge tests and a SmartSpectra 3.5.0 native module load passed without a camera session. A real sensor reading and video remain unverified. The opt-in recorder was tested in camera-free mode. Five reader and seven HTTP tests passed in Python. The real local VisionPsy2 model ran on the [three pre-event cards](../tools/vision/RESULTS.md). The loopback service returned the same raw answers for Flash, Harbor and the covered card. A browser recording of the first and last checks played through in Chromium at 1440 × 900, 46.84 s, 1,171 frames.
+**Original Lens baseline.** Five reader tests and seven HTTP tests passed in Python. The local VisionPsy2 model ran on the [three original pre-event cards](../tools/vision/RESULTS.md). The loopback service returned the same raw answers for Flash, Harbor and the covered card. An early browser recording of the first and last checks played through in Chromium at 1440 × 900, 46.84 s, 1,171 frames.
 
 **Mobile interaction.** The [touch suite](../tests/touch.spec.ts) sends browser-level swipes, reverses the pinned queue, pans the draggable Evidence scene, and returns to a scrollable home page. In a separate comparison, Chromium emulated a 390 × 844 touch device at DPR 3 with 3× CPU throttling on AMD Radeon D3D11. A scripted scroll reached 1,200 CSS pixels or the bottom and returned. The table shows one paired run of the standalone viewer before and after the touch changes. These are requestAnimationFrame samples on a PC, sensitive to background load. They do not establish a physical phone frame rate.
 
@@ -54,7 +60,7 @@ The Compare to Run lab change first appeared at 89 ms, down from 105 ms. Its sin
 
 **Integrated models.** [Five browser tests](../tests/explore.spec.ts) check natural scroll in both directions, drag, keyboard control, the shared URL, edited caps, invalid inputs, imported signals, filtered scenarios and reduced motion. A 320×568 touch check keeps the canvas above the scrolling content. The [queue tests](../tests/depth.spec.ts) cover the two 100-place boards alongside the graph and cards. The controls keep the selected comparison unchanged until the viewer applies a preview count.
 
-**Public site.** [Current deployment and signed-out checks](DEPLOY.md#github-pages-release) cover Pulse, Lens, scrolling and interactions on both layouts.
+**Public site.** See [previous releases](DEPLOY.md#previous-releases) for the deployed revisions and signed-out checks.
 
 **Before the mobile changes.** [Mirage](https://atharvdhiman.github.io/Mirage/) opened in fresh signed-out Chromium profiles at 1366×820 and an emulated 390×844. Both profiles reached all four animated landing chapters in WebGL 2 and opened Compare. All five dashboard routes showed the relevant scene immediately, reached their final step and returned to the initial state with reverse scrolling. Hard reload preserved the route. Casebook advanced to Case 08 and opened its replay. With animation enabled, each of the 200 rank buttons was the hit target at its center on both layouts. Both grids opened rank 9 by click or tap and rank 10 by keyboard. All 20 prior public file hashes matched the build. The previous 26-second local preview uses a stepped browser clock and passed playback and twelve seek checks. A separate desktop check covered the crossover, Case 09, ranks 9 and 21, a shared URL opened in a second context and a receipt download. The original matched on import and a copy with changed quantity was rejected.
 
@@ -77,7 +83,7 @@ The test sampled browser animation callbacks. The wheel measurement includes inp
 
 **Previous baseline.** The original local handoff remains in Git at `6d34025` and the first 3D release at `1d0980d`. Its clean install and build comparison used revision `33edcce` at 08:21 UTC. The earlier external checks below were retained. This UI change made no network calls to the sponsor or testnet.
 
-## Separate external gates from 19 December
+## Archived network checks from 19 December
 
 | UTC | Command or check | Exit | Meaning |
 | --- | --- | ---: | --- |

@@ -9,7 +9,7 @@ import { zipSync, unzipSync } from 'fflate'
 const group = (folder, names) => names.trim().split(/\s+/).map(name => folder + name)
 const allow = [
   ...group('', `
-    README.md START-HERE-HI.md Start-Pulse.cmd Check-Camera.cmd .env.example .gitattributes .gitignore .npmrc
+    README.md START-HERE-HI.md Start-Lens.cmd .env.example .gitattributes .gitignore .npmrc
     package.json package-lock.json eslint.config.js tsconfig.json
     vite.config.ts vitest.config.ts playwright.config.ts
   `),
@@ -22,10 +22,8 @@ const allow = [
     src/caseAura.ts src/caseInput.ts src/caseLens.ts src/Casebook.tsx
     src/casebook.css src/JournalBook.tsx src/ledger.css
   `),
-  ...group('apps/web/src/pulse/', 'Arena.tsx game.ts Pulse.tsx pulse.css'),
-  ...group('apps/web/src/lens/', 'examples.ts Lens.tsx lens.css'),
-  ...group('tools/presage/', 'package.json package-lock.json capture.mjs directshow.mjs frames.mjs frames.test.mjs webcam.py test_webcam.py preview.py test_preview.py server.mjs server.test.mjs smoke.mjs record.mjs start.ps1'),
-  ...group('tools/vision/', 'README.md RESULTS.md results.json cards.mjs reader.py requirements.txt serve.py test_server.py test_reader.py examples/covered.png examples/flash.png examples/harbor.png'),
+  ...group('apps/web/src/lens/', 'examples.ts Lens.tsx lens.css Optics.tsx review.ts report.ts'),
+  ...group('tools/vision/', 'README.md RESULTS.md results.json cards.mjs challenges.mjs challenge-results.json examples/blurred.png examples/clipped.png examples/ticket.png examples/reversed.png reader.py requirements.txt serve.py test_server.py test_reader.py examples/covered.png examples/flash.png examples/harbor.png'),
   ...group('apps/web/src/explore/', 'types.ts Explorer.tsx explore.css pages.css useChapterScroll.ts method.ts lab.ts receipt.ts history.ts'),
   ...group('apps/web/src/story/', `
     benchmark.ts compositor.ts market.ts story.css Story.tsx overlay.css
@@ -44,17 +42,17 @@ const allow = [
     local/evm.ts local/Rehearsal.sol
   `),
   ...group('tools/', 'benchmark.ts deck.ts doctor.mjs evidence.mjs handoff.mjs receipt.ts record.ts'),
-  ...group('tests/', 'labs.spec.ts pulse.test.ts touch.spec.ts casebook.spec.ts depth.spec.ts explore.spec.ts journey.spec.ts motion.spec.ts story.spec.ts'),
+  ...group('tests/', 'labs.spec.ts lens-report.test.ts lens-review.test.ts touch.spec.ts casebook.spec.ts depth.spec.ts explore.spec.ts journey.spec.ts motion.spec.ts story.spec.ts'),
   ...group('docs/', `
     ARCHITECTURE.md BUILD_LOG.md CHAIN.md COINGECKO.md DEPLOY.md ENABLE_EL1READ.md
-    PULSE.md METHOD.md NOTICES.md PRODUCT.md RULES.md THREAT_MODEL.md VERIFICATION.md
+    METHOD.md NOTICES.md PRODUCT.md RULES.md THREAT_MODEL.md VERIFICATION.md
   `),
   ...group('evidence/', `
     benchmark.json chain-history.json chain-local.json chain-probe.json
     manifest.json mirage-agent.json mirage-flash-100.json mirage-harbor-100.json
     recording.json verification.json
   `),
-  ...group('submission/', 'DEV.md DORAHACKS.md DEMO.md PITCH.md PITCH.html QA.md READINESS.md REHEARSAL.webm TAIKAI.md'),
+  ...group('submission/', 'DORAHACKS.md DEMO.md PITCH.md PITCH.html QA.md READINESS.md REHEARSAL.webm TAIKAI.md'),
   ...group('submission/ASSETS/', `
     comparison.png desktop.png mobile.png mobile-100.png rank-9.png stress.png
     share.png favicon.svg logo.svg
@@ -116,8 +114,6 @@ function inspect(name, data) {
   const scan = (name === 'package-lock.json'
     ? text.replace(/by contacting i@izs\.me"/,'by contacting package support"')
     : reviewed)
-    .replace(/^PRESAGE_API_KEY[=]replace_with_your_own_key\r?$/gm,'Example SDK setting')
-    .replace(/mailto:support@presagetech\.com/g,'Presage public support')
     .replace(/currency=usd&token[=](?:quote'|base'|' \+ side|\{base or quote\})/g,'pool-side')
   ensure(!text.includes('\u0000') && !blocked.some(pattern => pattern.test(scan)),bad)
   if (name === '.npmrc') {

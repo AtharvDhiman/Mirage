@@ -458,7 +458,7 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
             className="ms-logo"
             aria-label="Mirage home"
             type="button"
-            onClick={() => jump(0)}
+            onClick={() => {location.hash = '/lens'}}
           >
             <img src="./mirage.svg" alt="" />
             <span>Mirage</span>
@@ -468,7 +468,6 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
             {links}
           </nav>
           <div className="ms-labs">
-            <a href="#/pulse">Pulse</a>
             <a href="#/lens">Lens</a>
           </div>
           <a className="ms-mirage" href="#/compare" aria-label="Open app">
@@ -673,7 +672,6 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
               'History',
               'Method',
               'Casebook',
-              'Pulse',
               'Lens',
             ].map((name) => (
               <a

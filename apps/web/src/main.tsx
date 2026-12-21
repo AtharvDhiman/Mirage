@@ -33,12 +33,11 @@ import { SceneMotion } from './explore/Explorer'
 import { useDepth } from './depth'
 import './depth.css'
 import { Story } from './story/Story'
-import { Pulse } from './pulse/Pulse'
 import { Lens } from './lens/Lens'
-const experience = (): 'Pulse' | 'Lens' | null =>
-  location.hash === '#/pulse' ? 'Pulse' : location.hash === '#/lens' ? 'Lens' : null
+const experience = (): 'Lens' | null =>
+  ['', '#/', '#/lens'].includes(location.hash) ? 'Lens' : null
 
-const isStory = () => !location.hash || ['#/mirage', '#/northline'].includes(location.hash)
+const isStory = () => ['#/mirage', '#/northline'].includes(location.hash)
 
 function App() {
   const [extra, setExtra] = useState(experience)
@@ -146,7 +145,6 @@ function App() {
       share(url)
     }
   }
-  if (extra === 'Pulse') return <Pulse />
   if (extra === 'Lens') return <Lens />
   if (story) return <Story returning={returning} />
   if (journal !== null)
@@ -173,7 +171,7 @@ function App() {
       <div className="scroll-line" aria-hidden="true" />
       <header>
         <div className="shell top">
-          <a href="#/mirage" className="brand" aria-label="Mirage home">
+          <a href="#/lens" className="brand" aria-label="Mirage home">
             <img src="./mirage.svg" alt="" />
             Mirage
           </a>
@@ -301,7 +299,7 @@ function App() {
       </main>
       <footer className="shell depth-end">
         <div className="lab-links">
-          <a href="#/pulse">Pulse</a>
+          <a href="#/mirage">Story</a>
           <a href="#/lens">Lens</a>
         </div>
         <img src="./mirage.svg" alt="" />

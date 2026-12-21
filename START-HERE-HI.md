@@ -1,25 +1,44 @@
-# Mirage ko Windows par kaise chalayein
+# Mirage Lens kaise chalayein
 
-**One signal. Who gets filled?**
+[Mirage Lens kholiye](https://atharvdhiman.github.io/Mirage/). Ye Flash aur Harbor ke kalpanik scorecard ko simulator ke hisaab se milata hai. Iske liye wallet, API key, payment ya testnet ki zaroorat nahi hai.
 
-[Mirage ka live demo kholiye](https://atharvdhiman.github.io/Mirage/) ya [seedha Compare par jaiye](https://atharvdhiman.github.io/Mirage/#/compare). Saare trades kalpanik hain. Demo ke liye wallet, API key, card ya paise ki zaroorat nahi hai. Public website par synthetic replay hai. In dono entries ke liye testnet ki zaroorat nahi hai.
+## Ek minute mein demo
 
-## Dono competitions
+1. **Flipped sign** chuniye. Scorecard par +$2.00 likha hai. **Raw answer** mein dekhiye ki VisionPsy2 ne kya padha tha.
+2. Sign aur counts ko image se milaiye. Phir **Compare with replay** dabaiye. 100 followers par Flash ka hisaab −$2.00 hai. **Figures differ** mein dono amounts ka farq dikhega.
+3. **Hidden net** chuniye. Khaali amount ko khaali chhodiye. Compare karne par **Incomplete reading** dikhega. Simulator ke jawab se khaali field mat bhariye.
+4. **Blurred receipt** ya **Cropped amount** par **Enlarge image** se digits dekhiye. Jo hissa saaf nahi dikh raha use khaali rakhiye. Quality warning aaye toh review ke baad hi checkbox tick kijiye.
+5. **Download report** se printable HTML file save kijiye. Ismein reading, aapke edits aur comparison dekh sakte hain. **Open this comparison** se poora replay khulega.
 
-**Camera bina key ke check karo.** `Check-Camera.cmd` kholo ya `Start-Pulse.cmd` mein **Check camera** chuno. Sirf apni marzi se preview shuru karo. Kuch seconds mein camera ka mode select ho jaayega. Guide mein chehra aur dono shoulders fit karo. 30 FPS ka target hai. Agar 25 se neeche rahe toh saamne se roshni badhao aur baaki video apps band karo. Esc se preview band karo. Ismein video save nahi hota aur Presage credits nahi lagte. Live pulse ke liye alag consent dena hoga.
+Ye comparison sirf simulation ka hisaab check karta hai. Isse screenshot ka asli hona saabit nahi hota.
 
-**Pulse pehle bina camera ke seekho.** [How to play](https://atharvdhiman.github.io/Mirage/?learn=1#/pulse) kholo. **Add one follower** dabane par orange Flash $2.00 par aa jaata hai aur blue Harbor $2.40 par pahunchta hai. Ab **Call the flip** dabao. Har round mein pehli baar blue aage nikalte hi tap karna hai. Barabari par ruko. **Try practice** mein 60 ticks/min chunoge toh har second ek follower judega.
+## Apni screenshot
 
-Live pulse mein camera chalu hone ke baad bhi signal ka wait ho sakta hai. **Call the flip** aur badalte totals dikhein tab khelo. Pulse sirf speed set karti hai. **No score** ka matlab hai ki game ne us round ko count nahi kiya. Neeche wali line mein wajah dekho. Tab badalte hi camera band ho jaata hai.
+- **Public site ya offline file.** Saat examples mein model ke pehle se save kiye gaye jawab hain. Apna Flash ya Harbor scorecard **Choose image** se kholiye aur values khud bhariye. Image aapke browser mein rehti hai. PNG ya JPEG ka size 4 MiB aur 8 megapixels tak hona chahiye.
+- **Local AI.** Pehli baar [VisionPsy2 setup](tools/vision/README.md) mein model download tak ke steps poore kijiye. Server shuru karne ke liye Windows par `Start-Lens.cmd` double-click kijiye. [Local Lens](http://127.0.0.1:4189/#/lens) mein **Choose image** aur phir **Read image** dabaiye. Model isi computer par chalega. Pehli reading mein thoda waqt lag sakta hai. Server band karne ke liye terminal mein Ctrl+C dabaiye.
 
-- **Presage key lagane ke liye** [register karo](https://physiology.presagetech.com/auth/register), email verify karo aur [portal](https://physiology.presagetech.com/auth/login) se API key copy karo. Free credits check karo. Build aur SDK install ke baad project mein `Start-Pulse.cmd` double-click karo, key paste karo aur **Open Pulse** chuno. **Remember** se Windows par encrypted copy save hoti hai. Camera ke liye alag consent chahiye. Key chat mein kabhi mat bhejna.
-- **DEV** ke liye [Pulse](https://atharvdhiman.github.io/Mirage/#/pulse) par Practice khelo. Blue Harbor pehli baar Flash se aage nikle tab tap karo. Asli video ke liye [local setup aur consent](docs/PULSE.md) padho. Apni free key sirf apne computer par rakho. Free credits confirm hone par hi camera start karo. Presage derived measurements Anthropic ke saath share karta hai.
-- **DoraHacks** ke liye [Lens](https://atharvdhiman.github.io/Mirage/#/lens) mein Hidden net select karo. Khaali amount ko khaali chhodkar Compare dabao. Apne screenshot par model chalane ke liye [local setup](tools/vision/README.md) use karo. January mein jo kaam hoga uska alag record chahiye.
-- [Dono drafts aur pending kaam](submission/READINESS.md) dekho. Purane TAIKAI, wallet aur CoinGecko steps alag hain.
+Sirf aisi tasveerein use kijiye jinhe share karne ka haq aapke paas hai. Personal details aur keys hata dijiye. Report share karne se pehle raw text bhi padh lijiye.
 
-## Seedha demo
+## Windows par website ka build
 
-Agar built copy hai toh `dist/Mirage.html` ko double-click kijiye. **Mirage** bina internet ke khul jayega. Scroll karte waqt screen par followers ki ginti aur Flash aur Harbor ka kul nafa ya nuksaan dikhega. **In aankdon par click kijiye** toh Compare mein utne hi followers ka hisaab khulega.
+PowerShell mein project folder kholiye. Is machine par Node 22.19.0 aur npm 11.6.2 the. Packages install karne ke liye pehli baar internet chahiye.
+
+```powershell
+Set-Location -LiteralPath 'D:\Mirage'
+npm.cmd ci
+npm.cmd run build
+npm.cmd run demo
+```
+
+[Local demo](http://127.0.0.1:5173/) kholiye. Agar terminal doosra port dikhaye toh wahi use kijiye. Offline demo ke liye `dist/Mirage.html` double-click kijiye. Dono mein Lens sabse pehle khulta hai. Nayi tasveer model se padhwane ke liye upar bataya gaya local AI server chalaiye.
+
+## DoraHacks ki taiyari
+
+[VisionPsy Hackathon](https://dorahacks.io/hackathon/2527/detail) ke **Everyday Apps** track ke liye [submission checklist](submission/READINESS.md) dekhiye. Submission **11 January 2027 ko 5:30 PM IST** se shuru honge. Registration aur submission **17 January 2027 ko 9:30 PM IST** par band honge. December ka kaam pehle se bana hua hai. Event week mein jo naya kaam ho uska alag record rakhiye. Do minute tak ke public demo mein ek mushkil example bhi dikhaiye.
+
+## Story aur dashboard
+
+Lens se [Story](https://atharvdhiman.github.io/Mirage/#/mirage) ya seedha [Compare](https://atharvdhiman.github.io/Mirage/#/compare) kholiye. Story mein scroll karte waqt aankdon par click karne se Compare mein utne hi followers ka hisaab khulega.
 
 1. **The signal** mein ek follower se shuru kijiye. **Start replay** ya **Open app** se seedha Compare khulta hai.
 2. **Order book** mein daayein ya baayein drag karke price levels ghumaiye. Flash ke pehle aath log $100 par kharidte hain. Agle baarah ko $101 dene padte hain.
@@ -42,55 +61,3 @@ Dashboard par tabs badalne se ribbons ka shape badlega. Mouse se viewing angle b
 - **Evidence** mein entry aur exit ke baad file ke digest ke 32 bytes dekhiye.
 - **History** mein filter lagakar har scenario ke closed trades dekhiye. **Inspect scenario** se uski details khulengi.
 - **Method** mein Flash ke 100 paper orders mein se 20 fill hote hain. Aath ko faayda aur baarah ko nuksaan hota hai.
-
-## Pehli baar
-
-PowerShell kholiye. Is machine par Node 22.19.0 aur npm 11.6.2 the. Agar npm ke cache mein packages nahi hain toh pehli baar unhein install karne ke liye internet chahiye.
-
-```powershell
-Set-Location -LiteralPath 'D:\Mirage'
-npm.cmd ci
-npm.cmd run demo
-```
-
-Packages install hone ke baad demo aur build ke liye tasveerein, 3D models ya video download karne ki zaroorat nahi hai. Offline file banane ke liye `npm.cmd run build` chalaiye.
-
-Browser mein [Mirage kholiye](http://127.0.0.1:5173/#/mirage), [Case 07 dekhiye](http://127.0.0.1:5173/#/casebook/07) ya [seedha Compare par jaiye](http://127.0.0.1:5173/#/compare). Purana `#/northline` link bhi `#/mirage` par le jayega. Agar terminal doosra port dikhaye toh wahi URL use kijiye. Yeh links isi computer par chalte hain. Agli baar project folder mein sirf `npm.cmd run demo` kaafi hai. Server band karne ke liye Ctrl+C dabaiye.
-
-## Ek minute mein demo
-
-1. **Start replay** dabaiye. Compare mein ek follower ke saath Flash ka result +$0.50 aur Harbor ka +$0.20 hai. Flash ki ribbon sunahri hai aur Harbor ki halki neeli. Jo aage hai uski ribbon zyada chamakti hai. **Pause motion** se animation rok sakte hain.
-2. **Try 100 followers** dabaiye. Ab Flash −$2 aur Harbor +$8 hai. 11 se 12 followers karne par pehli baar leader badalta hai.
-3. **Why did the winner change?** kholiye. Flash ke rank 9 ne $101 par kharida aur $100.50 par becha. Rank 21 ko cap ke andar poora order nahi mila.
-4. Flash ka **Inspect receipt** kholiye. **Export JSON** se file save kijiye. **Import and replay** mein wahi file chuniye. **Test a changed quantity** se dekhiye ki badli hui copy kaise pakdi jaati hai. Original file nahi badalti.
-5. Ek follower par lautkar **CoinGecko stress test** mein 10 bps aur 60 bps chuniye. Flash ka badge pass se fail hota hai. Dono misaalon ka data synthetic hai.
-
-## Khud verify kijiye
-
-Nayi PowerShell window mein project folder kholiye. Browser tests ke liye matching Chromium pehle se ho toh installation chhod sakte hain.
-
-```powershell
-Set-Location -LiteralPath 'D:\Mirage'
-npx.cmd playwright install chromium
-npm.cmd run verify:receipt -- evidence/mirage-flash-100.json
-npm.cmd run check
-npm.cmd run deploy:dry-run
-npm.cmd run evidence
-```
-
-Download ki hui receipt ke liye command mein example ki jagah apni JSON file ka poora path quotes mein dijiye. **Replay matches** ka matlab hisaab wahi aaya. Isse kisi trade ka asli hona saabit nahi hota. [Test record](docs/VERIFICATION.md) aur [readiness](submission/READINESS.md) alag se dekhiye.
-
-## Free access kaise milega
-
-- [TAIKAI overview](https://taikai.network/en/kinetiq/hackathons/ElysiumPrecompilesHackathon/overview) par har member khud register kare. Solo ho tab bhi [team lead form](https://docs.google.com/forms/d/e/1FAIpQLSdenr-FwPJM9VodprTGSk_gbFqJHxsQr_Su1TaStJIKl25-qA/viewform) bharna hai. [Rules](docs/RULES.md) mein eligibility, license aur deadlines padhiye.
-- Team lead ko organizer se aayi email aur [bounty page](https://taikai.network/en/kinetiq/hackathons/ElysiumPrecompilesHackathon/bounties) par current offer check karna hai. Team ka offer sirf ek baar claim karein. Card, deposit, paid renewal ya extra charge ka risk ho toh chhod dijiye.
-- Mirage ka relay **CoinGecko Demo** key ke liye hai. [Free plan](https://www.coingecko.com/en/api/pricing) aur terms dekhkar hi access lijiye. Analyst key is client mein mat daaliye. [Setup guide](docs/COINGECKO.md) ke mutabik key sirf ignored `.env.local` mein rakhiye. `npm.cmd run probe:coingecko` se check kijiye. Phir ek terminal mein `npm.cmd run relay` aur doosre mein demo chalakar **Check local relay** chuniye. Key chat, Git, screenshot ya recording mein kabhi mat daaliye.
-- `npm.cmd run probe:elysium` sirf public network padhta hai. Testnet 99801 ka RPC mila tha, lekin native spot read ki details abhi confirm nahi hui hain. [EL1Read checklist](docs/ENABLE_EL1READ.md) ke bina deployment band hai. Gas mat kharidiye. Seed phrase ya private key kabhi share mat kijiye.
-
-## Submission se pehle
-
-Website ya recording public karne se pehle owner ki manzoori lijiye. Code, brand, data aur submission ki files share karne ke rights check kijiye. Fonts aur libraries ki jaankari [Notices](docs/NOTICES.md) mein hai.
-
-**21 January 2027, 10:30 IST** par registration aur team changes band honge aur building shuru hogi. Is December baseline ko pehle se bana hua dikhana hai. Main track mein sirf build window ka naya kaam judge hoga. Deadline **5 February 2027, 10:29 IST** hai. Final dates dobara check kar lijiye.
-
-Asli native read, approved testnet deployment, dono captures aur CoinGecko ka real input dikhana abhi baaki hai. Owner ko team details, rights, repo access, signed-out demo links, asli video aur [submission draft](submission/TAIKAI.md) khud final karne hain. Registration, terms, publication, transaction approval aur zaroorat padne par KYC bhi owner ke kaam hain. Local rehearsal ko real entry batakar submit mat kijiye.

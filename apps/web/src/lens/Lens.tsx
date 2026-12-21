@@ -1,218 +1,259 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, ArrowUpRight, ChevronDown, RotateCcw, ScanLine, Upload } from 'lucide-react'
-import { sample } from '../../../../packages/data'
-import { replay, type Strategy } from '../../../../packages/engine'
-import { money, num } from '../shared'
-import { link, start } from '../state'
+import {
+  ArrowUpRight,
+  ArrowRight,
+  ScanLine,
+  Upload,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  Download,
+  TriangleAlert,
+  Maximize2,
+  X,
+  CheckCircle2,
+  CircleHelp,
+  Github,
+  FileSearch,
+} from 'lucide-react'
 import { examples } from './examples'
+import { Optics } from './Optics'
+import { downloadReport, type LensReport } from './report'
+import {
+  assess,
+  checkPreview,
+  empty,
+  fields,
+  keys,
+  qualityNotes,
+  valid,
+  valuesOf,
+  type Reading,
+  type Quality,
+} from './review'
 import './lens.css'
 
-type Reading = {
-  strategy: Strategy | null
-  total: number | null
-  filled: number | null
-  net: string | null
-  raw: string
-}
-type Field = Exclude<keyof Reading, 'raw'>
-const fields: Record<Field, string> = {
-  strategy: 'Strategy',
-  total: 'Followers',
-  net: 'Group net (USD)',
-  filled: 'Filled orders',
-}
 const local = location.origin === 'http://127.0.0.1:4189'
-const setup = 'https://github.com/AtharvDhiman/Mirage/tree/codex/source/tools/vision'
-const decimal = /^[+-]?\d+(?:\.\d{1,2})?$/
-const inRange = (n: number, lower: number) => Number.isInteger(n) && n >= lower && n <= 10000
+const repo = 'https://github.com/AtharvDhiman/Mirage/tree/codex/source'
+const setup = repo + '/tools/vision'
+type Result = Extract<ReturnType<typeof assess>, { report: LensReport }>
 
-function valid(input: unknown): input is Reading {
-  if (!input || typeof input !== 'object') return false
-  const { strategy, net, filled, total, raw } = input as Reading
+function Comparison({ result, edited }: { result: Result; edited: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const { report, flags, href, context } = result
+  const { verdict, rows, source } = report
+  const differs = verdict === 'Figures differ',
+    missing = verdict === 'Incomplete reading'
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true })
+    ref.current?.scrollIntoView({
+      block: 'nearest',
+      behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
+    })
+  }, [result])
   return (
-    (strategy === null || strategy === 'Flash' || strategy === 'Harbor') &&
-    (net === null || (typeof net === 'string' && decimal.test(net))) &&
-    (total === null || inRange(total, 1)) &&
-    (filled === null || inRange(filled, 0)) &&
-    typeof raw === 'string'
+    <div className="ml-result" ref={ref} tabIndex={-1} aria-labelledby="ml-verdict" role="region">
+      <div className="ml-result-head">
+        <div>
+          <div className="ml-eyebrow">03 / Simulation check</div>
+          <h3 id="ml-verdict" className={differs ? 'ml-diff' : missing ? 'ml-warn' : 'ml-ok'}>
+            {differs ? <TriangleAlert /> : missing ? <CircleHelp /> : <CheckCircle2 />}
+            {verdict}
+          </h3>
+          <p>
+            {context}
+            {edited ? ' · Includes your edits' : ''}
+          </p>
+        </div>
+        <button className="ml-download" onClick={() => downloadReport(report)}>
+          <Download /> Download report
+        </button>
+      </div>
+      {flags.map((flag) => (
+        <p key={flag} className="ml-flag">
+          {flag}
+        </p>
+      ))}
+      <table aria-label="Model reading, reviewed values and synthetic replay">
+        <thead>
+          <tr>
+            <th>Field</th>
+            {source !== 'manual' && <th>Model</th>}
+            <th>Reviewed</th>
+            <th>Replay</th>
+            <th>Check</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr
+              key={row.label}
+              className={
+                row.status === 'Differs' ? 'is-diff' : row.status === 'Missing' ? 'is-missing' : ''
+              }
+            >
+              <th scope="row">{row.label}</th>
+              {source !== 'manual' && <td>{row.original || '—'}</td>}
+              <td>
+                {row.reviewed || '—'}
+                {source !== 'manual' && row.reviewed !== row.original && <small>Edited</small>}
+              </td>
+              <td>{row.replay || '—'}</td>
+              <td
+                className={
+                  row.status === 'Match' ? 'ml-ok' : row.status === 'Differs' ? 'ml-diff' : ''
+                }
+              >
+                {row.status}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="ml-result-foot">
+        <p>
+          Strategy and followers set the simulation. Only the amount and fill count are checked. A
+          match cannot prove a screenshot is authentic.
+        </p>
+        <a href={href}>
+          Open this comparison <ArrowUpRight />
+        </a>
+      </div>
+    </div>
   )
 }
 
-function cents(decimal: string) {
-  const [whole, fraction = ''] = decimal.replace(/^[+-]/, '').split('.')
-  return (decimal.startsWith('-') ? -1n : 1n) * BigInt(whole + fraction.padEnd(2, '0'))
-}
-
-function compare(strategy: Strategy, total: number, net: string, filled: string) {
-  const group = replay(sample(strategy, 'crossing'), total).at(total)
-  return {
-    href: link({ ...start, strategy, n: total }),
-    context: strategy + ' · ' + num(total) + (total === 1 ? ' follower' : ' followers'),
-    rows: [
-      {
-        name: 'Group net',
-        input: net ? money(cents(net), true) : null,
-        replay: money(group.net, true),
-      },
-      {
-        name: 'Filled',
-        input: filled ? num(Number(filled)) : null,
-        replay: num(group.filled),
-      },
-    ],
-  }
-}
-
-function Review({ reading }: { reading: Reading }) {
-  const original = {
-    strategy: reading.strategy ?? '',
-    total: String(reading.total ?? ''),
-    net: reading.net ?? '',
-    filled: String(reading.filled ?? ''),
-  }
+function Review({ reading, source }: { reading: Reading; source: LensReport['source'] }) {
+  const manual = source === 'manual'
+  const original = valuesOf(reading)
   const [values, setValues] = useState(original)
   const [message, setMessage] = useState('')
-  const [result, setResult] = useState<ReturnType<typeof compare> | null>(null)
-  const output = useRef<HTMLDivElement>(null)
-  const keys = Object.keys(fields) as Field[]
-  const edited = keys.filter((key) => values[key] !== original[key])
-  const missing = result?.rows.some((row) => row.input === null)
-  const differs = result?.rows.some((row) => row.input !== null && row.input !== row.replay)
-  useEffect(() => {
-    if (result) output.current?.focus()
-  }, [result])
-
+  const [checked, confirm] = useState(false)
+  const [result, setResult] = useState<Result | null>(null)
+  const edited = keys.some((k) => values[k] !== original[k])
+  const warnings = reading.quality ?? []
   function change(next: typeof original) {
     setResult(null)
     setMessage('')
+    confirm(false)
     setValues(next)
   }
   function check(event: FormEvent) {
     event.preventDefault()
-    const { strategy } = values
-    const total = values.total.trim()
-    const filled = values.filled.trim()
-    const net = values.net.trim().replace(/^−/, '-')
-    if (strategy !== 'Flash' && strategy !== 'Harbor')
-      return setMessage('Choose a strategy to run the replay.')
-    if (!/^\d+$/.test(total) || !inRange(Number(total), 1))
-      return setMessage('Enter a follower count from 1 to 10,000.')
-    if (net && !decimal.test(net))
-      return setMessage('Enter dollars with up to two decimal places, such as −2.00.')
-    if (filled && (!/^\d+$/.test(filled) || !inRange(Number(filled), 0)))
-      return setMessage('Use a whole number from 0 to 10,000 for filled orders.')
-    setResult(compare(strategy, Number(total), net, filled))
+    if (warnings.length && !checked)
+      return setMessage('Check the source image and confirm your review below the fields.')
+    const next = assess(values, reading, source)
+    if ('error' in next && next.error) return setMessage(next.error)
+    if (next.report) {
+      setMessage('')
+      setResult(next)
+    }
   }
   return (
-    <section className="ml-review" aria-labelledby="review-title">
-      <h2 id="review-title">
-        <span>02</span> Review the reading
-      </h2>
-      <p>Check each value against the image. Leave unreadable figures blank.</p>
-      <form onSubmit={check} autoComplete="off">
-        <div className="ml-fields">
-          {keys.map((key) => (
-            <div key={key}>
-              <div className="ml-label">
-                <label htmlFor={'ml-' + key}>{fields[key]}</label>
-                <small id={'ml-status-' + key}>
-                  {edited.includes(key) ? 'Edited' : !original[key] ? 'Missing' : ''}
-                </small>
-              </div>
-              {key === 'strategy' ? (
-                <select
-                  id="ml-strategy"
-                  value={values.strategy}
-                  aria-describedby="ml-status-strategy"
-                  onChange={(e) => change({ ...values, strategy: e.target.value })}
-                >
-                  <option value="">Unknown</option>
-                  <option>Flash</option>
-                  <option>Harbor</option>
-                </select>
-              ) : (
-                <input
-                  id={'ml-' + key}
-                  type="text"
-                  inputMode={key === 'net' ? 'text' : 'numeric'}
-                  aria-describedby={'ml-status-' + key}
-                  value={values[key]}
-                  placeholder="Unknown"
-                  onChange={(e) => change({ ...values, [key]: e.target.value })}
-                />
-              )}
-            </div>
-          ))}
-        </div>
-        <div className="ml-context">
-          <span>Original comparison · Synthetic replay</span>
-          {edited.length > 0 && (
-            <button type="button" onClick={() => change(original)}>
-              <RotateCcw /> Reset edits
-            </button>
+    <>
+      <section className="ml-review" aria-labelledby="review-title">
+        <h2 id="review-title">
+          <span>02</span>
+          {manual ? 'Enter the figures' : 'Review the reading'}
+        </h2>
+        <p>
+          {manual
+            ? 'Manual review in this browser. Copy only what you can see.'
+            : 'Check the sign and counts. Leave unreadable figures blank.'}
+        </p>
+        {!!warnings.length && (
+          <div className="ml-quality" role="status">
+            <strong>
+              <TriangleAlert /> Check image quality
+            </strong>
+            {warnings.map((q) => (
+              <div key={q}>{qualityNotes[q]}</div>
+            ))}
+          </div>
+        )}
+        <form onSubmit={check} autoComplete="off">
+          <div className="ml-fields">
+            {keys.map((key) => {
+              const status = manual
+                ? ''
+                : values[key] !== original[key]
+                  ? 'Edited'
+                  : !values[key]
+                    ? 'Missing'
+                    : warnings.length
+                      ? 'Review'
+                      : ''
+              return (
+                <div key={key}>
+                  <div className="ml-label">
+                    <label htmlFor={'ml-' + key}>{fields[key]}</label>
+                    <small id={'ml-status-' + key}>{status}</small>
+                  </div>
+                  {key === 'strategy' ? (
+                    <select
+                      id="ml-strategy"
+                      value={values.strategy}
+                      aria-describedby="ml-status-strategy"
+                      onChange={(e) => change({ ...values, strategy: e.target.value })}
+                    >
+                      <option value="">Unknown</option>
+                      <option>Flash</option>
+                      <option>Harbor</option>
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      id={'ml-' + key}
+                      aria-describedby={'ml-status-' + key}
+                      inputMode={key === 'net' ? 'text' : 'numeric'}
+                      value={values[key]}
+                      maxLength={key === 'net' ? 20 : 6}
+                      onChange={(e) => change({ ...values, [key]: e.target.value })}
+                      placeholder={key === 'net' ? '± amount' : 'Unknown'}
+                    />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          <div className="ml-context">
+            <span>Flash &amp; Harbor · Simulated USD</span>
+            {edited && (
+              <button type="button" onClick={() => change(original)}>
+                <RotateCcw /> Reset edits
+              </button>
+            )}
+          </div>
+          {!!warnings.length && (
+            <label className="ml-confirm">
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={(e) => {
+                  confirm(e.target.checked)
+                  setResult(null)
+                  setMessage('')
+                }}
+              />
+              I checked the figures and cleared unreadable values.
+            </label>
           )}
-        </div>
-        <button className="ml-submit" type="submit">
-          Compare with replay <ArrowRight />
-        </button>
-        {message && <p role="alert">{message}</p>}
-      </form>
-      {result && (
-        <div
-          className="ml-result"
-          ref={output}
-          tabIndex={-1}
-          aria-labelledby="ml-verdict"
-          role="region"
-        >
-          <h3 id="ml-verdict">
-            {differs ? 'Figures differ' : missing ? 'Incomplete reading' : 'Both figures match'}
-          </h3>
-          <p>
-            {result.context}
-            {edited.length > 0 ? ' · Includes your edits' : ''}
+          {message && <p role="alert">{message}</p>}
+          <button className="ml-submit" type="submit">
+            Compare with replay <ArrowRight />
+          </button>
+          <p className="ml-privacy">
+            {manual ? 'No upload. ' : ''}Download a printable report after comparing.
           </p>
-          <table aria-label="Reviewed values and synthetic replay">
-            <thead>
-              <tr>
-                <th>Metric</th>
-                <th>Reviewed</th>
-                <th>Replay</th>
-                <th>Check</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.rows.map((row) => (
-                <tr key={row.name}>
-                  <th scope="row">{row.name}</th>
-                  <td>{row.input ?? '—'}</td>
-                  <td>{row.replay}</td>
-                  <td
-                    className={
-                      row.input === null ? '' : row.input === row.replay ? 'ml-ok' : 'ml-diff'
-                    }
-                  >
-                    {row.input === null
-                      ? 'Missing'
-                      : row.input === row.replay
-                        ? 'Match'
-                        : 'Differs'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <a href={result.href}>
-            Open this comparison <ArrowUpRight />
-          </a>
-        </div>
-      )}
-    </section>
+        </form>
+      </section>
+      {result && <Comparison result={result} edited={!manual && edited} />}
+    </>
   )
 }
 
 type LocalPreview = { file: File; url: string }
-
 export function Lens() {
   const [index, choose] = useState(0)
   const [upload, preview] = useState<LocalPreview | null>(null)
@@ -220,11 +261,24 @@ export function Lens() {
   const [busy, waiting] = useState(false)
   const [loaded, ready] = useState(false)
   const [error, warn] = useState('')
+  const [manual, setManual] = useState(!local)
+  const [quality, setQuality] = useState<Quality[]>([])
+  const [dragging, drag] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
   const controller = useRef<AbortController | null>(null)
   const picker = useRef<HTMLInputElement>(null)
   const example = examples[index]
-  const reading: Reading | null = error ? null : upload ? live : example.reading
   const image = upload?.url ?? example.image
+  const reading = upload
+    ? loaded && (manual || live)
+      ? manual
+        ? { ...empty, quality }
+        : live
+      : null
+    : error || busy
+      ? null
+      : (live ?? example.reading)
+  const source = !upload && !live ? 'example' : manual ? 'manual' : 'local'
   useEffect(
     () => () => {
       controller.current?.abort()
@@ -232,7 +286,6 @@ export function Lens() {
     },
     [upload],
   )
-
   function reset() {
     controller.current?.abort()
     controller.current = null
@@ -240,15 +293,17 @@ export function Lens() {
     waiting(false)
     ready(false)
     receive(null)
+    setQuality([])
+    setManual(!local)
+  }
+  function show(i: number) {
+    reset()
+    preview(null)
+    choose((i + examples.length) % examples.length)
   }
   function select(file: File) {
     reset()
-    if (
-      !local ||
-      !['image/png', 'image/jpeg'].includes(file.type) ||
-      !file.size ||
-      file.size > 4194304
-    ) {
+    if (!['image/png', 'image/jpeg'].includes(file.type) || !file.size || file.size > 4194304) {
       preview(null)
       warn('Choose a PNG or JPEG up to 4 MiB and 8 megapixels.')
       return
@@ -256,14 +311,27 @@ export function Lens() {
     preview({ file, url: URL.createObjectURL(file) })
   }
   async function read() {
-    if (!local || !upload || !loaded || busy) return
+    if (!local || !loaded || busy || controller.current) return
     const request = new AbortController()
     controller.current = request
-    const { file } = upload
     waiting(true)
     warn('')
     receive(null)
     try {
+      // The loopback reader gets the exact card displayed, never an expected
+      // answer, example ID or filename. Switching images cancels both requests.
+      let file: Blob
+      if (upload) file = upload.file
+      else {
+        const imageResponse = await fetch(example.image, {
+          mode: 'same-origin',
+          credentials: 'omit',
+          redirect: 'error',
+          signal: request.signal,
+        })
+        if (!imageResponse.ok) throw Error('Example unavailable')
+        file = await imageResponse.blob()
+      }
       const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer())
       const magic = file.type === 'image/png' ? [137, 80, 78, 71, 13, 10, 26, 10] : [255, 216, 255]
       if (request.signal.aborted) return
@@ -308,60 +376,71 @@ export function Lens() {
       }
     }
   }
+
   return (
     <main className="mirage-lens" data-experience="">
       <div className="ml-wrap">
         <div className="ml-top">
-          <a className="ml-brand" href="#/mirage" aria-label="Mirage home">
-            <img alt="" src="./mirage.svg" />
-            Mirage
+          <a className="ml-brand" href="#/lens" aria-label="Mirage home">
+            <img alt="" src="./mirage.svg" /> Mirage
           </a>
           <nav aria-label="Mirage">
-            <a href="#/compare">Compare</a>
-            <a href="#/pulse">Pulse</a>
+            <a href="#/lens" aria-current="page">
+              Lens
+            </a>
+            <a href="#/mirage">Story</a>
+            <a href="#/compare">
+              Compare <ArrowUpRight />
+            </a>
+            <a href={repo} aria-label="GitHub source">
+              <Github />
+            </a>
           </nav>
         </div>
         <div className="ml-intro">
           <div>
-            <span className="ml-id">VisionPsy2-850M · Image reader</span>
+            <div className="ml-eyebrow">
+              <ScanLine /> Scorecard review <i /> QVAC VisionPsy2
+            </div>
             <h1>
               Mirage <em>Lens</em>
             </h1>
-            <p>Read a fictional scoreboard and check its figures against a synthetic order book.</p>
+            <p>
+              Check a screenshot against a simulated order book. Spot flipped signs, missing amounts
+              and mismatched fills.
+            </p>
           </div>
-          <svg className="ml-optics" viewBox="0 0 360 150" aria-hidden="true">
-            {Array.from({ length: 19 }, (_, i) => (
-              <ellipse
-                key={i}
-                cx={180 + i * 3.5}
-                cy="75"
-                rx="87"
-                ry="42"
-                transform={'rotate(' + (i * 5 - 64) + ' ' + (180 + i * 3.5) + ' 75)'}
-                stroke={i < 9 ? '#f0c6a2' : '#c6d9e9'}
-                opacity={0.25 + 0.36 * Math.sin((i / 18) * Math.PI)}
-              />
-            ))}
-          </svg>
+          <Optics />
         </div>
-        <div className="ml-body">
+        <div
+          className={'ml-body' + (dragging ? ' is-dragging' : '')}
+          onDragOver={(e) => {
+            e.preventDefault()
+            drag(true)
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) drag(false)
+          }}
+          onDrop={(e) => {
+            e.preventDefault()
+            drag(false)
+            const file = e.dataTransfer.files[0]
+            if (file) select(file)
+          }}
+        >
           <section className="ml-source" aria-labelledby="source-title">
             <h2 id="source-title">
-              <span>01</span> Scoreboard
+              <span>01</span>Source image
             </h2>
             <div className="ml-pick">
               <select
                 aria-label="Example scoreboard"
                 value={upload || error ? '' : index}
-                onChange={(e) => {
-                  reset()
-                  preview(null)
-                  choose(Number(e.target.value))
-                }}
+                onChange={(e) => show(Number(e.target.value))}
               >
                 {(upload || error) && (
                   <option value="" disabled>
-                    {upload ? 'Local image' : 'Select a scoreboard'}
+                    {upload ? 'Your screenshot' : 'Select an example'}
                   </option>
                 )}
                 {examples.map((item, i) => (
@@ -370,27 +449,23 @@ export function Lens() {
                   </option>
                 ))}
               </select>
-              {local && (
-                <>
-                  <input
-                    hidden
-                    ref={picker}
-                    type="file"
-                    accept="image/png,image/jpeg"
-                    aria-label="Local scoreboard file"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0]
-                      e.target.value = ''
-                      if (file) select(file)
-                    }}
-                  />
-                  <button type="button" onClick={() => picker.current?.click()}>
-                    <Upload /> Choose image
-                  </button>
-                </>
-              )}
+              <input
+                hidden
+                ref={picker}
+                type="file"
+                accept="image/png,image/jpeg"
+                aria-label="Local scoreboard file"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (file) select(file)
+                }}
+              />
+              <button type="button" onClick={() => picker.current?.click()}>
+                <Upload /> Choose image
+              </button>
             </div>
-            {(!error || upload) && (
+            {(!error || upload || loaded) && (
               <div className="ml-image" aria-busy={busy}>
                 <img
                   key={image}
@@ -407,6 +482,7 @@ export function Lens() {
                       )
                       return
                     }
+                    if (upload) setQuality(checkPreview(currentTarget))
                     ready(true)
                   }}
                   onError={() => {
@@ -414,60 +490,174 @@ export function Lens() {
                     warn('Image preview unavailable. Choose a valid image.')
                   }}
                 />
+                {loaded && (
+                  <button
+                    type="button"
+                    aria-label="Enlarge image"
+                    className="ml-enlarge"
+                    onClick={() => dialog.current?.showModal()}
+                  >
+                    <Maximize2 />
+                  </button>
+                )}
+                {busy && <i className="ml-scan" />}
               </div>
             )}
             {error && <p role="alert">{error}</p>}
-            {reading && (
-              <details className="ml-raw" open>
-                <summary>
-                  <ChevronDown /> Raw answer{' '}
-                  <span>{upload ? 'Live model output' : 'Recorded model output'}</span>
-                </summary>
-                <pre>{reading.raw || 'Empty response'}</pre>
-              </details>
-            )}
+            <div className="ml-carousel">
+              <button aria-label="Previous example" onClick={() => show(index - 1)}>
+                <ChevronLeft />
+              </button>
+              <span>
+                {upload || error
+                  ? 'Try an example'
+                  : 'Example ' + (index + 1) + ' / ' + examples.length}
+              </span>
+              <button aria-label="Next example" onClick={() => show(index + 1)}>
+                <ChevronRight />
+              </button>
+              {reading && source !== 'manual' && (
+                <details className="ml-raw" key={index}>
+                  <summary>
+                    <ChevronDown />
+                    Raw answer
+                  </summary>
+                  <pre>{reading.raw || 'Empty response'}</pre>
+                </details>
+              )}
+            </div>
             <p className="ml-note">
-              {local ? (
-                'PNG or JPEG up to 4 MiB and 8 megapixels. Only the local reader receives the image when you choose Read image.'
-              ) : (
+              {live
+                ? 'Live model output'
+                : upload
+                  ? manual
+                    ? 'This image stays in your browser.'
+                    : 'Only the local reader receives this file when you choose Read image.'
+                  : busy
+                    ? 'Reading example on this computer…'
+                    : error
+                      ? 'Choose another example or retry.'
+                      : 'Recorded model output · VisionPsy2-850M'}
+              {!local && (
                 <>
-                  Examples use recorded answers.{' '}
+                  {' '}
+                  ·{' '}
                   <a href={setup}>
-                    Set up local reading <ArrowUpRight />
-                  </a>{' '}
-                  to use your own image.
+                    Set up local AI <ArrowUpRight />
+                  </a>
                 </>
               )}
             </p>
+            {local && !upload && loaded && !busy && (
+              <button className="ml-repeat" onClick={read}>
+                <ScanLine /> Read example locally
+              </button>
+            )}
+            {upload && local && loaded && !busy && (manual || live) && (
+              <button
+                className="ml-repeat"
+                onClick={() => {
+                  setManual(false)
+                  receive(null)
+                  warn('')
+                }}
+              >
+                Return to image reader
+              </button>
+            )}
           </section>
           {reading ? (
-            <Review key={upload ? upload.url : index} reading={reading} />
-          ) : upload ? (
+            <Review
+              key={(upload ? upload.url : index) + source}
+              reading={reading}
+              source={source}
+            />
+          ) : (
             <section className="ml-review">
               <h2>
-                <span>02</span> Local reading
+                <span>02</span>
+                {local ? 'Local reading' : 'Review'}
               </h2>
-              <p>Preview your file, then run VisionPsy2 on this computer.</p>
-              <button className="ml-submit" type="button" onClick={read} disabled={!loaded || busy}>
-                <ScanLine />
-                {busy ? 'Reading image…' : 'Read image'}
-              </button>
-              {busy && (
-                <button
-                  className="ml-cancel"
-                  onClick={() => {
-                    controller.current?.abort()
-                    warn(
-                      'Stopped waiting. A read already started on your computer may still finish.',
-                    )
-                  }}
-                >
-                  Stop waiting
-                </button>
+              <p>
+                {local && (upload || busy)
+                  ? 'Run VisionPsy2 on your computer. The first read can take a minute.'
+                  : 'Choose a clear image or try one of the examples.'}
+              </p>
+              {(upload || busy) && local && (
+                <>
+                  <button
+                    className="ml-submit"
+                    type="button"
+                    onClick={read}
+                    disabled={!loaded || busy}
+                  >
+                    <ScanLine />
+                    {busy ? 'Reading image…' : 'Read image'}
+                  </button>
+                  {busy ? (
+                    <button
+                      className="ml-cancel"
+                      onClick={() => {
+                        controller.current?.abort()
+                        warn('Stopped waiting. A local read already started may still finish.')
+                      }}
+                    >
+                      Stop waiting
+                    </button>
+                  ) : upload ? (
+                    <button
+                      disabled={!loaded}
+                      className="ml-cancel"
+                      onClick={() => {
+                        warn('')
+                        setManual(true)
+                      }}
+                    >
+                      Enter manually
+                    </button>
+                  ) : null}
+                </>
               )}
             </section>
-          ) : null}
+          )}
+          <div className="ml-foot">
+            <p>
+              <FileSearch />{' '}
+              {local
+                ? 'Drop a Flash or Harbor scorecard for local AI reading.'
+                : 'Drop a Flash or Harbor scorecard for manual review.'}{' '}
+              PNG or JPEG up to 4 MiB and 8 MP.
+            </p>
+            <a href={repo.replace('/tree/', '/blob/') + '/tools/vision/RESULTS.md'}>
+              Evaluation <ArrowUpRight />
+            </a>
+          </div>
         </div>
+        <details className="ml-guide">
+          <summary>
+            How does Lens check a scorecard? <ChevronDown />
+          </summary>
+          <p>
+            Use the original Flash or Harbor simulation. The local VisionPsy2 model reads the
+            strategy, follower count, signed group net and filled orders from the pixels. The
+            examples show saved responses. On the public site you can enter your own image’s numbers
+            manually.
+          </p>
+          <p>
+            Check each value, then compare. Mirage runs a separate simulation with the chosen
+            strategy and crowd size. Missing numbers stay unknown. The report includes the model
+            text and your edits, without the image. Keep personal information out of the source.
+          </p>
+          <a href="#/method">
+            Explore the replay method <ArrowUpRight />
+          </a>
+        </details>
+        <dialog ref={dialog} className="ml-modal" aria-label="Enlarged scorecard">
+          <button aria-label="Close image" onClick={() => dialog.current?.close()}>
+            <X />
+          </button>
+          <img src={image} alt="Enlarged source image" />
+        </dialog>
       </div>
     </main>
   )
