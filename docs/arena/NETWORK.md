@@ -34,7 +34,7 @@ Before signing, the client checks Devnet genesis and the executable program. ER 
 
 The optional one-click copy uses a five-minute session. The wallet signs token creation with no top-up, then binds it to this room. The temporary key stays in memory. The owner can revoke room access or authorize again after reload. Direct signing remains available. Revoking a room binding does not close the rent-bearing external session account.
 
-Push notifications trigger canonical account reads. Bounded polling and focus or reconnect refresh recover missed updates. Old sequences, regressive slots and unexpected layer transitions are rejected. A timed-out write must be reconciled against authoritative state before a retry. Reload drops the in-memory session and pending signature cache. The one-order policy remains on-chain.
+After verifying delegation, the room display reads the active game directly from MagicBlock for up to ten seconds between Solana ownership checks. A base account change, reconnect or failed read forces a new ownership check. Each signature, settlement, receipt and claim uses fresh checks. The client backs off when a public provider returns HTTP 429. Push notifications trigger canonical account reads. Bounded polling and focus or reconnect refresh recover missed updates. Old sequences, regressive slots and unexpected layer transitions are rejected. A timed-out write must be reconciled against authoritative state before a retry. Reload drops the in-memory session and pending signature cache. The one-order policy remains on-chain.
 
 ## Observed on 21 December 2026
 
@@ -86,6 +86,14 @@ npm run arena:smoke:devnet -- --execute --resume=ROOM_PDA
 ```
 
 Keep the original direction and mode flags when resuming an interrupted run. Existing receipts are protected against replacement. Only the two ninth-follower runs claim awards. In that mode the smoke tool can provision the secondary test account with 0.01 Devnet SOL for rent and signatures. It saves sanitized observations in `evidence/arena/network/`. Timings measure request to observed account change, with separate return-to-finalization timing. They include signing, RPC and polling overhead. A scripted smoke does not establish wallet extension compatibility.
+
+### Browser races
+
+The local browser harness uses two isolated test signers and a signed-out observer. Run `npm run arena:smoke:browser -- --execute` against the local preview for competing Flash orders. Add `--split` for a Flash and Harbor race. To resume that variant, keep `--split` and add `--resume=ROOM_PDA`. These commands sign on Devnet and can claim the winner's test collectible.
+
+In [the split race](https://atharvdhiman.github.io/Mirage/arena/#/arena/watch/BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r), an HTTP 429 interrupted the first attempt after both players were ready. The clients resumed the same room, finished the game and confirmed ownership on reload. Flash took rank 8 for +$0.50 and Harbor took rank 1 for +$0.20 in simulated proceeds. The [independent check](../../evidence/arena/rechecks/BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r.json) verified all 11 transaction references and the Core owner.
+
+### Standings
 
 Standings rebuild from finalized program accounts, deduplicated by room PDA. Each mode has an all-time table and UTC monthly seasons. A month begins at 00:00 UTC on day one and excludes the start of the next month. Closed signed results sum by wallet. Ties use wins, earliest settlement and address. Wallet count is distinct from a verified human count.
 

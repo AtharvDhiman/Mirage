@@ -1,0 +1,43 @@
+{
+  "schema": "mirage.arena.ui.v1",
+  "source": "1c319f6f7e6be0e0b740d559d89462c6903a0ce1",
+  "started": "2026-12-21T08:50:18.707Z",
+  "finished": "2026-12-21T08:50:44.039Z",
+  "program": "6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa",
+  "cluster": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "room": "BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r",
+  "split": true,
+  "signed": [
+    {
+      "action": "start",
+      "participant": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "at": "2026-12-21T08:50:24.525Z"
+    },
+    {
+      "action": "copy_order",
+      "participant": "HDJfiSR3Eb7KZTBkwAMCuwb7YiMWUprFKJbJNSdfHgfC",
+      "at": "2026-12-21T08:50:25.515Z"
+    },
+    {
+      "action": "copy_order",
+      "participant": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "at": "2026-12-21T08:50:25.803Z"
+    },
+    {
+      "action": "settle",
+      "participant": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "at": "2026-12-21T08:50:27.549Z"
+    },
+    {
+      "action": "finalize",
+      "participant": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "at": "2026-12-21T08:50:28.989Z"
+    },
+    {
+      "action": "claim",
+      "participant": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "at": "2026-12-21T08:50:32.471Z"
+    }
+  ],
+  "status": "Two signed browser seats, spectator, finalized account, reconnect and collectible ownership confirmed"
+}

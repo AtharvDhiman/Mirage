@@ -1,0 +1,38 @@
+{
+  "schema": "mirage.arena.ui.v1",
+  "source": "4e50515b9dd9313b614f9210ab4ff9c480663317",
+  "started": "2026-12-21T08:48:19.324Z",
+  "finished": "2026-12-21T08:48:53.021Z",
+  "program": "6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa",
+  "cluster": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "room": "BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r",
+  "split": true,
+  "signed": [
+    {
+      "action": "create",
+      "participant": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "at": "2026-12-21T08:48:20.829Z"
+    },
+    {
+      "action": "delegate",
+      "participant": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "at": "2026-12-21T08:48:22.804Z"
+    },
+    {
+      "action": "join",
+      "participant": "HDJfiSR3Eb7KZTBkwAMCuwb7YiMWUprFKJbJNSdfHgfC",
+      "at": "2026-12-21T08:48:25.597Z"
+    },
+    {
+      "action": "ready",
+      "participant": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "at": "2026-12-21T08:48:27.457Z"
+    },
+    {
+      "action": "ready",
+      "participant": "HDJfiSR3Eb7KZTBkwAMCuwb7YiMWUprFKJbJNSdfHgfC",
+      "at": "2026-12-21T08:48:28.344Z"
+    }
+  ],
+  "status": "Incomplete. Inspect authoritative account before resuming."
+}

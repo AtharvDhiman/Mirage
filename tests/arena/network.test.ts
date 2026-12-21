@@ -23,6 +23,7 @@ import {
 } from '../../packages/arena-client/codec'
 import {
   accepts,
+  observe,
   NetworkClient,
   freezeSignature,
   signer,
@@ -219,6 +220,51 @@ describe('Anchor instructions and relay', () => {
     expect(authorized(s, s.owner, ZERO, key, 998)).toBeUndefined()
     expect(authorized(s, s.owner, s.room, ZERO, 998)).toBeUndefined()
   })
+})
+test('active play refreshes the rollup and revalidates routing on Solana events, reconnect and timeout', async () => {
+  const s = challenge()
+  s.layer = 'er'
+  s.room.phase = 2
+  const client = new NetworkClient(codec)
+  const read = vi.spyOn(client, 'read').mockResolvedValue(s)
+  const fast = vi.spyOn(client, 'readDelegated').mockResolvedValue(s)
+  const subscribe = vi.spyOn(client.base, 'onAccountChange').mockReturnValue(9)
+  vi.spyOn(client.er, 'onAccountChange').mockReturnValue(10)
+  const unsub = vi.spyOn(client.base, 'removeAccountChangeListener').mockResolvedValue(undefined)
+  const unsubEr = vi.spyOn(client.er, 'removeAccountChangeListener').mockResolvedValue(undefined)
+  vi.useFakeTimers()
+  vi.stubGlobal('window', new EventTarget())
+  const update = vi.fn(),
+    fail = vi.fn()
+  const sub = observe(client, new PublicKey(s.address), update, fail)
+  try {
+    await vi.advanceTimersByTimeAsync(8100)
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(fast).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(read).toHaveBeenCalledTimes(2)
+    const baseChanged = subscribe.mock.calls[0][1] as () => void
+    baseChanged()
+    await vi.advanceTimersByTimeAsync(600)
+    expect(read).toHaveBeenCalledTimes(3)
+    window.dispatchEvent(new Event('online'))
+    await vi.advanceTimersByTimeAsync(600)
+    expect(read).toHaveBeenCalledTimes(4)
+    fast.mockRejectedValueOnce(new Error('delegation ended'))
+    sub.refresh()
+    await vi.advanceTimersByTimeAsync(600)
+    expect(fail).toHaveBeenCalledTimes(1)
+    read.mockResolvedValue(challenge())
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(read).toHaveBeenCalledTimes(5)
+    expect(unsubEr).toHaveBeenCalledWith(10)
+    expect(update.mock.lastCall?.[0].layer).toBe('base')
+  } finally {
+    sub.stop()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  }
+  expect(unsub).toHaveBeenCalledWith(9)
 })
 describe('isolated receipt and ranking verification', () => {
   test('permutations and counterfactuals recompute from the account', () => {

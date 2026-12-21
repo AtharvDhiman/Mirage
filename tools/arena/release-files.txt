@@ -98,6 +98,7 @@ docs/arena/PROGRAM.md
 docs/arena/PROGRESS.md
 docs/arena/README.md
 eslint.config.js
+evidence/arena/gameplay-qa.json
 evidence/arena/network/2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL.json
 evidence/arena/network/2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL.receipt.json
 evidence/arena/network/7KCPeSau22cDpLBTCF1EUjifE2NXt5jMLGYnsE1ge5GC.json
@@ -117,10 +118,13 @@ evidence/arena/program-v2-buffer.json
 evidence/arena/rechecks/2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL.json
 evidence/arena/rechecks/7KCPeSau22cDpLBTCF1EUjifE2NXt5jMLGYnsE1ge5GC.json
 evidence/arena/rechecks/7MeM3hNQCXv8pMib3h4rkCFWvd6gJHQBvE4DdTnD95WX.json
+evidence/arena/rechecks/BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r.json
 evidence/arena/rechecks/CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR.json
 evidence/arena/rechecks/Dt8PW59G9uQY4PryP71MiHJjDiqSZAKVkpveMgSjWb4n.json
 evidence/arena/rechecks/FGcJijgNCuWxFaRXn2TZqCE6sPZxN583dtgxmJcJdXJe.json
 evidence/arena/release.json
+evidence/arena/ui-BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r-resume-1797843018708.json
+evidence/arena/ui-BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r.json
 evidence/arena/ui-CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR-resume-1797839611973.json
 evidence/arena/ui-CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR-resume-1797839734305.json
 evidence/arena/ui-CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR.json
@@ -196,9 +200,11 @@ submission/magicblock/screens/spectator.png
 tests/arena/core.test.ts
 tests/arena/flows.pw.ts
 tests/arena/lab-private.test.ts
+tests/arena/lab-replay.pw.ts
 tests/arena/labs.test.ts
 tests/arena/modes.pw.ts
 tests/arena/network.test.ts
+tests/arena/replay.pw.ts
 tests/casebook.spec.ts
 tests/depth.spec.ts
 tests/explore.spec.ts
