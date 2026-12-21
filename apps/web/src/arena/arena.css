@@ -6,7 +6,7 @@
   --line: #ffffff26;
   --panel: #242529;
   font:
-    440 16px/1.55 "Inter Variable",
+    440 16px/1.55 'Inter Variable',
     sans-serif;
   color: var(--paper);
   font-variant-numeric: tabular-nums;
@@ -25,7 +25,7 @@
   margin: 0;
 }
 .arena :where(h1, h2, h3) {
-  font-family: "Manrope Variable", sans-serif;
+  font-family: 'Manrope Variable', sans-serif;
   font-weight: 470;
   line-height: 1.12;
   letter-spacing: -0.046em;
@@ -77,7 +77,7 @@
   opacity: 0.55;
   cursor: default;
 }
-.arena :where(input:not([type="checkbox"], [type="radio"]), select) {
+.arena :where(input:not([type='checkbox'], [type='radio']), select) {
   display: block;
   margin-block: 10px;
   width: 100%;
@@ -92,7 +92,7 @@
   outline: 2px solid var(--ice);
   outline-offset: 4px;
 }
-.arena [role="alert"] {
+.arena [role='alert'] {
   color: #ffd1a8;
   overflow-wrap: anywhere;
 }
@@ -319,7 +319,7 @@
   align-items: center;
   justify-content: space-between;
   font:
-    490 clamp(20px, 1.9vw, 25px) / 1.2 "Manrope Variable",
+    490 clamp(20px, 1.9vw, 25px) / 1.2 'Manrope Variable',
     sans-serif;
   letter-spacing: -0.03em;
 }
@@ -346,7 +346,7 @@
 }
 .ar-duel strong {
   font:
-    520 20px/1.35 "Manrope Variable",
+    520 20px/1.35 'Manrope Variable',
     sans-serif;
   letter-spacing: -0.03em;
 }
@@ -396,7 +396,7 @@
   min-height: 42px;
   padding: 9px 15px;
 }
-.ar-options button[aria-pressed="true"] {
+.ar-options button[aria-pressed='true'] {
   background: #434449;
   color: #fff;
   box-shadow: 0 2px 5px #0003;
@@ -436,7 +436,7 @@
 }
 .ar-lane b {
   font:
-    550 18px/1.2 "Manrope Variable",
+    550 18px/1.2 'Manrope Variable',
     sans-serif;
   color: var(--tone);
 }
@@ -524,7 +524,7 @@
 }
 .ar-cost strong {
   font:
-    520 28px "Manrope Variable",
+    520 28px 'Manrope Variable',
     sans-serif;
 }
 .ar-rules {
@@ -565,11 +565,11 @@
 .ar-timeline small {
   font-size: 11px;
 }
-.ar-timeline button[aria-current="step"] {
+.ar-timeline button[aria-current='step'] {
   border: 1px solid var(--tone);
   color: var(--tone);
 }
-.ar-timeline button[aria-current="step"] small {
+.ar-timeline button[aria-current='step'] small {
   color: var(--tone);
 }
 .arena .ar-outcome h1:focus {
@@ -607,7 +607,7 @@
 .ar-numbers strong {
   display: block;
   font:
-    490 24px "Manrope Variable",
+    490 24px 'Manrope Variable',
     sans-serif;
 }
 @media (max-width: 840px) {

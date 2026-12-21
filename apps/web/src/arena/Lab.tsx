@@ -1,13 +1,7 @@
-import { useState, useEffect, useRef, type ReactNode } from "react";
-import {
-  ArrowRight,
-  RefreshCw,
-  LockKeyhole,
-  FileDown,
-  ShieldCheck,
-} from "lucide-react";
-import completed from "../../../../evidence/arena/private.json";
-import timedOut from "../../../../evidence/arena/private-timeout.json";
+import { useState, useEffect, useRef, type ReactNode } from 'react'
+import { ArrowRight, RefreshCw, LockKeyhole, FileDown, ShieldCheck } from 'lucide-react'
+import completed from '../../../../evidence/arena/private.json'
+import timedOut from '../../../../evidence/arena/private-timeout.json'
 import {
   forecast,
   historicalMove,
@@ -17,7 +11,7 @@ import {
   scenario,
   scoreDecision,
   type Decision,
-} from "../../../../packages/arena-lab/challenges";
+} from '../../../../packages/arena-lab/challenges'
 import {
   source,
   hex,
@@ -27,7 +21,7 @@ import {
   sellValue,
   type PaperOrder,
   type Quote,
-} from "../../../../packages/arena-lab/market";
+} from '../../../../packages/arena-lab/market'
 import {
   newRound,
   commit,
@@ -36,76 +30,75 @@ import {
   expires,
   type Commitment,
   type Reveal,
-} from "../../../../packages/arena-lab/sealed";
-import type { Strategy } from "../../../../packages/engine";
-import { save } from "./view";
-import "./lab.css";
+} from '../../../../packages/arena-lab/sealed'
+import type { Strategy } from '../../../../packages/engine'
+import { save } from './view'
+import './lab.css'
 
 const copy = {
   market: [
-    "Manual exit",
-    "Buy one virtual unit. Decide when to sell as a live SOL/USD reference moves the simulated bids.",
+    'Manual exit',
+    'Buy one virtual unit. Decide when to sell as a live SOL/USD reference moves the simulated bids.',
   ],
   random: [
-    "Draw the depth",
-    "How many Flash buyers can take the $100 price? Play a new draw with four possible books.",
+    'Draw the depth',
+    'How many Flash buyers can take the $100 price? Play a new draw with four possible books.',
   ],
   sealed: [
-    "Hidden picks",
-    "Lock two choices before either is revealed. If both take Flash, seat A gets the last $100 unit.",
+    'Hidden picks',
+    'Lock two choices before either is revealed. If both take Flash, seat A gets the last $100 unit.',
   ],
   ai: [
-    "Strategy lab",
-    "Give a trained decision tree the remaining depth on each book. See what it selects before revealing the result.",
+    'Strategy lab',
+    'Give a trained decision tree the remaining depth on each book. See what it selects before revealing the result.',
   ],
   history: [
-    "One week in June",
-    "Replay five daily EUR/USD reference rates from the European Central Bank against a simulated bid ladder.",
+    'One week in June',
+    'Replay five daily EUR/USD reference rates from the European Central Bank against a simulated bid ladder.',
   ],
-} as const;
-type Mode = keyof typeof copy;
-const strategies: Strategy[] = ["Flash", "Harbor"];
+} as const
+type Mode = keyof typeof copy
+const strategies: Strategy[] = ['Flash', 'Harbor']
 const usd = (c: bigint | null) =>
   c === null
-    ? "—"
-    : (c < 0n ? "−" : "") +
-      "$" +
+    ? '—'
+    : (c < 0n ? '−' : '') +
+      '$' +
       String((c < 0n ? -c : c) / 100n) +
-      "." +
-      String((c < 0n ? -c : c) % 100n).padStart(2, "0");
-const clock = () => Math.floor(Date.now() / 1000);
-const utc = (sec: number) =>
-  new Date(sec * 1000).toISOString().slice(11, 19) + " UTC";
+      '.' +
+      String((c < 0n ? -c : c) % 100n).padStart(2, '0')
+const clock = () => Math.floor(Date.now() / 1000)
+const utc = (sec: number) => new Date(sec * 1000).toISOString().slice(11, 19) + ' UTC'
 function useNow(active: boolean, until?: number) {
-  const [time, tick] = useState(clock);
+  const [time, tick] = useState(clock)
   useEffect(() => {
-    if (!active) return;
+    if (!active) return
     const update = () => {
-      const now = clock();
-      tick(now);
-      if (until !== undefined && now >= until) clearInterval(id);
-    };
-    const id = setInterval(update, 500);
-    update();
-    return () => clearInterval(id);
-  }, [active, until]);
-  return time;
+      const now = clock()
+      tick(now)
+      if (until !== undefined && now >= until) clearInterval(id)
+    }
+    const id = setInterval(update, 500)
+    update()
+    return () => clearInterval(id)
+  }, [active, until])
+  return time
 }
 function Export({ mode, data }: { mode: Mode; data: unknown }) {
   return (
     <button
       onClick={() =>
         save(
-          "mirage-" + mode + ".json",
+          'mirage-' + mode + '.json',
           new Blob(
             [
               JSON.stringify(
-                { schema: "mirage.lab.v1", mode, ranked: false, data },
-                (_k, v) => (typeof v === "bigint" ? v.toString() : v),
+                { schema: 'mirage.lab.v1', mode, ranked: false, data },
+                (_k, v) => (typeof v === 'bigint' ? v.toString() : v),
                 2,
               ),
             ],
-            { type: "application/json" },
+            { type: 'application/json' },
           ),
         )
       }
@@ -113,7 +106,7 @@ function Export({ mode, data }: { mode: Mode; data: unknown }) {
       <FileDown />
       Save round
     </button>
-  );
+  )
 }
 function Frame({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
@@ -121,7 +114,7 @@ function Frame({ left, right }: { left: ReactNode; right: ReactNode }) {
       <section className="panel lab-pane">{left}</section>
       <section className="panel lab-pane">{right}</section>
     </div>
-  );
+  )
 }
 function Choice({
   onPick,
@@ -129,17 +122,17 @@ function Choice({
   disabled,
   selected,
 }: {
-  onPick: (s: Strategy) => void;
-  verb: string;
-  disabled?: boolean;
-  selected?: Strategy | null;
+  onPick: (s: Strategy) => void
+  verb: string
+  disabled?: boolean
+  selected?: Strategy | null
 }) {
   return (
     <div className="lab-row">
       {strategies.map((s) => (
         <button
           key={s}
-          className={s === "Flash" ? "lab-warm" : "lab-cool"}
+          className={s === 'Flash' ? 'lab-warm' : 'lab-cool'}
           disabled={disabled}
           aria-pressed={selected === undefined ? undefined : selected === s}
           onClick={() => onPick(s)}
@@ -148,7 +141,7 @@ function Choice({
         </button>
       ))}
     </div>
-  );
+  )
 }
 function Result({
   entry,
@@ -157,18 +150,18 @@ function Result({
   rank,
   strategy,
 }: {
-  entry: bigint | null;
-  exit: bigint | null;
-  net: bigint | null;
-  rank?: number;
-  strategy?: Strategy | null;
+  entry: bigint | null
+  exit: bigint | null
+  net: bigint | null
+  rank?: number
+  strategy?: Strategy | null
 }) {
   return (
     <div className="lab-result" role="status">
       <div>
         <span>
-          {strategy && strategy + " · "}
-          {rank ? "Rank " + rank + " · " : ""}Paper net
+          {strategy && strategy + ' · '}
+          {rank ? 'Rank ' + rank + ' · ' : ''}Paper net
         </span>
         <b>{usd(net)}</b>
       </div>
@@ -176,64 +169,56 @@ function Result({
         Paid {usd(entry)} · Sold {usd(exit)} · Fees $0
       </span>
     </div>
-  );
+  )
 }
 function Meter({ n, max, name }: { n: number; max: number; name: string }) {
   return (
     <div className="lab-meter">
       <div>
-        {name}{" "}
+        {name}{' '}
         <b>
           {n} / {max}
         </b>
       </div>
       <span aria-hidden="true">
         {Array.from({ length: Math.min(max, 40) }, (_, i) => (
-          <i
-            key={i}
-            data-active={i < Math.round((n / max) * Math.min(max, 40))}
-          />
+          <i key={i} data-active={i < Math.round((n / max) * Math.min(max, 40))} />
         ))}
       </span>
     </div>
-  );
+  )
 }
 function Ranked({ mode }: { mode: 2 | 3 }) {
   return (
     <p>
-      For signed decisions, play{" "}
-      {mode === 2 ? "Timed market" : "Random scenario"} on Devnet.{" "}
-      <a href={"#/arena/create/" + mode + "-2"}>Create room ↗</a>
+      For signed decisions, play {mode === 2 ? 'Timed market' : 'Random scenario'} on Devnet.{' '}
+      <a href={'#/arena/create/' + mode + '-2'}>Create room ↗</a>
     </p>
-  );
+  )
 }
 function Tree() {
-  const [inputs, set] = useState({ flashLeft: 12, harborLeft: 67 });
-  const [decision, record] = useState<Decision | null>(null);
-  const [done, reveal] = useState(false);
-  const fill = done && decision ? scoreDecision(decision) : null;
+  const [inputs, set] = useState({ flashLeft: 12, harborLeft: 67 })
+  const [decision, record] = useState<Decision | null>(null)
+  const [done, reveal] = useState(false)
+  const fill = done && decision ? scoreDecision(decision) : null
   return (
     <Frame
       left={
         <>
           <div className="eyebrow">Depth before entry</div>
-          {(["flashLeft", "harborLeft"] as const).map((k, i) => (
+          {(['flashLeft', 'harborLeft'] as const).map((k, i) => (
             <label key={k}>
-              <Meter
-                n={inputs[k]}
-                max={i ? 80 : 20}
-                name={strategies[i] + " units left"}
-              />
+              <Meter n={inputs[k]} max={i ? 80 : 20} name={strategies[i] + ' units left'} />
               <input
-                aria-label={strategies[i] + " units left"}
+                aria-label={strategies[i] + ' units left'}
                 type="range"
                 min="0"
                 max={i ? 80 : 20}
                 value={inputs[k]}
                 onChange={(e) => {
-                  set({ ...inputs, [k]: Number(e.target.value) });
-                  record(null);
-                  reveal(false);
+                  set({ ...inputs, [k]: Number(e.target.value) })
+                  record(null)
+                  reveal(false)
                 }}
               />
             </label>
@@ -241,8 +226,8 @@ function Tree() {
           <button
             className="primary"
             onClick={() => {
-              record(infer(inputs));
-              reveal(false);
+              record(infer(inputs))
+              reveal(false)
             }}
           >
             Run classifier <ArrowRight />
@@ -255,13 +240,10 @@ function Tree() {
           {decision ? (
             <>
               <h2>
-                {decision.choice === "Wait"
-                  ? "Wait for another round"
-                  : "Copy " + decision.choice}
+                {decision.choice === 'Wait' ? 'Wait for another round' : 'Copy ' + decision.choice}
               </h2>
               <p>
-                Cutoff after {decision.cutoff} synthetic buys.{" "}
-                {decision.reasons.join(" ")}
+                Cutoff after {decision.cutoff} synthetic buys. {decision.reasons.join(' ')}
               </p>
               {done ? (
                 <>
@@ -273,9 +255,7 @@ function Tree() {
                       rank={fill.rank}
                     />
                   ) : (
-                    <p role="status">
-                      No position was opened. The agent has no realized score.
-                    </p>
+                    <p role="status">No position was opened. The agent has no realized score.</p>
                   )}
                   <Export mode="ai" data={{ decision, fill }} />
                 </>
@@ -285,26 +265,25 @@ function Tree() {
             </>
           ) : (
             <p>
-              Drag either slider to change the crowd. The model can choose
-              Flash, Harbor or wait. It only sees the two remaining quantities.
+              Drag either slider to change the crowd. The model can choose Flash, Harbor or wait. It
+              only sees the two remaining quantities.
             </p>
           )}
           <p>
-            Trained on all 1,701 positions in the synthetic crossing fixture.
-            This is a simulation, with no evidence of performance on real
-            markets.
+            Trained on all 1,701 positions in the synthetic crossing fixture. This is a simulation,
+            with no evidence of performance on real markets.
           </p>
         </>
       }
     />
-  );
+  )
 }
 function Historical() {
   const [start, setStart] = useState(0),
     [end, setEnd] = useState(4),
-    [pick, setPick] = useState<Strategy | null>(null);
-  const trade = pick ? historicalMove(start, end, pick) : null;
-  const list = history.records;
+    [pick, setPick] = useState<Strategy | null>(null)
+  const trade = pick ? historicalMove(start, end, pick) : null
+  const list = history.records
   return (
     <Frame
       left={
@@ -314,23 +293,21 @@ function Historical() {
             {list.map(({ day, usd }, i) => (
               <div key={day} data-in={i >= start && i <= end}>
                 <small>{usd}</small>
-                <span
-                  style={{ height: (Number(usd) - 1.081) * 11200 + "px" }}
-                />
+                <span style={{ height: (Number(usd) - 1.081) * 11200 + 'px' }} />
                 <small>{day.slice(-2)} Jun</small>
               </div>
             ))}
           </div>
           <div className="lab-row">
             <label>
-              Entry{" "}
+              Entry{' '}
               <select
                 value={start}
                 onChange={(e) => {
-                  const i = Number(e.target.value);
-                  setStart(i);
-                  setEnd(Math.max(end, i + 1));
-                  setPick(null);
+                  const i = Number(e.target.value)
+                  setStart(i)
+                  setEnd(Math.max(end, i + 1))
+                  setPick(null)
                 }}
               >
                 {list.slice(0, 4).map((x, i) => (
@@ -341,12 +318,12 @@ function Historical() {
               </select>
             </label>
             <label>
-              Exit{" "}
+              Exit{' '}
               <select
                 value={end}
                 onChange={(e) => {
-                  setEnd(Number(e.target.value));
-                  setPick(null);
+                  setEnd(Number(e.target.value))
+                  setPick(null)
                 }}
               >
                 {list.map((x, i) =>
@@ -360,7 +337,7 @@ function Historical() {
             </label>
           </div>
           <p>
-            Daily rates, Frankfurt dates. Bars start at 1.0810. Source ©{" "}
+            Daily rates, Frankfurt dates. Bars start at 1.0810. Source ©{' '}
             <a href={history.url} target="_blank" rel="noreferrer">
               European Central Bank ↗
             </a>
@@ -373,9 +350,9 @@ function Historical() {
           <div className="eyebrow">Historical rates · simulated fills</div>
           <h2>What changes by {Number(list[end].day.slice(-2))} June?</h2>
           <p>
-            Flash enters ninth at $101. Harbor enters first at $100. The exit
-            bid moves in proportion to the reference rate, rounded down to
-            cents. No actual orders or depth are inferred.
+            Flash enters ninth at $101. Harbor enters first at $100. The exit bid moves in
+            proportion to the reference rate, rounded down to cents. No actual orders or depth are
+            inferred.
           </p>
           <Choice onPick={setPick} verb="Replay" selected={pick} />
           {trade && (
@@ -395,13 +372,13 @@ function Historical() {
         </>
       }
     />
-  );
+  )
 }
 function Draw() {
   const [random, setRandom] = useState<Uint8Array | null>(null),
-    [pick, setPick] = useState<Strategy | null>(null);
-  const chosen = random ? scenario(random) : null;
-  const fill = pick && chosen ? forecast(pick, 8, chosen.depth) : null;
+    [pick, setPick] = useState<Strategy | null>(null)
+  const chosen = random ? scenario(random) : null
+  const fill = pick && chosen ? forecast(pick, 8, chosen.depth) : null
   return (
     <Frame
       left={
@@ -410,23 +387,14 @@ function Draw() {
           {chosen && random ? (
             <>
               <h2>Book {chosen.id}</h2>
-              <Meter
-                n={chosen.depth}
-                max={20}
-                name="Initial $100 Flash units"
-              />
+              <Meter n={chosen.depth} max={20} name="Initial $100 Flash units" />
               <p>
-                Eight simulated orders entered each book.{" "}
-                {pick ? "After your order" : "Before your order"}, Flash has{" "}
-                {Math.max(0, chosen.depth - 8 - (pick === "Flash" ? 1 : 0))}{" "}
-                units left at $100. Harbor has {pick === "Harbor" ? 51 : 52}.
+                Eight simulated orders entered each book.{' '}
+                {pick ? 'After your order' : 'Before your order'}, Flash has{' '}
+                {Math.max(0, chosen.depth - 8 - (pick === 'Flash' ? 1 : 0))} units left at $100.
+                Harbor has {pick === 'Harbor' ? 51 : 52}.
               </p>
-              <Choice
-                onPick={setPick}
-                verb="Copy"
-                disabled={!!pick}
-                selected={pick}
-              />
+              <Choice onPick={setPick} verb="Copy" disabled={!!pick} selected={pick} />
               {fill && (
                 <>
                   <Result
@@ -439,8 +407,8 @@ function Draw() {
                   <div className="lab-row">
                     <button
                       onClick={() => {
-                        setRandom(null);
-                        setPick(null);
+                        setRandom(null)
+                        setPick(null)
                       }}
                     >
                       New round <RefreshCw />
@@ -448,7 +416,7 @@ function Draw() {
                     <Export
                       mode="random"
                       data={{
-                        source: "Web Crypto",
+                        source: 'Web Crypto',
                         raw: hex(random),
                         chosen,
                         pick,
@@ -469,15 +437,10 @@ function Draw() {
           ) : (
             <>
               <h2>One draw per round.</h2>
-              <p>
-                Practice uses this device’s randomness. It has no VRF proof or
-                award.
-              </p>
+              <p>Practice uses this device’s randomness. It has no VRF proof or award.</p>
               <button
                 className="primary"
-                onClick={() =>
-                  setRandom(crypto.getRandomValues(new Uint8Array(32)))
-                }
+                onClick={() => setRandom(crypto.getRandomValues(new Uint8Array(32)))}
               >
                 Draw practice book
               </button>
@@ -490,165 +453,138 @@ function Draw() {
           <div className="eyebrow">Devnet · MagicBlock VRF</div>
           <h2>How the draw works</h2>
           <p>
-            The first byte modulo four picks a book. From book 1 to 4 there are
-            8, 4, 12 or 16 Flash units at $100. The remaining units up to 20
-            cost $101.
+            The first byte modulo four picks a book. From book 1 to 4 there are 8, 4, 12 or 16 Flash
+            units at $100. The remaining units up to 20 cost $101.
           </p>
           <p>
-            In a ranked room all seats lock first. One authenticated callback
-            must arrive within 60 seconds, or the room can be cancelled. There
-            is no second draw.
+            In a ranked room all seats lock first. One authenticated callback must arrive within 60
+            seconds, or the room can be cancelled. There is no second draw.
           </p>
           <Ranked mode={3} />
         </>
       }
     />
-  );
+  )
 }
 function Market() {
-  const key = useRef<Awaited<ReturnType<typeof paperSigner>> | null>(null);
+  const key = useRef<Awaited<ReturnType<typeof paperSigner>> | null>(null)
   const [open, setOpen] = useState<Quote | null>(null),
-    [tick, setTick] = useState<Quote | null>(null);
+    [tick, setTick] = useState<Quote | null>(null)
   const [orders, setOrders] = useState<
     (PaperOrder & { proof?: { body: string; signature: string } })[]
-  >([]);
-  const [error, warn] = useState(""),
-    [busy, waiting] = useState(false);
-  const [strategy, select] = useState<Strategy>("Flash");
+  >([])
+  const [error, warn] = useState(''),
+    [busy, waiting] = useState(false)
+  const [strategy, select] = useState<Strategy>('Flash')
   // Practice finishes at the player's sale. A rival still holding a unit at that
   // instant stays open in the saved snapshot, even after the wall clock advances.
-  const sale = orders.find((o) => o.actor !== "script" && o.side === "exit");
-  const deadline = open ? open.observed + 60 : undefined;
-  const time = useNow(!!open && !sale, deadline);
+  const sale = orders.find((o) => o.actor !== 'script' && o.side === 'exit')
+  const deadline = open ? open.observed + 60 : undefined
+  const time = useNow(!!open && !sale, deadline)
   const now =
-    sale?.quote.observed ??
-    Math.min(deadline ?? time, Math.max(time, tick?.observed ?? 0));
-  const result = open ? replayMarket(open, orders, now) : null;
-  const remaining = result ? Math.max(0, result.deadline - now) : 60;
-  const seat = result?.positions.find((p) => p.actor === key.current?.actor);
-  const ended = remaining === 0 || seat?.status === "closed";
-  const rival = result?.positions.find((p) => p.actor === "script");
-  const sold = result?.sold[strategy] ?? 0;
-  const stale = !ended && !!tick && now - tick.published > 20;
+    sale?.quote.observed ?? Math.min(deadline ?? time, Math.max(time, tick?.observed ?? 0))
+  const result = open ? replayMarket(open, orders, now) : null
+  const remaining = result ? Math.max(0, result.deadline - now) : 60
+  const seat = result?.positions.find((p) => p.actor === key.current?.actor)
+  const ended = remaining === 0 || seat?.status === 'closed'
+  const rival = result?.positions.find((p) => p.actor === 'script')
+  const sold = result?.sold[strategy] ?? 0
+  const stale = !ended && !!tick && now - tick.published > 20
   const fakeBid =
-    tick && open && !ended && !stale
-      ? sellValue(open.price, tick.price, strategy, sold)
-      : null;
-  async function act(step: "start" | "copy" | "exit" | "rival" | "refresh") {
-    waiting(true);
-    warn("");
+    tick && open && !ended && !stale ? sellValue(open.price, tick.price, strategy, sold) : null
+  async function act(step: 'start' | 'copy' | 'exit' | 'rival' | 'refresh') {
+    waiting(true)
+    warn('')
     try {
-      if (step === "start") key.current = await paperSigner();
-      const quote = await getQuote();
-      if (step === "start") {
-        setOpen(quote);
-        setOrders([]);
-        setTick(quote);
-        return;
+      if (step === 'start') key.current = await paperSigner()
+      const quote = await getQuote()
+      if (step === 'start') {
+        setOpen(quote)
+        setOrders([])
+        setTick(quote)
+        return
       }
-      if (!open || !key.current) return;
-      if (quote.observed >= open.observed + 60) throw Error("Round closed.");
+      if (!open || !key.current) return
+      if (quote.observed >= open.observed + 60) throw Error('Round closed.')
       if (tick && (quote.published < tick.published || quote.slot < tick.slot))
-        throw Error("The reference quote moved backwards.");
-      if (step === "refresh") {
-        setTick(quote);
-        return;
+        throw Error('The reference quote moved backwards.')
+      if (step === 'refresh') {
+        setTick(quote)
+        return
       }
-      const actor = step === "rival" ? "script" : key.current.actor;
+      const actor = step === 'rival' ? 'script' : key.current.actor
       const order: PaperOrder = {
         actor,
-        side: step === "copy" ? "copy" : "exit",
+        side: step === 'copy' ? 'copy' : 'exit',
         strategy,
         quote,
-      };
+      }
       const proof =
-        step === "rival"
-          ? undefined
-          : await key.current.sign(open, order, orders.length + 1);
-      const next = [...orders, { ...order, proof }];
-      if (step === "copy")
+        step === 'rival' ? undefined : await key.current.sign(open, order, orders.length + 1)
+      const next = [...orders, { ...order, proof }]
+      if (step === 'copy')
         next.push({
-          actor: "script",
-          side: "copy",
+          actor: 'script',
+          side: 'copy',
           strategy,
           quote,
           proof: undefined,
-        });
-      replayMarket(open, next, quote.observed);
-      if (clock() >= open.observed + 60)
-        throw Error("The signature arrived after the deadline.");
-      setTick(quote);
-      setOrders(next);
+        })
+      replayMarket(open, next, quote.observed)
+      if (clock() >= open.observed + 60) throw Error('The signature arrived after the deadline.')
+      setTick(quote)
+      setOrders(next)
     } catch {
       warn(
-        "Could not accept this action. Check the ER connection, price freshness and Ed25519 support. Retry before time runs out.",
-      );
+        'Could not accept this action. Check the ER connection, price freshness and Ed25519 support. Retry before time runs out.',
+      )
     } finally {
-      waiting(false);
+      waiting(false)
     }
   }
   const rate = (q: Quote) =>
-    "$" +
-    String(q.price / 100000000n) +
-    "." +
-    String(q.price % 100000000n).padStart(8, "0");
+    '$' + String(q.price / 100000000n) + '.' + String(q.price % 100000000n).padStart(8, '0')
   return (
     <Frame
       left={
         <>
           <div className="eyebrow">MagicBlock Devnet US · SOL/USD · feed 6</div>
-          <h2>{tick ? rate(tick) : "60 seconds"}</h2>
+          <h2>{tick ? rate(tick) : '60 seconds'}</h2>
           {tick && open ? (
             <>
               <p>
-                Opening reference {rate(open)}. Last sample published at{" "}
-                {utc(tick.published)}.
+                Opening reference {rate(open)}. Last sample published at {utc(tick.published)}.
                 {!ended &&
                   (stale
-                    ? " Price is stale. Update to see a bid."
-                    : " Each action fetches a new observation.")}
+                    ? ' Price is stale. Update to see a bid.'
+                    : ' Each action fetches a new observation.')}
               </p>
               <div className="lab-split">
-                <b>
-                  {sale
-                    ? "Round finished"
-                    : ended
-                      ? "Time expired"
-                      : remaining + "s left"}
-                </b>
+                <b>{sale ? 'Round finished' : ended ? 'Time expired' : remaining + 's left'}</b>
                 {!ended && (
-                  <button disabled={busy} onClick={() => void act("refresh")}>
+                  <button disabled={busy} onClick={() => void act('refresh')}>
                     Update price <RefreshCw />
                   </button>
                 )}
               </div>
-              <Meter
-                n={8 - sold}
-                max={8}
-                name={strategy + " sell units left"}
-              />
+              <Meter n={8 - sold} max={8} name={strategy + ' sell units left'} />
               {!ended && (
                 <p>
-                  Next modeled bid {usd(fakeBid)}.{" "}
-                  {strategy === "Flash"
-                    ? "Only the first sale has a $100.50 base. The rest start at $100."
-                    : "First four sales start at $100.20, then $99.95."}
+                  Next modeled bid {usd(fakeBid)}.{' '}
+                  {strategy === 'Flash'
+                    ? 'Only the first sale has a $100.50 base. The rest start at $100.'
+                    : 'First four sales start at $100.20, then $99.95.'}
                 </p>
               )}
             </>
           ) : (
             <>
               <p>
-                Read a live price from MagicBlock. Sign a virtual $100 purchase
-                and an early sale with a disposable key in this tab. No wallet
-                access, tokens or real trade.
+                Read a live price from MagicBlock. Sign a virtual $100 purchase and an early sale
+                with a disposable key in this tab. No wallet access, tokens or real trade.
               </p>
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() => void act("start")}
-              >
-                {busy ? "Checking feed…" : "Start timed practice"}
+              <button className="primary" disabled={busy} onClick={() => void act('start')}>
+                {busy ? 'Checking feed…' : 'Start timed practice'}
               </button>
             </>
           )}
@@ -656,10 +592,9 @@ function Market() {
             <summary>Inspect reference feed</summary>
             <code>{source.feed}</code>
             <p>
-              Scale 10⁻⁸ USD. Confidence{" "}
-              {tick ? tick.confidence.toString() + " raw units" : "unavailable"}
-              . Zero means no spread information. The RPC supplies price only.
-              Mirage models every depth level.
+              Scale 10⁻⁸ USD. Confidence{' '}
+              {tick ? tick.confidence.toString() + ' raw units' : 'unavailable'}. Zero means no
+              spread information. The RPC supplies price only. Mirage models every depth level.
             </p>
           </details>
           {error && !ended && <p role="alert">{error}</p>}
@@ -671,44 +606,35 @@ function Market() {
           {seat ? (
             <>
               <h2>
-                {seat.status === "closed"
-                  ? "Position closed"
-                  : seat.status === "unresolved"
-                    ? "No exit recorded"
-                    : strategy + " · one unit"}
+                {seat.status === 'closed'
+                  ? 'Position closed'
+                  : seat.status === 'unresolved'
+                    ? 'No exit recorded'
+                    : strategy + ' · one unit'}
               </h2>
-              <Result
-                entry={seat.entry}
-                exit={seat.exit}
-                net={seat.net}
-                strategy={seat.strategy}
-              />
-              {rival?.status === "closed" ? (
+              <Result entry={seat.entry} exit={seat.exit} net={seat.net} strategy={seat.strategy} />
+              {rival?.status === 'closed' ? (
                 <p>The scripted rival sold first at {usd(rival.exit)}.</p>
               ) : sale ? (
                 <p>
-                  You sold first. The replay stops at your exit with the
-                  scripted rival still holding.
+                  You sold first. The replay stops at your exit with the scripted rival still
+                  holding.
                 </p>
               ) : null}
               {!ended && (
                 <>
-                  {rival?.status === "open" && (
+                  {rival?.status === 'open' && (
                     <p>
-                      A scripted rival joined behind you. Sell first, or let the
-                      rival take one bid and compare the next price.
+                      A scripted rival joined behind you. Sell first, or let the rival take one bid
+                      and compare the next price.
                     </p>
                   )}
                   <div className="lab-row">
-                    <button
-                      disabled={busy}
-                      className="primary"
-                      onClick={() => void act("exit")}
-                    >
+                    <button disabled={busy} className="primary" onClick={() => void act('exit')}>
                       Sign early exit
                     </button>
-                    {rival?.status === "open" && (
-                      <button disabled={busy} onClick={() => void act("rival")}>
+                    {rival?.status === 'open' && (
+                      <button disabled={busy} onClick={() => void act('rival')}>
                         Simulate rival sale
                       </button>
                     )}
@@ -718,8 +644,8 @@ function Market() {
               <ol>
                 {orders.map((o, i) => (
                   <li key={i}>
-                    {o.actor === "script" ? "Script" : "You · signed"} ·{" "}
-                    {o.side} · {utc(o.quote.observed)}
+                    {o.actor === 'script' ? 'Script' : 'You · signed'} · {o.side} ·{' '}
+                    {utc(o.quote.observed)}
                   </li>
                 ))}
               </ol>
@@ -727,9 +653,8 @@ function Market() {
           ) : (
             <>
               <p>
-                Reference moves shift the bids by up to ±5%. Either strategy can
-                enter once, for one unit. Fees are zero. No valid exit by the
-                deadline means no score.
+                Reference moves shift the bids by up to ±5%. Either strategy can enter once, for one
+                unit. Fees are zero. No valid exit by the deadline means no score.
               </p>
               <div className="lab-row">
                 {strategies.map((s) => (
@@ -744,11 +669,7 @@ function Market() {
                 ))}
               </div>
               {open && !ended && (
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() => void act("copy")}
-                >
+                <button className="primary" disabled={busy} onClick={() => void act('copy')}>
                   Sign {strategy} copy
                 </button>
               )}
@@ -760,57 +681,47 @@ function Market() {
               <button
                 disabled={busy}
                 onClick={() => {
-                  setOpen(null);
-                  setOrders([]);
-                  setTick(null);
-                  select("Flash");
-                  warn("");
-                  key.current = null;
+                  setOpen(null)
+                  setOrders([])
+                  setTick(null)
+                  select('Flash')
+                  warn('')
+                  key.current = null
                 }}
               >
                 Reset
               </button>
-              <Export
-                mode="market"
-                data={{ source, open, orders, result, snapshotAt: now }}
-              />
+              <Export mode="market" data={{ source, open, orders, result, snapshotAt: now }} />
             </div>
           )}
           <Ranked mode={2} />
         </>
       }
     />
-  );
+  )
 }
 
-type Saved = Awaited<ReturnType<typeof commit>>;
-const publicGuide =
-  "https://github.com/AtharvDhiman/Mirage/blob/magicblock-arena/";
+type Saved = Awaited<ReturnType<typeof commit>>
+const publicGuide = 'https://github.com/AtharvDhiman/Mirage/blob/magicblock-arena/'
 function PrivateReplay() {
-  const [expired, change] = useState(false);
-  const [state, mark] = useState<
-    "idle" | "reading" | "match" | "unavailable" | "different"
-  >("idle");
-  const record = expired ? timedOut : completed;
-  const name = expired ? "private-timeout.json" : "private.json";
-  const busy = state === "reading";
+  const [expired, change] = useState(false)
+  const [state, mark] = useState<'idle' | 'reading' | 'match' | 'unavailable' | 'different'>('idle')
+  const record = expired ? timedOut : completed
+  const name = expired ? 'private-timeout.json' : 'private.json'
+  const busy = state === 'reading'
   async function replay() {
-    mark("reading");
+    mark('reading')
     try {
-      const { replayPublicRecord } = await import(
-        "../../../../packages/arena-lab/privateRoom"
-      );
-      await replayPublicRecord(record);
-      mark("match");
+      const { replayPublicRecord } = await import('../../../../packages/arena-lab/privateRoom')
+      await replayPublicRecord(record)
+      mark('match')
     } catch (error) {
       mark(
         error instanceof Error &&
-          /public (outcome|room|seat)|replay|wrong network|different rooms/i.test(
-            error.message,
-          )
-          ? "different"
-          : "unavailable",
-      );
+          /public (outcome|room|seat)|replay|wrong network|different rooms/i.test(error.message)
+          ? 'different'
+          : 'unavailable',
+      )
     }
   }
   return (
@@ -823,15 +734,10 @@ function PrivateReplay() {
           </div>
           <h2>Before the reveal</h2>
           <p>
-            Two test wallets signed into MagicBlock’s trusted execution
-            environment. An independent spectator signed in to check what was
-            visible.
+            Two test wallets signed into MagicBlock’s trusted execution environment. An independent
+            spectator signed in to check what was visible.
           </p>
-          <div
-            className="lab-row"
-            role="group"
-            aria-label="Public Devnet records"
-          >
+          <div className="lab-row" role="group" aria-label="Public Devnet records">
             {[false, true].map((v) => (
               <button
                 key={String(v)}
@@ -839,12 +745,12 @@ function PrivateReplay() {
                 disabled={busy}
                 onClick={() => {
                   if (v !== expired) {
-                    change(v);
-                    mark("idle");
+                    change(v)
+                    mark('idle')
                   }
                 }}
               >
-                {v ? "Timeout" : "Completed match"}
+                {v ? 'Timeout' : 'Completed match'}
               </button>
             ))}
           </div>
@@ -854,12 +760,12 @@ function PrivateReplay() {
               <span>Card A</span>
               <span>Card B</span>
             </div>
-            {["Seat A", "Seat B", "Spectator"].map((role, i) => (
+            {['Seat A', 'Seat B', 'Spectator'].map((role, i) => (
               <div key={role}>
                 <span>{role}</span>
                 {[0, 1].map((seat) => (
                   <span key={seat} data-visible={i === seat}>
-                    {i === seat ? "Visible" : "Hidden"}
+                    {i === seat ? 'Visible' : 'Hidden'}
                   </span>
                 ))}
               </div>
@@ -867,24 +773,20 @@ function PrivateReplay() {
           </div>
           <p>
             {expired
-              ? "Both cards were protected. No pick was accepted before the five-minute deadline."
-              : "The same access held after both picks were locked. The spectator received neither pick instructions nor logs."}
+              ? 'Both cards were protected. No pick was accepted before the five-minute deadline.'
+              : 'The same access held after both picks were locked. The spectator received neither pick instructions nor logs.'}
           </p>
           <small>
-            These observations came from the signed test. The public replay can
-            only check what was released later.
+            These observations came from the signed test. The public replay can only check what was
+            released later.
           </small>
           <p>
-            <a
-              href={publicGuide + "evidence/arena/" + name}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a href={publicGuide + 'evidence/arena/' + name} target="_blank" rel="noreferrer">
               Test record ↗
-            </a>{" "}
-            ·{" "}
+            </a>{' '}
+            ·{' '}
             <a
-              href={publicGuide + "docs/arena/LAB.md#hidden-picks"}
+              href={publicGuide + 'docs/arena/LAB.md#hidden-picks'}
               target="_blank"
               rel="noreferrer"
             >
@@ -896,63 +798,45 @@ function PrivateReplay() {
       right={
         <>
           <div className="eyebrow">After publication · Solana Devnet</div>
-          <h2>{expired ? "Neither seat scored." : "Both picked Harbor."}</h2>
+          <h2>{expired ? 'Neither seat scored.' : 'Both picked Harbor.'}</h2>
           <p>
             {expired
-              ? "The program cleared the cards and published an expired round."
-              : "Harbor had room for both players at $100. Each exited at $100.20. The amounts are simulated."}
+              ? 'The program cleared the cards and published an expired round.'
+              : 'Harbor had room for both players at $100. Each exited at $100.20. The amounts are simulated.'}
           </p>
           <div className="lab-private-pair">
             {record.cards.map((card, i) => {
-              const result = record.pair.results[i];
+              const result = record.pair.results[i]
               return (
                 <div key={card}>
                   <a
-                    href={
-                      "https://explorer.solana.com/address/" +
-                      card +
-                      "?cluster=devnet"
-                    }
+                    href={'https://explorer.solana.com/address/' + card + '?cluster=devnet'}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Card {i ? "B" : "A"} ↗
+                    Card {i ? 'B' : 'A'} ↗
                   </a>
-                  <strong>
-                    {result ? "+" + usd(BigInt(result.net)) : "Void"}
-                  </strong>
-                  <small>
-                    {result
-                      ? result.strategy + " · rank " + result.rank
-                      : "Expired"}
-                  </small>
+                  <strong>{result ? '+' + usd(BigInt(result.net)) : 'Void'}</strong>
+                  <small>{result ? result.strategy + ' · rank ' + result.rank : 'Expired'}</small>
                 </div>
-              );
+              )
             })}
           </div>
           <p>
-            Read both finalized cards directly from Devnet and check them
-            against the recorded result. No wallet or signature required.
+            Read both finalized cards directly from Devnet and check them against the recorded
+            result. No wallet or signature required.
           </p>
           <div className="lab-row">
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => void replay()}
-            >
+            <button className="primary" disabled={busy} onClick={() => void replay()}>
               <ShieldCheck />
-              {busy
-                ? "Reading Devnet…"
-                : state === "match"
-                  ? "Verify again"
-                  : "Verify on Devnet"}
+              {busy ? 'Reading Devnet…' : state === 'match' ? 'Verify again' : 'Verify on Devnet'}
             </button>
             <button
               onClick={() =>
                 save(
                   name,
-                  new Blob([JSON.stringify(record, null, 2) + "\n"], {
-                    type: "application/json",
+                  new Blob([JSON.stringify(record, null, 2) + '\n'], {
+                    type: 'application/json',
                   }),
                 )
               }
@@ -962,127 +846,120 @@ function PrivateReplay() {
             </button>
           </div>
           <p role="status" className="lab-private-status" data-state={state}>
-            {state === "match"
+            {state === 'match'
               ? expired
-                ? "Verified on Devnet. Both cards expired with no picks or scores."
-                : "Verified on Devnet. Both wallets, picks, ranks and simulated gains match the replay."
-              : state === "reading"
-                ? "Checking the network, account owners and room…"
-                : state === "different"
-                  ? "Verification failed. The outcome or room differs from the record."
-                  : state === "unavailable"
-                    ? "Could not verify both cards. Check your network and retry."
-                    : "Saved test record · 21 Dec 2026 · awaiting a live check"}
+                ? 'Verified on Devnet. Both cards expired with no picks or scores.'
+                : 'Verified on Devnet. Both wallets, picks, ranks and simulated gains match the replay.'
+              : state === 'reading'
+                ? 'Checking the network, account owners and room…'
+                : state === 'different'
+                  ? 'Verification failed. The outcome or room differs from the record.'
+                  : state === 'unavailable'
+                    ? 'Could not verify both cards. Check your network and retry.'
+                    : 'Saved test record · 21 Dec 2026 · awaiting a live check'}
           </p>
         </>
       }
     />
-  );
+  )
 }
 
 function Sealed() {
-  const [publicView, selectView] = useState(false);
+  const [publicView, selectView] = useState(false)
   const [game, setGame] = useState<{
-    room: string;
-    seat: "A" | "B";
-    solo: boolean;
-  } | null>(null);
-  const [code, edit] = useState(""),
-    [msg, tell] = useState(""),
-    [busy, wait] = useState(false);
-  const [mine, remember] = useState<Commitment | null>(null);
-  const [theirs, accept] = useState<Commitment | null>(null);
-  const [picks, show] = useState<{ A: Strategy; B: Strategy } | null>(null);
-  const [attestation, setStatus] = useState(""),
-    [probing, setProbing] = useState(false);
+    room: string
+    seat: 'A' | 'B'
+    solo: boolean
+  } | null>(null)
+  const [code, edit] = useState(''),
+    [msg, tell] = useState(''),
+    [busy, wait] = useState(false)
+  const [mine, remember] = useState<Commitment | null>(null)
+  const [theirs, accept] = useState<Commitment | null>(null)
+  const [picks, show] = useState<{ A: Strategy; B: Strategy } | null>(null)
+  const [attestation, setStatus] = useState(''),
+    [probing, setProbing] = useState(false)
   const own = useRef<Saved | null>(null),
-    bot = useRef<Saved | null>(null);
-  const now = useNow(!!game && !picks, game ? expires(game.room) : undefined);
-  const expired = !!game && !picks && now >= expires(game.room);
+    bot = useRef<Saved | null>(null)
+  const now = useNow(!!game && !picks, game ? expires(game.room) : undefined)
+  const expired = !!game && !picks && now >= expires(game.room)
   function reset() {
-    setGame(null);
-    edit("");
-    tell("");
-    remember(null);
-    accept(null);
-    show(null);
-    own.current = null;
-    bot.current = null;
+    setGame(null)
+    edit('')
+    tell('')
+    remember(null)
+    accept(null)
+    show(null)
+    own.current = null
+    bot.current = null
   }
   async function begin(solo: boolean, join = false) {
-    wait(true);
-    tell("");
+    wait(true)
+    tell('')
     try {
-      const room = join ? code.trim() : newRound(clock());
+      const room = join ? code.trim() : newRound(clock())
       if (expires(room) <= clock() || expires(room) > clock() + 120)
-        throw Error("Check the room code and time.");
-      let other: Saved | null = null;
+        throw Error('Check the room code and time.')
+      let other: Saved | null = null
       if (solo)
         other = await commit(
           room,
-          "B",
-          crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? "Flash" : "Harbor",
+          'B',
+          crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? 'Flash' : 'Harbor',
           clock(),
-        );
-      bot.current = other;
-      accept(other?.commitment ?? null);
-      setGame({ room, seat: join ? "B" : "A", solo });
-      edit("");
+        )
+      bot.current = other
+      accept(other?.commitment ?? null)
+      setGame({ room, seat: join ? 'B' : 'A', solo })
+      edit('')
     } catch {
-      tell("Use a current room code. The room may have expired.");
+      tell('Use a current room code. The room may have expired.')
     } finally {
-      wait(false);
+      wait(false)
     }
   }
   async function seal(strategy: Strategy) {
-    if (!game || own.current) return;
-    wait(true);
-    tell("");
+    if (!game || own.current) return
+    wait(true)
+    tell('')
     try {
-      const packet = await commit(game.room, game.seat, strategy, clock());
-      own.current = packet;
-      remember(packet.commitment);
+      const packet = await commit(game.room, game.seat, strategy, clock())
+      own.current = packet
+      remember(packet.commitment)
     } catch {
-      tell("Could not commit. Use HTTPS before the deadline.");
+      tell('Could not commit. Use HTTPS before the deadline.')
     } finally {
-      wait(false);
+      wait(false)
     }
   }
   async function receive() {
-    if (!game || !mine || !own.current) return;
-    tell("");
-    wait(true);
+    if (!game || !mine || !own.current) return
+    tell('')
+    wait(true)
     try {
-      const other = game.seat === "A" ? "B" : "A";
+      const other = game.seat === 'A' ? 'B' : 'A'
       if (!theirs) {
         const next = {
           room: game.room,
           seat: other,
           hash: code.trim(),
-        } as Commitment;
+        } as Commitment
         if (next.hash === mine.hash) {
-          tell(
-            "That is your own commitment. Paste the code from seat " +
-              other +
-              ".",
-          );
-          return;
+          tell('That is your own commitment. Paste the code from seat ' + other + '.')
+          return
         }
-        if (game.seat === "A") lock(mine, next, clock());
-        else lock(next, mine, clock());
-        accept(next);
-        edit("");
-        return;
+        if (game.seat === 'A') lock(mine, next, clock())
+        else lock(next, mine, clock())
+        accept(next)
+        edit('')
+        return
       }
-      const [choice, salt, extra] = code.trim().split(".");
-      if (extra !== undefined) throw Error();
+      const [choice, salt, extra] = code.trim().split('.')
+      if (extra !== undefined) throw Error()
       const theirReveal =
-        bot.current?.reveal ??
-        ({ room: game.room, seat: other, choice, salt } as Reveal);
-      const a = game.seat === "A";
-      const pair = a
-        ? lock(mine, theirs, clock())
-        : lock(theirs, mine, clock());
+        bot.current?.reveal ?? ({ room: game.room, seat: other, choice, salt } as Reveal)
+      const a = game.seat === 'A'
+      const pair = a ? lock(mine, theirs, clock()) : lock(theirs, mine, clock())
       show(
         await verifyPicks(
           pair,
@@ -1090,61 +967,43 @@ function Sealed() {
           a ? theirReveal : own.current.reveal,
           clock(),
         ),
-      );
-      edit("");
+      )
+      edit('')
     } catch {
-      tell(
-        "Wrong code, changed pick or expired window. Check the other seat’s message.",
-      );
+      tell('Wrong code, changed pick or expired window. Check the other seat’s message.')
     } finally {
-      wait(false);
+      wait(false)
     }
   }
   async function probe() {
-    setProbing(true);
-    setStatus("Validating the TEE attestation…");
+    setProbing(true)
+    setStatus('Validating the TEE attestation…')
     try {
-      const { attest, privateAvailable } = await import(
-        "../../../../packages/arena-lab/private"
-      );
-      await attest();
-      const ready = await privateAvailable().catch(() => null);
+      const { attest, privateAvailable } = await import('../../../../packages/arena-lab/private')
+      await attest()
+      const ready = await privateAvailable().catch(() => null)
       setStatus(
-        "TEE attestation and validator match. " +
+        'TEE attestation and validator match. ' +
           (ready === null
-            ? "Program status unavailable."
+            ? 'Program status unavailable.'
             : ready
-              ? "The private program is executable on Solana Devnet. Practice uses local commitments."
-              : "The program is unavailable on Solana Devnet."),
-      );
+              ? 'The private program is executable on Solana Devnet. Practice uses local commitments.'
+              : 'The program is unavailable on Solana Devnet.'),
+      )
     } catch {
-      setStatus(
-        "TEE attestation unavailable. The local round remains independent.",
-      );
+      setStatus('TEE attestation unavailable. The local round remains independent.')
     } finally {
-      setProbing(false);
+      setProbing(false)
     }
   }
   return (
     <>
       {!game && (
-        <div
-          className="lab-row lab-private-nav"
-          role="group"
-          aria-label="Hidden picks mode"
-        >
-          <button
-            disabled={busy}
-            aria-pressed={!publicView}
-            onClick={() => selectView(false)}
-          >
+        <div className="lab-row lab-private-nav" role="group" aria-label="Hidden picks mode">
+          <button disabled={busy} aria-pressed={!publicView} onClick={() => selectView(false)}>
             Play practice
           </button>
-          <button
-            disabled={busy}
-            aria-pressed={publicView}
-            onClick={() => selectView(true)}
-          >
+          <button disabled={busy} aria-pressed={publicView} onClick={() => selectView(true)}>
             <ShieldCheck />
             Replay Devnet match
           </button>
@@ -1161,17 +1020,12 @@ function Sealed() {
                 <>
                   <h2>Two seats. One reveal.</h2>
                   <p>
-                    Play a scripted seat or trade codes with another browser.
-                    Both choices stay in memory until both commitments are
-                    locked. You have 120 seconds to finish. A refresh discards
-                    your pick.
+                    Play a scripted seat or trade codes with another browser. Both choices stay in
+                    memory until both commitments are locked. You have 120 seconds to finish. A
+                    refresh discards your pick.
                   </p>
                   <div className="lab-row">
-                    <button
-                      className="primary"
-                      onClick={() => void begin(true)}
-                      disabled={busy}
-                    >
+                    <button className="primary" onClick={() => void begin(true)} disabled={busy}>
                       Play a bot
                     </button>
                     <button onClick={() => void begin(false)} disabled={busy}>
@@ -1185,27 +1039,20 @@ function Sealed() {
                       value={code}
                       placeholder="Room code"
                       onChange={(e) => {
-                        edit(e.target.value);
-                        tell("");
+                        edit(e.target.value)
+                        tell('')
                       }}
                     />
                   </label>
-                  <button
-                    disabled={busy || !code.trim()}
-                    onClick={() => void begin(false, true)}
-                  >
+                  <button disabled={busy || !code.trim()} onClick={() => void begin(false, true)}>
                     Join as B
                   </button>
                 </>
               ) : (
                 <>
                   <h2>
-                    Seat {game.seat} ·{" "}
-                    {picks
-                      ? "Revealed"
-                      : expired
-                        ? "Timed out"
-                        : expires(game.room) - now + "s"}
+                    Seat {game.seat} ·{' '}
+                    {picks ? 'Revealed' : expired ? 'Timed out' : expires(game.room) - now + 's'}
                   </h2>
                   {expired ? (
                     <p>No score. Both commitments and reveals are required.</p>
@@ -1216,33 +1063,23 @@ function Sealed() {
                           Share your reveal with the other seat
                           <input
                             readOnly
-                            value={
-                              own.current.reveal.choice +
-                              "." +
-                              own.current.reveal.salt
-                            }
+                            value={own.current.reveal.choice + '.' + own.current.reveal.salt}
                             onFocus={(e) => e.currentTarget.select()}
                           />
-                          Keep this round open until the other seat has verified
-                          your reveal.
+                          Keep this round open until the other seat has verified your reveal.
                         </label>
                       )}
-                      {(["A", "B"] as const).map((seat, i) => {
-                        const choice = picks[seat];
+                      {(['A', 'B'] as const).map((seat, i) => {
+                        const choice = picks[seat]
                         const fill = forecast(
                           choice,
-                          (choice === "Flash" ? 7 : 0) +
-                            (i === 1 && picks.A === choice ? 1 : 0),
-                        );
+                          (choice === 'Flash' ? 7 : 0) + (i === 1 && picks.A === choice ? 1 : 0),
+                        )
                         return (
                           <div key={seat}>
                             <h3>
-                              Seat {seat} · {choice} ·{" "}
-                              {game.seat === seat
-                                ? "You"
-                                : game.solo
-                                  ? "Bot"
-                                  : "Opponent"}
+                              Seat {seat} · {choice} ·{' '}
+                              {game.seat === seat ? 'You' : game.solo ? 'Bot' : 'Opponent'}
                             </h3>
                             <Result
                               entry={fill.entry!.gross}
@@ -1251,7 +1088,7 @@ function Sealed() {
                               rank={fill.rank}
                             />
                           </div>
-                        );
+                        )
                       })}
                     </>
                   ) : (
@@ -1267,46 +1104,36 @@ function Sealed() {
                         </label>
                       )}
                       {!mine ? (
-                        <Choice
-                          onPick={(s) => void seal(s)}
-                          disabled={busy}
-                          verb="Lock"
-                        />
+                        <Choice onPick={(s) => void seal(s)} disabled={busy} verb="Lock" />
                       ) : game.solo ? (
-                        <button
-                          className="primary"
-                          onClick={() => void receive()}
-                          disabled={busy}
-                        >
+                        <button className="primary" onClick={() => void receive()} disabled={busy}>
                           Verify and reveal both
                         </button>
                       ) : (
                         <>
                           <label>
                             {theirs
-                              ? "Share your reveal with the other seat"
-                              : "Send your commitment to the other seat"}
+                              ? 'Share your reveal with the other seat'
+                              : 'Send your commitment to the other seat'}
                             <input
                               readOnly
                               value={
                                 theirs && own.current
-                                  ? own.current.reveal.choice +
-                                    "." +
-                                    own.current.reveal.salt
+                                  ? own.current.reveal.choice + '.' + own.current.reveal.salt
                                   : mine.hash
                               }
                               onFocus={(e) => e.currentTarget.select()}
                             />
                           </label>
                           <label>
-                            {theirs ? "Other reveal" : "Other commitment"}
+                            {theirs ? 'Other reveal' : 'Other commitment'}
                             <input
                               maxLength={80}
                               value={code}
                               disabled={busy}
                               onChange={(e) => {
-                                edit(e.target.value);
-                                tell("");
+                                edit(e.target.value)
+                                tell('')
                               }}
                             />
                           </label>
@@ -1315,14 +1142,14 @@ function Sealed() {
                             disabled={busy || !code.trim()}
                             onClick={() => void receive()}
                           >
-                            {theirs ? "Verify both" : "Bind commitments"}
+                            {theirs ? 'Verify both' : 'Bind commitments'}
                           </button>
                         </>
                       )}
                     </>
                   )}
                   <button disabled={busy} onClick={reset}>
-                    {picks || expired ? "New round" : "Leave round"}
+                    {picks || expired ? 'New round' : 'Leave round'}
                   </button>
                 </>
               )}
@@ -1334,13 +1161,12 @@ function Sealed() {
               <div className="eyebrow">Two salted commitments</div>
               <h2>Seven Flash orders are in.</h2>
               <p>
-                One $100 unit remains. The next costs $101. Both sell at
-                $100.50. Harbor starts empty and earns $0.20. Ties in strategy
-                follow seat order A then B.
+                One $100 unit remains. The next costs $101. Both sell at $100.50. Harbor starts
+                empty and earns $0.20. Ties in strategy follow seat order A then B.
               </p>
               <p>
-                The other player can withhold their reveal and void practice.
-                Never send a reveal before receiving their commitment.
+                The other player can withhold their reveal and void practice. Never send a reveal
+                before receiving their commitment.
               </p>
               {theirs && (
                 <>
@@ -1355,9 +1181,8 @@ function Sealed() {
                 </>
               )}
               <p>
-                Practice stays in your browser. The Devnet replay shows a
-                separate signed match. You can also check MagicBlock’s trusted
-                execution environment (TEE).
+                Practice stays in your browser. The Devnet replay shows a separate signed match. You
+                can also check MagicBlock’s trusted execution environment (TEE).
               </p>
               <button disabled={probing} onClick={() => void probe()}>
                 <LockKeyhole />
@@ -1369,40 +1194,36 @@ function Sealed() {
         />
       )}
     </>
-  );
+  )
 }
 
 export function Lab({ mode }: { mode: Mode }) {
   return (
     <div className="lab">
       <div className="eyebrow">
-        {mode === "sealed" ? "Unranked" : "Practice"} · no awards or real orders
+        {mode === 'sealed' ? 'Unranked' : 'Practice'} · no awards or real orders
       </div>
       <h1>{copy[mode][0]}</h1>
       <p className="lab-lede">{copy[mode][1]}</p>
       <nav aria-label="Practice labs">
         {(Object.keys(copy) as Mode[]).map((k) => (
-          <a
-            href={"#/arena/" + k}
-            key={k}
-            aria-current={k === mode ? "page" : undefined}
-          >
+          <a href={'#/arena/' + k} key={k} aria-current={k === mode ? 'page' : undefined}>
             {copy[k][0]}
           </a>
         ))}
       </nav>
-      {mode === "market" ? (
+      {mode === 'market' ? (
         <Market />
-      ) : mode === "random" ? (
+      ) : mode === 'random' ? (
         <Draw />
-      ) : mode === "sealed" ? (
+      ) : mode === 'sealed' ? (
         <Sealed />
-      ) : mode === "ai" ? (
+      ) : mode === 'ai' ? (
         <Tree />
       ) : (
         <Historical />
       )}
       <a href="#/arena">← Arena home</a>
     </div>
-  );
+  )
 }
