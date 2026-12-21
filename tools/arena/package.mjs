@@ -41,6 +41,8 @@ const manifest = 'tools/arena/release-files.txt'
 const list = text('show', 'HEAD:' + manifest).split('\n')
 assert(
   list.includes(manifest) &&
+    list.includes('evidence/chain-history.json') &&
+    list.includes('evidence/chain-local.json') &&
     list.includes('solana/idl/mirage_arena.json') &&
     list.includes('package-lock.json'),
 )

@@ -124,6 +124,7 @@ evidence/arena/release.json
 evidence/arena/ui-CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR-resume-1797839611973.json
 evidence/arena/ui-CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR-resume-1797839734305.json
 evidence/arena/ui-CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR.json
+evidence/chain-history.json
 evidence/chain-local.json
 evidence/mirage-agent.json
 evidence/mirage-flash-100.json
