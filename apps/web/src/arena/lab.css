@@ -29,7 +29,11 @@
   border-color: currentColor;
 }
 .arena .lab .lab-pane a {
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  min-height: 44px;
+  max-width: 100%;
   color: var(--ice);
   font: inherit;
 }
@@ -152,9 +156,6 @@
   font:
     480 clamp(20px, 3vw, 34px) / 1.2 'Manrope Variable',
     sans-serif;
-}
-.arena .lab .lab-private-pair a {
-  min-height: 28px;
 }
 .arena .lab .lab-private-status {
   font-size: 14px;

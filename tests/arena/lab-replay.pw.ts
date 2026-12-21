@@ -148,6 +148,19 @@ test('the historical heading and result follow the selected exit day', async ({ 
   expect((await exported(page)).trade.to.day).toBe('2024-06-04')
 })
 
+test('source and room links have full touch targets on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  for (const mode of ['random', 'market', 'history']) {
+    await page.goto(base + mode)
+    const link = page.getByRole('link', {
+      name: mode === 'history' ? /European Central Bank/ : /Create room/,
+    }).first()
+    await expect(link).toBeVisible()
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  }
+})
+
 test('practice draws consume one unit from the chosen book and clear the pick on reset', async ({
   page,
 }) => {

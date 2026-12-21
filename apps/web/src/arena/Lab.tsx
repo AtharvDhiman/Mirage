@@ -337,11 +337,10 @@ function Historical() {
             </label>
           </div>
           <p>
-            Daily rates, Frankfurt dates. Bars start at 1.0810. Source ©{' '}
+            Daily rates, Frankfurt dates. Bars start at 1.0810.{' '}
             <a href={history.url} target="_blank" rel="noreferrer">
-              European Central Bank ↗
+              © European Central Bank ↗
             </a>
-            .
           </p>
         </>
       }
