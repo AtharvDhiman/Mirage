@@ -680,6 +680,7 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
               'Method',
               'Casebook',
               'Lens',
+                ...(location.protocol !== 'file:' && (import.meta.env.DEV || import.meta.env.MODE === 'arena') ? ['Arena'] : []),
             ].map((name) => (
               <a
                 key={name}

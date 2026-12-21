@@ -1,0 +1,6 @@
+# Arena build log
+
+- 2026-12-21 06:11 UTC. Created magicblock-arena from clean codex/source 18195b21. GitHub Pages release 85e889d6 remains separate. Preserve the restored Story home and Lens entry and isolate Arena in arena.html. No video work or submission.
+- Windows Node 22.19.0, npm 11.6.2, WSL2 Ubuntu, Rust 1.98, Agave 3.1.10, Anchor 1.1.2. Inspected main, state, Compare, QueueChapter, Evidence, engine, types, crossing fixture, samples, build configuration, handoff, evidence and release docs. Baseline typecheck and lint clean, npm test passed 67 including 26 engine cases. Prior Lens release passed all 53 browser cases across full and targeted runs.
+- 06:12 UTC. Checked [Blitz 11](https://build.magicblock.app/?event=18&stage=blitz) and [Luma](https://luma.com/9psgd8hp). Countdown 1d 03h 47m, consistent with 22 Dec 10:00 UTC. Requires Ephemeral Rollup or VRF. Official examples at 788f335995f744d69cb31c773ce261b9649957a4. Program, client and labs in parallel. Dedicated devnet deployment account currently unfunded. CLI faucet rate-limited and RPC returned HTTP 410.
+- Ownership split across solana and tools/arena/chain, packages/arena-client and tools/arena/network, packages/arena-lab and tools/arena/lab, and shared packages/arena plus UI shell, local multiplayer, replay and verification. Run npm run arena:doctor before release.

@@ -1,0 +1,23 @@
+{
+  "model": "Mirage CART 1",
+  "license": "CC0-1.0",
+  "fixture": "mirage-crossing-v1",
+  "rows": 1701,
+  "tree": {
+    "axis": 0,
+    "threshold": 12,
+    "yes": {
+      "axis": 1,
+      "threshold": 20,
+      "yes": {
+        "label": "Wait"
+      },
+      "no": {
+        "label": "Harbor"
+      }
+    },
+    "no": {
+      "label": "Flash"
+    }
+  }
+}

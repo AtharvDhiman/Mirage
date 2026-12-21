@@ -1,0 +1,12 @@
+[workspace]
+members=["programs/mirage_arena"]
+resolver="2"
+
+[profile.release]
+overflow-checks=true
+lto="fat"
+codegen-units=1
+strip="symbols"
+
+[profile.dev]
+debug=0

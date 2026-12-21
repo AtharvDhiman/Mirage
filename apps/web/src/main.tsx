@@ -316,4 +316,12 @@ function App() {
   )
 }
 history.scrollRestoration = 'manual'
-createRoot(document.getElementById('root')!).render(<App />)
+function openArena() {
+  if (location.protocol === 'file:' || !/^#\/arena(?:\/|$)/.test(location.hash)) return false
+  location.replace('./arena.html' + location.hash)
+  return true
+}
+window.addEventListener('hashchange', (event) => {
+  if (openArena()) event.stopImmediatePropagation()
+})
+if (!openArena()) createRoot(document.getElementById('root')!).render(<App />)

@@ -23,3 +23,9 @@ __pycache__/
 .venv/
 *.safetensors
 Mirage-Lens-Pre-Event.webm
+/solana/target/
+/solana/.anchor/
+**/target/
+dist-arena/
+*.keypair.json
+*-keypair.json

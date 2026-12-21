@@ -1,0 +1,315 @@
+import { Buffer } from 'buffer'
+import { PublicKey } from '@solana/web3.js'
+import { z } from 'zod'
+import bs58 from 'bs58'
+import { audit, fixture, picks } from './audit'
+import {
+  GENESIS,
+  VALIDATOR,
+  PROGRAM,
+  FEED,
+  QUEUE,
+  CORE,
+  ZERO,
+  roomSchema,
+  keyString,
+  ruleName,
+  type Snapshot,
+  type Codec,
+} from './codec'
+import { type NetworkClient, type TxRef } from './transport'
+
+const ref = z
+  .object({
+    layer: z.enum(['base', 'er']),
+    action: z.enum([
+      'create',
+      'delegate',
+      'join',
+      'ready',
+      'bind_session',
+      'revoke_session',
+      'start',
+      'copy_order',
+      'sell',
+      'draw',
+      'settle',
+      'finalize',
+      'claim',
+    ]),
+    signature: z
+      .string()
+      .min(64)
+      .max(88)
+      .regex(/^[1-9A-HJ-NP-Za-km-z]+$/)
+      .refine((s) => bs58.decode(s).length === 64),
+  })
+  .strict()
+const receipt = z
+  .object({
+    schema: z.literal('mirage.arena.devnet.v1'),
+    source: z.string().regex(/^(?:[a-f0-9]{7,40}|unversioned)$/),
+    rules: z.literal(ruleName),
+    cluster: z.literal('devnet'),
+    genesis: z.literal(GENESIS),
+    program: z.literal(PROGRAM.toBase58()),
+    validator: z.literal(VALIDATOR.toBase58()),
+    room: keyString,
+    account: z
+      .string()
+      .regex(/^[A-Za-z0-9+/]+=*$/)
+      .min(200)
+      .max(8192),
+    state: roomSchema,
+    layer: z.enum(['base', 'er']),
+    slot: z.number().int().nonnegative().safe(),
+    books: z.array(z.unknown()).length(2),
+    feeBps: z.literal(0),
+    paperCents: z.literal('1000000'),
+    simulatedPrefix: z.number().int().min(0).max(7),
+    tickSeconds: z.union([z.literal(0), z.literal(3)]),
+    feed: z.literal(FEED.toBase58()).nullable(),
+    queue: z.literal(QUEUE.toBase58()).nullable(),
+    collection: z.literal(CORE.toBase58()),
+    transactions: z.array(ref).max(128),
+  })
+  .strict()
+export type NetworkReceipt = z.infer<typeof receipt>
+export const maxFile = 128 * 1024
+export function buildReceipt(s: Snapshot, source: string, refs: TxRef[]) {
+  audit(s)
+  const r = s.room
+  const transactions = refs.filter((tx) => tx.action !== 'create_session_v2')
+  return receipt.parse({
+    schema: 'mirage.arena.devnet.v1',
+    source,
+    rules: ruleName,
+    cluster: 'devnet',
+    program: PROGRAM.toBase58(),
+    validator: VALIDATOR.toBase58(),
+    genesis: GENESIS,
+    room: s.address,
+    account: s.raw,
+    state: r,
+    layer: s.layer,
+    slot: s.slot,
+    books: [fixture(r, 'Flash'), fixture(r, 'Harbor')],
+    feeBps: 0,
+    paperCents: '1000000',
+    simulatedPrefix: r.mode === 1 ? 7 : 0,
+    tickSeconds: r.mode === 0 || r.mode === 3 ? 3 : 0,
+    feed: r.mode === 2 ? FEED.toBase58() : null,
+    queue: r.mode === 3 ? QUEUE.toBase58() : null,
+    collection: CORE.toBase58(),
+    transactions,
+  })
+}
+export function localReceipt(text: string, codec: Codec) {
+  if (new TextEncoder().encode(text).length > maxFile) throw Error('The receipt exceeds 128 KiB.')
+  const input = receipt.parse(JSON.parse(text))
+  const bytes = Buffer.from(input.account, 'base64')
+  if (bytes.toString('base64') !== input.account) throw Error('Invalid account encoding.')
+  const snapshot: Snapshot = {
+    room: codec.decode(bytes, new PublicKey(input.room)),
+    address: input.room,
+    raw: input.account,
+    slot: input.slot,
+    layer: input.layer,
+  }
+  const canonical = buildReceipt(snapshot, input.source, input.transactions)
+  if (JSON.stringify(canonical) !== JSON.stringify(input))
+    throw Error('Receipt fields do not match decoded room and replay.')
+  if (new Set(input.transactions.map((t) => t.signature)).size !== input.transactions.length)
+    throw Error('Duplicate transaction reference.')
+  for (const t of input.transactions) {
+    const expected = ['create', 'delegate', 'claim'].includes(t.action) ? 'base' : 'er'
+    if (t.layer !== expected) throw Error('Incorrect transaction layer.')
+  }
+  return { snapshot, input }
+}
+
+export type Verification = {
+  status: 'verified' | 'mismatch' | 'unavailable' | 'pending'
+  message: string
+  local: boolean
+}
+export async function verifyChain(text: string, client: NetworkClient): Promise<Verification> {
+  let checked
+  try {
+    checked = localReceipt(text, client.codec)
+  } catch {
+    return {
+      status: 'mismatch',
+      message: 'Invalid file, network, account or local replay.',
+      local: false,
+    }
+  }
+  const { input } = checked,
+    key = new PublicKey(input.room)
+  try {
+    const canonical = await client.read(key, true)
+    if (canonical.layer !== 'base' || canonical.room.phase !== 3)
+      return { local: true, status: 'pending', message: 'Waiting for settlement.' }
+    if (input.account !== canonical.raw)
+      return {
+        local: true,
+        status: 'mismatch',
+        message:
+          'Receipt differs from the finalized account. Download a current copy after award claims.',
+      }
+    if (canonical.room.asset !== ZERO && !(await client.ownership(canonical)))
+      return {
+        local: true,
+        status: 'mismatch',
+        message: 'Core asset owner differs from this result.',
+      }
+    const recorded = await history(client, key)
+    if (!recorded.base.length || !recorded.er.length)
+      return {
+        local: true,
+        status: 'unavailable',
+        message: 'Room matches. A required transaction history is unavailable.',
+      }
+    for (const tx of input.transactions) {
+      const item = recorded[tx.layer].find((v) => v.signature === tx.signature)
+      if (!item || item.err)
+        return {
+          local: true,
+          status: 'unavailable',
+          message: 'Could not confirm every referenced signature in room history.',
+        }
+      const label = await transactionName(client, tx.layer, key, tx.signature)
+      if (!label)
+        return {
+          local: true,
+          status: 'unavailable',
+          message: 'The provider did not return a complete transaction.',
+        }
+      if (label !== tx.action)
+        return {
+          local: true,
+          status: 'mismatch',
+          message: 'The signature belongs to a different instruction.',
+        }
+    }
+    const required = [
+      'create',
+      'delegate',
+      'start',
+      'settle',
+      'finalize',
+      ...(canonical.room.mode === 3 ? ['draw'] : []),
+      ...(canonical.room.asset === ZERO ? [] : ['claim']),
+    ]
+    if (
+      required.some((action) => !input.transactions.some((v) => v.action === action)) ||
+      input.transactions.filter((t) => t.action === 'copy_order').length <
+        picks(canonical.room).length ||
+      input.transactions.filter((t) => t.action === 'join').length < canonical.room.count - 1 ||
+      input.transactions.filter((t) => t.action === 'ready').length < canonical.room.count ||
+      (canonical.room.mode === 2 &&
+        input.transactions.filter((t) => t.action === 'sell').length <
+          canonical.room.seats.filter((s) => s.status === 3).length)
+    ) {
+      return {
+        local: true,
+        status: 'unavailable',
+        message: 'Finalized account matches. The receipt lacks complete lifecycle references.',
+      }
+    }
+    return {
+      local: true,
+      status: 'verified',
+      message:
+        'Finalized program account, replay, referenced transactions and any recorded Core ownership match.',
+    }
+  } catch (error) {
+    const pending = error instanceof Error && error.message.includes('Pending commitment')
+    return {
+      local: true,
+      status: pending ? 'pending' : 'unavailable',
+      message: pending
+        ? 'Still delegated. Await finalized state.'
+        : 'Provider unavailable. Local math alone cannot verify a network result.',
+    }
+  }
+}
+async function history(client: NetworkClient, key: PublicKey) {
+  await client.cluster()
+  await client.validator()
+  const [base, er] = await Promise.all([
+    client.base.getSignaturesForAddress(key, { limit: 128 }, 'finalized'),
+    client.er.getSignaturesForAddress(key, { limit: 128 }, 'confirmed'),
+  ])
+  return { base, er }
+}
+async function transactionName(
+  client: NetworkClient,
+  layer: TxRef['layer'],
+  key: PublicKey,
+  signature: string,
+) {
+  const connection = layer === 'er' ? client.er : client.base
+  const tx = await connection.getTransaction(signature, {
+    commitment: layer === 'er' ? 'confirmed' : 'finalized',
+    maxSupportedTransactionVersion: 0,
+  })
+  if (!tx?.meta || tx.meta.err) return
+  const m = tx.transaction.message
+  const keys = m.getAccountKeys({ accountKeysFromLookups: tx.meta.loadedAddresses })
+  for (const ix of m.compiledInstructions) {
+    if (
+      !keys.get(ix.programIdIndex)?.equals(PROGRAM) ||
+      !ix.accountKeyIndexes.some((i) => keys.get(i)?.equals(key))
+    )
+      continue
+    const data = client.codec.instructions.decode(Buffer.from(ix.data))
+    if (data && ref.shape.action.safeParse(data.name).success) return data.name
+  }
+}
+export async function references(client: NetworkClient, key: PublicKey) {
+  const result: TxRef[] = []
+  const records = await history(client, key)
+  for (const layer of ['base', 'er'] as const) {
+    for (const tx of records[layer].slice(0, 48).reverse()) {
+      if (tx.err) continue
+      const action = await transactionName(client, layer, key, tx.signature)
+      if (action) result.push({ signature: tx.signature, layer, action })
+    }
+  }
+  return result
+}
+
+export async function indexRooms(client: NetworkClient) {
+  await client.cluster()
+  const filter = client.codec.accounts.memcmp(client.codec.roomType)
+  const response = await client.base.getProgramAccounts(PROGRAM, {
+    commitment: 'finalized',
+    withContext: true,
+    filters: [{ memcmp: filter }],
+  })
+  const results: Snapshot[] = []
+  let skipped = 0
+  for (const { account, pubkey } of response.value) {
+    if (!account.owner.equals(PROGRAM) || account.executable) {
+      skipped++
+      continue
+    }
+    try {
+      const state: Snapshot = {
+        room: client.codec.decode(account.data, pubkey),
+        address: pubkey.toBase58(),
+        layer: 'base',
+        slot: response.context.slot,
+        raw: account.data.toString('base64'),
+      }
+      if (state.room.phase === 3) {
+        audit(state)
+        results.push(state)
+      }
+    } catch {
+      skipped++
+    }
+  }
+  return { results, skipped, slot: response.context.slot }
+}

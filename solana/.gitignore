@@ -1,0 +1,6 @@
+/target/
+/.anchor/
+*.so
+*keypair*
+*.key
+**/target/

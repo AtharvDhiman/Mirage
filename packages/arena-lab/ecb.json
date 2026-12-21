@@ -1,0 +1,30 @@
+{
+  "source": "European Central Bank",
+  "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml",
+  "terms": "https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html",
+  "market": "EUR/USD",
+  "zone": "Europe/Frankfurt",
+  "unit": "USD per EUR",
+  "records": [
+    {
+      "day": "2024-06-03",
+      "usd": "1.0842"
+    },
+    {
+      "day": "2024-06-04",
+      "usd": "1.0865"
+    },
+    {
+      "day": "2024-06-05",
+      "usd": "1.0872"
+    },
+    {
+      "day": "2024-06-06",
+      "usd": "1.0865"
+    },
+    {
+      "day": "2024-06-07",
+      "usd": "1.0898"
+    }
+  ]
+}

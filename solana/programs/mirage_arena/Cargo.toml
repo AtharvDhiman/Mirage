@@ -1,0 +1,26 @@
+[package]
+name = "mirage-arena"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "mirage_arena"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build","session-keys/idl-build"]
+custom-heap = []
+custom-panic = []
+anchor-debug = []
+
+[dependencies]
+anchor-lang = "=1.1.2"
+ephemeral-rollups-sdk = {version = "=0.16.2", features=["anchor","vrf"]}
+session-keys = {version = "=3.1.1",features=["no-entrypoint"]}
+mpl-core = "=0.12.1"
