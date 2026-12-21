@@ -1,7 +1,7 @@
 // Opt-in Devnet browser integration. Use only with the isolated test build on loopback.
 // A Playwright Wallet Standard test adapter passes unsigned instructions to Node.
 // The node signer admits one room, an ordered list of approved actions and no transfers.
-import { chromium, type Page } from '@playwright/test'
+import { chromium, expect, type Page } from '@playwright/test'
 import { Keypair, Transaction, PublicKey, Connection } from '@solana/web3.js'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -54,6 +54,7 @@ if (room) {
 }
 const signed: { action: string; participant: string; at: string }[] = []
 const begin = new Date().toISOString()
+const suffix = initial ? '-resume-' + Date.now() : ''
 const browser = await chromium.launch()
 const monitors: Page[] = []
 function record(status: string) {
@@ -70,7 +71,7 @@ function record(status: string) {
     status,
   }
   writeFileSync(
-    'evidence/arena/ui-' + room.toBase58() + (initial ? '-resume' : '') + '.json',
+    'evidence/arena/ui-' + room.toBase58() + suffix + '.json',
     JSON.stringify(data, null, 2) + '\n',
   )
 }
@@ -144,10 +145,14 @@ async function player(i: number) {
   const connect = () =>
     page.getByRole('button', { name: 'Connect Arena test' }).click({ timeout: 16000 })
   const click = async (action: string, label: string | RegExp) => {
+    const count = () => signed.filter((item) => item.participant === publicKeys[i]).length
+    const before = count()
+    assert(!expected)
     expected = action
     await page
       .getByRole('button', { name: label, exact: typeof label === 'string' })
       .click({ timeout: 30000 })
+    await expect.poll(count, { timeout: 25000 }).toBe(before + 1)
   }
   return { page, connect, click }
 }
