@@ -28,6 +28,7 @@ import './arena.css'
 const Lab = lazy(() => import('./Lab').then((m) => ({ default: m.Lab })))
 const Network = lazy(() => import('./Network').then((m) => ({ default: m.Network })))
 const Local = lazy(() => import('./Local').then((m) => ({ default: m.Local })))
+const Proof = lazy(() => import('./Proof').then((m) => ({ default: m.Proof })))
 const legacy = document.documentElement.hasAttribute('data-isolated') ? '../' : './'
 const loopback = location.hostname === '127.0.0.1'
 const routes = [
@@ -36,6 +37,7 @@ const routes = [
   ['Join or watch', 'join'],
   ...(loopback ? [['Signed local table', 'local']] : []),
   ['Standings', 'standings'],
+  ['Devnet proof', 'proof'],
   ['Verify a receipt', 'verify'],
   ['Timed market', 'market'],
   ['Random scenarios', 'random'],
@@ -163,9 +165,14 @@ function Home() {
               Create room
             </a>
           </div>
-          <a className="ar-text" href="#/arena/join">
-            Join or watch a room <ArrowUpRight />
-          </a>
+          <div className="ar-actions ar-quick">
+            <a className="ar-text" href="#/arena/join">
+              Join or watch <ArrowUpRight />
+            </a>
+            <a className="ar-text warm" href="#/arena/proof">
+              See both Devnet rounds <ArrowUpRight />
+            </a>
+          </div>
         </div>
         <Deck />
       </section>
@@ -357,6 +364,8 @@ function Screen({ hash }: { hash: string }) {
   switch (name) {
     case 'home':
       return <Home />
+    case 'proof':
+      return <Proof />
     case 'verify':
       return <Verify />
     case 'practice':

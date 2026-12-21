@@ -240,6 +240,22 @@
 .ar-hero .ar-actions {
   margin-bottom: 3px;
 }
+.ar-hero .ar-quick {
+  margin-top: 5px;
+  gap: 0 22px;
+}
+.arena .ar-quick a {
+  padding: 0;
+}
+.ar-proof .ar-seat strong {
+  font-size: 20px;
+  font-weight: 520;
+}
+@media (min-width: 841px) {
+  .ar-game.ar-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .ar-hero .primary,
 .ar-hero .outline {
   min-height: 52px;

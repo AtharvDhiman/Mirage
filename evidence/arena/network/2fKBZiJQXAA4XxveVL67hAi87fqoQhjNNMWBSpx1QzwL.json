@@ -1,0 +1,157 @@
+{
+  "schema": "mirage.arena.smoke.v1",
+  "source": "unversioned",
+  "startedAt": "2026-12-21T07:34:59.695Z",
+  "updatedAt": "2026-12-21T07:35:24.973Z",
+  "program": "6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa",
+  "genesis": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "validator": "MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57",
+  "address": "2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL",
+  "roomURL": "https://explorer.solana.com/address/2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL?cluster=devnet",
+  "reverse": false,
+  "participants": [
+    "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+    "HDJfiSR3Eb7KZTBkwAMCuwb7YiMWUprFKJbJNSdfHgfC"
+  ],
+  "provisioning": [
+    {
+      "action": "provision",
+      "layer": "base",
+      "signature": "4uyAxgNLh7FPYGarN9jQGnE1WKN7k6vo1VBLNXR8iPbTvxhUMGjfhAYgkoqosUEMS6UNxsrDJy2HGL7Ebx1QfFug"
+    }
+  ],
+  "transactions": [
+    {
+      "action": "create",
+      "layer": "base",
+      "signature": "2rQDbAgkUJHzE1tjHW6gS3w97YPoGatxgCUfaRS9BAMNteXVVCcxZryh3bepV6jCeJayBkwtGan5kC9gGBHd7DYd"
+    },
+    {
+      "action": "delegate",
+      "layer": "base",
+      "signature": "55JXST8r7eBboRX52ncurBSGfdZsFL62GCKdnnQuuz7ipVLKzQLHyPAiixTVigo2xjgEQNbbutzFKs3LzGK79XWU"
+    },
+    {
+      "action": "join",
+      "layer": "er",
+      "signature": "x9r81oq9uhLPQebzNL6XMwDs1jUfg5hQfd3q96giHGBg6xnjvFkonEAT3Pn5b6KTCDg2uyaQcq2P7hDqDi3fpWd"
+    },
+    {
+      "action": "ready",
+      "layer": "er",
+      "signature": "3uDsch2SJAbWz56V9ULG9TV3HKxntZfhLCkAjmZa3FTjbaLbJqnA3ab7LUqqjScfyXw3jUHS1L7Xs6nXZdyDcSru"
+    },
+    {
+      "action": "ready",
+      "layer": "er",
+      "signature": "5xTrmm3HvTJssAHU8oyhnDvL85CB7UZQKTLSVmgd9rmnCvU9MGjbVHUbfzatbqPuXhNt3xcFA1KYBAaZZj5bC5xn"
+    },
+    {
+      "action": "start",
+      "layer": "er",
+      "signature": "3LbgeVdCekJzwCfvf4yZUjaQDJHJv6Moa4Dnjr22esXbVqTysSuKty51Pdgpv8DnQb3CztXRkgZG6DoR8VJVEtzD"
+    },
+    {
+      "action": "copy_order",
+      "layer": "er",
+      "signature": "nThMja2vePoB5YuCNsUza77CsoBNPrkZ7XPvn1RbBTtfMa5tWaxzjmcUo7zggDDtBU9Vm2ygyGKYcDEu8VZQUe5"
+    },
+    {
+      "action": "copy_order",
+      "layer": "er",
+      "signature": "65mc1LNNPETCsYjTBRBrGn6tbP2Eadda1Wd9HV3y9uF9sGyeTJd7t3iuqPwQRpX9UFtcc5Efvw2jmcnsjfB1vUhe"
+    },
+    {
+      "action": "settle",
+      "layer": "er",
+      "signature": "pa4a5LqHBChJyeqFY3TSiyYTkTg1pkXn9EX92citdWxjBogtnprquYtxY8oKqTLTrNoWjQUsyMzu2wrwa1fK9se"
+    },
+    {
+      "action": "finalize",
+      "layer": "er",
+      "signature": "47NKBFAhLLij2zwMd2ZjRor7k9rF5m4FVoe49YrGnfbQrTPqmiUrAZcrPUqM7N5vxj3yAeK175NDbDf28dNoPzqn"
+    },
+    {
+      "action": "claim",
+      "layer": "base",
+      "signature": "4ZPorduWwev5NahJfxqHsgW6wH7yMQANUSrHLgow1wX9dPVnSP9g2iiscC1e1UnykX2Woup15wBUtYcmp6VfkVT"
+    }
+  ],
+  "samples": [
+    {
+      "action": "create",
+      "submittedAt": "2026-12-21T07:35:01.232Z",
+      "observedMs": 1470,
+      "seq": 1
+    },
+    {
+      "action": "delegate",
+      "submittedAt": "2026-12-21T07:35:02.703Z",
+      "observedMs": 4999,
+      "seq": 2
+    },
+    {
+      "action": "join",
+      "submittedAt": "2026-12-21T07:35:07.702Z",
+      "observedMs": 1828,
+      "seq": 3
+    },
+    {
+      "action": "ready",
+      "submittedAt": "2026-12-21T07:35:09.531Z",
+      "observedMs": 1399,
+      "seq": 4
+    },
+    {
+      "action": "ready",
+      "submittedAt": "2026-12-21T07:35:10.931Z",
+      "observedMs": 1210,
+      "seq": 5
+    },
+    {
+      "action": "start",
+      "submittedAt": "2026-12-21T07:35:12.142Z",
+      "observedMs": 1220,
+      "seq": 6
+    },
+    {
+      "action": "copy_order",
+      "submittedAt": "2026-12-21T07:35:13.362Z",
+      "observedMs": 1297,
+      "seq": 7
+    },
+    {
+      "action": "copy_order",
+      "submittedAt": "2026-12-21T07:35:14.660Z",
+      "observedMs": 1230,
+      "seq": 8
+    },
+    {
+      "action": "settle",
+      "submittedAt": "2026-12-21T07:35:15.890Z",
+      "observedMs": 1221,
+      "seq": 9
+    },
+    {
+      "action": "finalize",
+      "submittedAt": "2026-12-21T07:35:17.115Z",
+      "observedMs": 3077,
+      "seq": 9
+    },
+    {
+      "action": "claim",
+      "submittedAt": "2026-12-21T07:35:20.291Z",
+      "observedMs": 1566,
+      "seq": 10
+    }
+  ],
+  "failures": [],
+  "timings": {
+    "environment": "Windows CLI · Devnet + MagicBlock Asia",
+    "sampleCount": 11,
+    "failureCount": 0,
+    "observed": "Request to reconciled account read, including wallet signing and polling.",
+    "finalizedMs": 3077
+  },
+  "detail": "Finalized with award. History check · verified · Finalized program account, replay, referenced transactions and any recorded Core ownership match."
+}

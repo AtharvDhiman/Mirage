@@ -744,10 +744,14 @@ function Sealed() {
       const { attest, privateAvailable } = await import('../../../../packages/arena-lab/private')
       await attest()
       const ready = await privateAvailable().catch(() => null)
-      setStatus('TEE attestation and validator match. ' + (ready===null
-        ? 'Program status unavailable.'
-        : ready ? 'Private program detected. The current game still uses local commitments.'
-        : 'The separate private program has not been deployed.'))
+      setStatus(
+        'TEE attestation and validator match. ' +
+          (ready === null
+            ? 'Program status unavailable.'
+            : ready
+              ? 'Private program detected. The current game still uses local commitments.'
+              : 'The separate private program has not been deployed.'),
+      )
     } catch {
       setStatus('TEE attestation unavailable. The local round remains independent.')
     } finally {

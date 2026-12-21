@@ -41,7 +41,7 @@ writeFileSync(base + 'ARENA-NOTICES.txt', notices)
 mkdirSync(target + 'assets', { recursive: true })
 const files = ['mirage_arena.json', 'ARENA-NOTICES.txt']
 for (const name of readdirSync(base + 'assets')) {
-  assert(/^[\w-]+\.(?:js|css|woff2)$/.test(name), 'Unexpected generated file ' + name)
+  assert(/^(?:[\w-]+\.)*[\w-]+\.(?:js|css|woff2)$/.test(name), 'Unexpected generated file ' + name)
   files.push('assets/' + name)
 }
 for (const name of files) copyFileSync(base + name, target + name)

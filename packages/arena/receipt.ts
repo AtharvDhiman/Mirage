@@ -110,6 +110,7 @@ export function arenaRoute(hash: string) {
   if (
     [
       'home',
+      'proof',
       'practice',
       'create',
       'join',
