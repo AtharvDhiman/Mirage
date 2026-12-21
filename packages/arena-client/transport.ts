@@ -78,7 +78,7 @@ export function connection(url: typeof BASE | typeof ER) {
       let response = await request()
       // Only re-read. A write always needs explicit reconciliation.
       if (typeof method === 'string' && method.startsWith('get')) {
-        for (const delay of [900, 1900]) {
+        for (const delay of [1200, 3000, 5200]) {
           if (response.status !== 429) break
           const backoff = Number(response.headers.get('retry-after')) * 1000
           if (backoff > 5000) break
@@ -245,6 +245,11 @@ export class NetworkClient {
     if (!account.owner.equals(DELEGATION)) throw Error('The room belongs to another program.')
     confirmDelegation(record)
     if (finalized) throw Error('Pending commitment to Solana Devnet.')
+    return this.readDelegated(key)
+  }
+  // UI refresh only, following a verified delegation. Signing, settlement,
+  // receipts and claims always perform their own fresh network checks.
+  async readDelegated(key: PublicKey): Promise<Snapshot> {
     await this.validator()
     const info = await this.er.getAccountInfoAndContext(key, 'confirmed')
     if (!info.value?.owner.equals(PROGRAM) || info.value.executable)
@@ -400,6 +405,7 @@ export function observe(
     erSub: number | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let lastEventRead = 0
+  let routeUntil = 0
   const refresh = async () => {
     if (done) return
     if (reading) {
@@ -410,9 +416,11 @@ export function observe(
     lastEventRead = Date.now()
     clearTimeout(timer)
     try {
-      const next = await client.read(key)
+      const onRollup = last?.layer === 'er' && last.room.phase < 3 && Date.now() < routeUntil
+      const next = onRollup ? await client.readDelegated(key) : await client.read(key)
       if (done) return
       if (!accepts(last, next)) throw Error('Stale RPC response. Waiting for the current sequence.')
+      if (!onRollup && !again) routeUntil = lastEventRead + 10000
       if (next.layer === 'er' && erSub === undefined)
         erSub = client.er.onAccountChange(key, wake, 'confirmed')
       if (next.layer === 'base' && erSub !== undefined) {
@@ -423,6 +431,7 @@ export function observe(
       failures = 0
       update(next)
     } catch (e) {
+      routeUntil = 0
       if (!done) {
         failures = Math.min(failures + 1, 5)
         error(e)
@@ -454,17 +463,21 @@ export function observe(
       timer = setTimeout(refresh, delay)
     } else void refresh()
   }
-  const sub = client.base.onAccountChange(key, wake, 'confirmed')
-  window.addEventListener('focus', wake)
-  window.addEventListener('online', wake)
+  function reconcile() {
+    routeUntil = 0
+    wake()
+  }
+  const sub = client.base.onAccountChange(key, reconcile, 'confirmed')
+  window.addEventListener('focus', reconcile)
+  window.addEventListener('online', reconcile)
   wake()
   return {
     refresh: wake,
     stop: () => {
       done = true
       clearTimeout(timer)
-      window.removeEventListener('focus', wake)
-      window.removeEventListener('online', wake)
+      window.removeEventListener('focus', reconcile)
+      window.removeEventListener('online', reconcile)
       void client.base.removeAccountChangeListener(sub).catch(() => {})
       if (erSub !== undefined) void client.er.removeAccountChangeListener(erSub).catch(() => {})
     },

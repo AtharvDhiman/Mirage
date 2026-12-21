@@ -1198,11 +1198,13 @@ export function Network({ room, view, preset }: Props) {
                 <strong className="an-value">
                   {r.phase === 1 || r.phase === 2
                     ? seconds + 's'
-                    : state.layer === 'base'
-                      ? verified
-                        ? 'Finalized'
-                        : 'Confirming'
-                      : 'Rollup'}
+                    : r.phase === 0
+                      ? 'Created'
+                      : state.layer === 'base'
+                        ? verified
+                          ? 'Finalized'
+                          : 'Confirming'
+                        : 'Rollup'}
                 </strong>
               </div>
               {r.phase <= 1 && <Rules mode={r.mode} />}
@@ -1270,7 +1272,9 @@ export function Network({ room, view, preset }: Props) {
                   )}
                   {r.phase === 1 &&
                     seconds > 0 &&
-                    (!mine ? (
+                    (!wallet ? (
+                      <p>Connect your Devnet wallet to join or resume your seat.</p>
+                    ) : !mine ? (
                       r.count < r.capacity ? (
                         <button
                           disabled={!allowed}
@@ -1339,7 +1343,7 @@ export function Network({ room, view, preset }: Props) {
                   )}
                 </>
               )}
-              {r.phase === 4 && <a href={root + 'create'}>Lobby expired · create a new room</a>}
+              {r.phase === 4 && <a href={rematch(r)}>Lobby expired · create a new room</a>}
               {r.asset !== ZERO && (
                 <div className="an-collectible">
                   {trophy?.image && (
