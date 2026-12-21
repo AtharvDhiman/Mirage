@@ -147,12 +147,105 @@
       "computeUnitLimit": 200000,
       "broadcast": false,
       "initialFailure": "Phantom inserted compute budget instructions in the original request, which failed strict message comparison. The corrected client sets both values before any signature.",
-      "disconnected": true
+      "disconnected": true,
+      "ranked": {
+        "checkedAt": "2026-12-21T13:09:08.423Z",
+        "playedBuild": "b6d908af85b62d5be318ebe5015ffec79a7d8bc4",
+        "publicBuild": "11f6488ee62d45fcf50542096f498b565574cb5c",
+        "pagesCommit": "43ab1594a2f52998fe36eed0f8840556b53230da",
+        "network": "Solana Devnet and MagicBlock Asia",
+        "programUpgradeSlot": 535509595,
+        "mode": "The ninth follower",
+        "setup": "The guest used the native Phantom extension in Chrome on a local production build. The host was a dedicated Devnet test signer. The public replay was tested signed out at a mobile viewport width of 390 px.",
+        "firstAttempt": "Cancelled the direct join after a failed base-chain simulation. The lobby expired without a second seat. The new room used pre-delegation authorization.",
+        "directApprovals": [
+          "Prepare the guest seat and issue a five-minute session with no top-up",
+          "Claim the Devnet collectible as the recorded winner"
+        ],
+        "play": "The in-memory session signed one Flash order for the guest. The host chose Harbor. Both room bindings cleared at settlement.",
+        "result": {
+          "winner": "guest",
+          "guest": {
+            "strategy": "Flash",
+            "rank": 8,
+            "simulatedNetCents": 50
+          },
+          "host": {
+            "strategy": "Harbor",
+            "rank": 1,
+            "simulatedNetCents": 20
+          }
+        },
+        "signedTransactions": [
+          {
+            "layer": "base",
+            "action": "create",
+            "signer": "host"
+          },
+          {
+            "layer": "base",
+            "action": "prepare_seat",
+            "signer": "host"
+          },
+          {
+            "layer": "base",
+            "action": "prepare_seat",
+            "signer": "Phantom"
+          },
+          {
+            "layer": "base",
+            "action": "delegate",
+            "signer": "host"
+          },
+          {
+            "layer": "base",
+            "action": "claim",
+            "signer": "Phantom"
+          },
+          {
+            "layer": "er",
+            "action": "start",
+            "signer": "host"
+          },
+          {
+            "layer": "er",
+            "action": "copy_order",
+            "signer": "host"
+          },
+          {
+            "layer": "er",
+            "action": "copy_order",
+            "signer": "session"
+          },
+          {
+            "layer": "er",
+            "action": "settle",
+            "signer": "host"
+          },
+          {
+            "layer": "er",
+            "action": "finalize",
+            "signer": "host"
+          }
+        ],
+        "transactionCount": 10,
+        "receiptStatus": "verified",
+        "collectibleOwnership": "verified",
+        "localWalletDisconnected": true,
+        "publicReceiptSha256": "3c7bc1e8af55f9bc647eac5931dbdc0716d141a47a800e5f5fa00ed10e57f606",
+        "checks": {
+          "unit": 115,
+          "arenaBrowser": 27,
+          "arenaRust": 18,
+          "publicArenaFiles": 30,
+          "unchangedRootFiles": 36
+        },
+        "disclosure": "This summary omits addresses, room IDs, transaction signatures and extension screenshots. The match is publicly recorded on Devnet. Earlier mobile and memo observations retain their original build identifiers."
+      }
     },
     "unverified": [
       "Physical device performance",
-      "Native Solflare",
-      "Native wallet in a ranked match"
+      "Native Solflare"
     ],
     "releaseChecks": [
       "360 px. Isolated release requested price 0, limit 200000 and one create instruction. Unsigned response rejected. No external requests.",

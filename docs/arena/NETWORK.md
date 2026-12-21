@@ -6,11 +6,15 @@ This guide covers the network client. Practice and signed local rooms have separ
 
 1. Choose **Devnet rooms**. Use a dedicated Devnet test account through Wallet Standard, for example Phantom or Solflare. Signatures, rent, the optional session and collectible creation can require valueless test SOL.
 2. Choose the rules and seat count. **The ninth follower** locks two wallets and seven simulated Flash orders. **Classic** and **Random scenario** allow two to eight seats. One scripted Flash buyer then one Harbor buyer enter at each three-second boundary through second 57. **Timed market** requires signed exits and valid MagicBlock observations.
-3. Create on Devnet, follow the room link and reconnect. Select **Delegate room to MagicBlock**. Invite another browser. The watch link is read-only and needs no signature. No secret belongs in a link.
-4. Join, ready every seat and start. The program clock controls the half-open 60-second window. One copy is binding. A new room is needed for another round. Unstarted lobbies expire after five minutes. A signer can trigger the timeout path.
+3. For Phantom, use **The ninth follower**. Create the room, reconnect and share the player invite before delegation. Both players select **Prepare my seat** in their respective browsers. Check the expected Devnet program, session rent and fees. Cancel any failed simulation or unexpected wallet warning. Keep the same tab open. Refreshing the browser or disconnecting discards the temporary key.
+4. Once both seats are ready, the host selects **Delegate room to MagicBlock**. Start the round and use **Copy instantly** within 60 seconds. One choice is binding. Unstarted lobbies expire five minutes after creation. The watch link is read-only and needs no signature.
 5. In the two-seat challenge, both players can choose Flash. Compare the $100 and $101 buys with the $100.50 exit. Reverse the arrival order in a fresh round. Use the hypothetical view to inspect Harbor from the same pre-action depth.
 6. Select **Settle the round** and **Commit and return to Solana**. Once the room is finalized, the recorded winner can claim the Devnet Core collectible. This test asset has no monetary value. A later transfer changes the observed owner.
 7. Scrub through accepted entries and remaining liquidity. Download a performance card or a receipt. Under **Join or watch**, check the complete JSON receipt. A card is a shareable summary.
+
+The prepared path creates a GUM session token and binds the player's own seat in one Solana Devnet transaction. The token gets no top-up. The game caps the seat permission at five minutes and checks the owner, program and ephemeral signer. Only one order can take effect for the seat. Settlement clears the binding. The winning wallet approves the separate Metaplex Core claim.
+
+For direct signing in another mode, the host delegates first. Each player then joins and readies their seat on MagicBlock. A wallet simulating the rollup transaction on the base chain may fail to recognize the blockhash or delegated room. Stop if the wallet cannot simulate it.
 
 Missed orders and unclosed positions have no realized net. Awards require two participating wallets and a positive closed result. Highest realized net wins. Ties use earlier accepted sequence, then public key. Unresolved timed positions prevent an award.
 
