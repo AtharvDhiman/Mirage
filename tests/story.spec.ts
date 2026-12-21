@@ -49,6 +49,45 @@ for (const [url, width, height, entry] of [
   })
 }
 
+test('Watch Demo loads only on demand and recovers from an unavailable film', async ({ page }) => {
+  const requests: string[] = []
+  await page.route('**/media/mirage-demo-v1.*', (route) => {
+    const url = route.request().url()
+    requests.push(url)
+    return route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      contentType: url.endsWith('.mp4')
+        ? 'video/mp4'
+        : url.endsWith('.vtt')
+          ? 'text/vtt'
+          : 'image/svg+xml',
+      body: url.endsWith('.jpg') ? '<svg xmlns="http://www.w3.org/2000/svg"/>' : '',
+    })
+  })
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await launch(page, '/')
+  const watch = page.getByRole('button', { name: 'Watch Demo' })
+  await expect(watch).toBeInViewport({ ratio: 0.99999 })
+  await expect(page.locator('video')).toHaveCount(0)
+  expect(requests).toEqual([])
+  await watch.click()
+  const dialog = page.getByRole('dialog', { name: 'Mirage demo' })
+  await expect(dialog).toBeInViewport({ ratio: 0.99999 })
+  await expect(dialog.getByRole('alert')).toContainText('The video could not load')
+  expect(requests.some((url) => url.endsWith('.mp4'))).toBe(true)
+  await expect(dialog.getByRole('link', { name: 'Download HD' })).toHaveAttribute(
+    'href',
+    /releases\/download\/.+1080p60\.mp4$/,
+  )
+  await page.keyboard.press('Escape')
+  await expect(watch).toBeFocused()
+  await watch.click()
+  await dialog.getByRole('button', { name: 'Close demo' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(main(page)).not.toHaveAttribute('data-scroll-locked', '')
+})
+
 test('The Mirage story opens by its own route and lets a user rotate the book and enter Compare', async ({
   page,
 }) => {
@@ -76,6 +115,7 @@ test('Offline file has four chapters on a phone and offers opt-in audio and the 
   await page.context().setOffline(true)
   await launch(page, pathToFileURL(resolve('dist/Mirage.html')).href + '#/mirage')
   await expect(page.getByRole('link', { name: 'Play Arena' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Watch Demo' })).toHaveCount(0)
   await expect(canvas(page)).toHaveAttribute('data-renderer', /^(webgl2|canvas)$/)
   const sound = page.getByRole('button', { name: 'Enable sound' })
   await expect(sound).toHaveAttribute('aria-pressed', 'false')

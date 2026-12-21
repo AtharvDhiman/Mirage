@@ -14,6 +14,7 @@ import {
 } from './benchmark'
 import { money } from '../shared'
 import { arenaPath } from '../state'
+import { DemoButton } from './DemoButton'
 import './overlay.css'
 
 gsap.registerPlugin(CustomEase)
@@ -541,6 +542,14 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
                   </a>
                 )}
               </div>
+              {location.protocol !== 'file:' && (
+                <DemoButton
+                  onOpenChange={(playing) => {
+                    onMenu(playing)
+                    if (enabled) void sound.current?.play(!playing).catch(() => setEnabled(false))
+                  }}
+                />
+              )}
             </div>
           </div>
           <div data-story-block="baseline">

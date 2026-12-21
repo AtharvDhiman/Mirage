@@ -2,6 +2,8 @@
 
 [Mirage home](https://atharvdhiman.github.io/Mirage/) opens the interactive 3D story. Use **Analyse screenshot** for [Lens](https://atharvdhiman.github.io/Mirage/#/lens) or **Play Arena** for the game. The menu groups chapters under Story, tools under Explore and game modes under Play.
 
+Select **Watch Demo** on the homepage for a 3-minute, 12-second walkthrough of Lens, the market simulator and Arena. The player streams the [720p60 film](https://atharvdhiman.github.io/Mirage/media/mirage-demo-v1.mp4) only when opened. [Download the full HD version and English or Hinglish subtitles](https://github.com/AtharvDhiman/Mirage/releases/tag/mirage-demo-v1) for offline viewing.
+
 ## Mirage Arena
 
 **Same signal. Different result.** Two players compete for one last $100 fill. The next player pays $101. Check both signed orders and the winning collectible on Solana Devnet.
