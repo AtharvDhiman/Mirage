@@ -99,6 +99,7 @@ docs/arena/PROGRESS.md
 docs/arena/README.md
 eslint.config.js
 evidence/arena/gameplay-qa.json
+evidence/arena/mobile-wallet.json
 evidence/arena/network/2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL.json
 evidence/arena/network/2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL.receipt.json
 evidence/arena/network/7KCPeSau22cDpLBTCF1EUjifE2NXt5jMLGYnsE1ge5GC.json
@@ -207,6 +208,7 @@ tests/arena/modes.pw.ts
 tests/arena/network.test.ts
 tests/arena/ranked-review.pw.ts
 tests/arena/replay.pw.ts
+tests/arena/wallet-review.pw.ts
 tests/casebook.spec.ts
 tests/depth.spec.ts
 tests/explore.spec.ts
