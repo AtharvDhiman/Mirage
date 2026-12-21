@@ -1064,7 +1064,9 @@ export function Network({ room, view, preset }: Props) {
       throw error
     }
     if (active.current) go('play/' + key.toBase58())
-    return 'Room confirmed. Delegate the room to enable play.'
+    return mode === 1
+      ? 'Room confirmed. Prepare both seats before delegation.'
+      : 'Room confirmed. Delegate the room to enable play.'
   }
   function prepare() {
     if (!allowed || !client || !key || !wallet || !preparing || !seconds || prepared || mine?.ready)

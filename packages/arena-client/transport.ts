@@ -65,7 +65,9 @@ export function failure(error: unknown) {
     /user rejected|user declined|user denied|request rejected|cancelled|denied by user/i.test(msg)
   )
     return 'Signature cancelled. Refresh before trying again.'
-  if (/insufficient|debit an account|blockhash not found/i.test(msg))
+  if (/blockhash\s*not\s*found|block height exceeded|blockhash.*expired/i.test(msg))
+    return 'The network could not use this request. It may have expired. Refresh the room and retry only if the action is still missing.'
+  if (/insufficient|debit an account/i.test(msg))
     return 'Check your Devnet balance and network, then refresh the room.'
   if (/fetch|timeout|network error/i.test(msg))
     return 'The RPC did not respond. Refresh to reconcile any pending action.'

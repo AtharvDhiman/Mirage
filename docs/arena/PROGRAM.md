@@ -1,6 +1,8 @@
 # Mirage Arena on Solana Devnet
 
-The [deployed Anchor program](https://explorer.solana.com/address/6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa?cluster=devnet) finalized at slot 535428881 on 21 December 2026 at 07:34:23 UTC. Its [deployment transaction](https://explorer.solana.com/tx/5taXY4eGDDkpm3phhDp8v8nDYuBAbAB3qzuTtKPBY2wEWwaPLTqUhm8ieKZpUJAXnxXFkkxNuhksKr5LVPQzCd4e?cluster=devnet) used the dedicated disposable Devnet deployer. All amounts for rent and fees below are valueless Devnet units. The gameplay amounts use fictional cents.
+The [Arena program](https://explorer.solana.com/address/6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa?cluster=devnet) received a [Devnet upgrade](https://explorer.solana.com/tx/3Xk8hgYTjCeGtYt6ABh29eNDYZHgEyQJrkm5VTtSYJWvMBdroeUCCTmQWMy7CGZem7SKxeNyCmU52Bzh1BgndwPi?cluster=devnet) at finalized slot 535509595 on 21 December 2026 at 12:56:31 UTC. The upgrade added `prepare_seat` so a player can approve a room-specific session before MagicBlock takes control of the room. The program address, room layout and scoring rules stayed the same.
+
+The [initial deployment](https://explorer.solana.com/tx/5taXY4eGDDkpm3phhDp8v8nDYuBAbAB3qzuTtKPBY2wEWwaPLTqUhm8ieKZpUJAXnxXFkkxNuhksKr5LVPQzCd4e?cluster=devnet) finalized at slot 535428881 at 07:34:23 UTC that day. Both transactions used the dedicated disposable Devnet deployer. All rent and fees use valueless Devnet units. Gameplay amounts use fictional cents.
 
 ## Recheck without a wallet
 
@@ -11,7 +13,7 @@ node tools/arena/chain/verify.mjs
 node tools/arena/chain/awards.mjs
 ```
 
-The [deployment verifier](../../tools/arena/chain/verify.mjs) requires the Devnet genesis hash, upgradeable loader owner, executable flag, derived program data account, authority, matching ELF bytes and successful historical transaction at the stored upgrade slot. The transaction is version 1. The verifier requests that version explicitly. A missing RPC history record fails verification. See the [saved deployment result](../../evidence/arena/program-devnet.json).
+The [deployment verifier](../../tools/arena/chain/verify.mjs) checks the Devnet genesis hash, upgradeable loader owner, executable flag, derived program data account, authority and ELF digest. It checks the version 1 upgrade transaction against the pinned slot, signer, loader instruction, account positions and success log. A missing RPC history record fails verification. See the [saved upgrade result](../../evidence/arena/program-devnet.json).
 
 The [award verifier](../../tools/arena/chain/awards.mjs) independently reads four finalized accounts in one RPC snapshot. It checks the two canonical room addresses against their seeds, bound prize PDAs, rank order and realized results, Metaplex Core ownership, and embedded room and result metadata. The [saved claims](../../evidence/arena/program-awards.json) contain two different wallet owners. Ownership can change after a transfer. A wallet-controlled asset alone does not prove the contents of a historical room. The [network verifier](NETWORK.md) covers action history and replay.
 
@@ -25,6 +27,7 @@ The [award verifier](../../tools/arena/chain/awards.mjs) independently reads fou
 ```text
 Solana Devnet               MagicBlock Asia ER                    Solana Devnet
 create room PDA
+  -> optional prepare_seat
   -> delegate           -> join / ready / start
                            copy order / optional manual exit
                            settle / finalize                  -> returned room PDA
@@ -38,7 +41,9 @@ The [rules](../../solana/programs/mirage_arena/src/rules.rs) and [additional mod
 
 All seats must be ready. Entry uses the program clock's Unix seconds in the half-open interval from start through the instant before start + 60. Accepted sequence resolves same-second ordering. There is no additional slot deadline. Anyone who can submit a valid transaction may advance a ready room or settle after timeout. A delegated lobby can expire after 300 seconds. An unfulfilled random draw times out after 60 seconds. An initialized but undelegated room needs delegation first. These are permissionless instructions, so a caller is still required. No process runs in the background to settle abandoned tables.
 
-An optional SessionTokenV2 must match its program PDA, target, signer, owner, validity and room seat binding. The program caps the room binding at 360 seconds and checks revocation. The scoped key may copy once. It cannot use that binding to sell, claim, transfer a player's funds or upgrade the program. The final snapshot clears bindings. Historical session and readiness instructions require access to transaction history.
+Before delegation, either player in The ninth follower can sign `prepare_seat` on Solana Devnet. It joins the guest if needed, marks that wallet ready and binds a SessionTokenV2 to the seat. The signed token can have up to 310 seconds remaining to accommodate clock skew. The room permission lasts at most 300 seconds and ends earlier if the token expires. The instruction rejects replacement of a prepared seat. A player using the original in-rollup binding path still has a 360-second upper bound.
+
+The program checks the session token's PDA, target, signer, owner, validity and room binding. The scoped key may copy once. It cannot use that binding to sell, claim, transfer a player's funds or upgrade the program. The winner's wallet signs the claim on Solana. Settlement and cancellation clear the room bindings. Historical session and readiness instructions require access to transaction history.
 
 The program selects the highest strictly positive, closed net after at least two real seat actions. Ties use earliest accepted sequence and then the wallet key. Unresolved timed sales make the room ineligible. After commitment and undelegation, the base program can issue exactly one prize at the seed `prize-v1` plus the room address. The closed room and award pointer remain allocated. A failed claim can retry. The client verifies the cluster and waits for finality, while the program enforces the base layer, account owner and signer on the executing fork.
 
@@ -63,12 +68,13 @@ The [four MagicSVM cases](../../solana/tests-svm/tests/arena.rs) exercise the de
 
 | Quantity | Observed result |
 | --- | --- |
-| sBPF v3 release | 439,688 bytes, SHA-256 `d0e242205c42fd7f0107411322959de9a0fe709535495d692f391e29e3370630` |
-| Program and program-data accounts | 422,300 and 1,132,642,075 lamports |
+| Current sBPF v3 release | 450,912 bytes, SHA-256 `6ed0eef0898e11d9a5235a4d31cc3ffd7374c26671f506505b56a07c3f2c28cf` |
+| Initial sBPF v3 release | 439,688 bytes, SHA-256 `d0e242205c42fd7f0107411322959de9a0fe709535495d692f391e29e3370630` |
+| Current program and program-data accounts | 422,300 and 1,161,543,875 lamports |
 | Fixed room including Anchor discriminator | 1,467 bytes, 4,107,125 lamports |
 | Two challenge Core assets | 815 bytes and 3,928,225 lamports each |
-| Eight-seat test | 54,636 CU for delegation, up to 14,395 CU per copy, 14,209 CU at settle and 21,305 CU to finalize |
-| Two challenge claims | 46,501 and 54,007 CU in MagicSVM |
+| Initial eight-seat test | 54,636 CU for delegation, up to 14,395 CU per copy, 14,209 CU at settle and 21,305 CU to finalize |
+| Initial challenge claims | 46,501 and 54,007 CU in MagicSVM |
 
 The [local measurements](../../evidence/arena/program-checks.json) cover successful instructions, including duplicate idempotent calls. The eight-seat run signs one transaction per create, delegate, join, ready, start, copy, settle and finalize step. With all eight copying this requires 28 calls before a claim. The test leaves one seat idle, verifies a rejected boundary action and repeats settlement. These observations are workload samples. Public network charges and failures depend on the transaction and network.
 
@@ -76,6 +82,6 @@ The [local measurements](../../evidence/arena/program-checks.json) cover success
 
 For the dedicated deployment operator, `wsl -d Ubuntu -- bash tools/arena/chain/cli.sh` extracts only the official [Agave v4.5.0 Linux CLI](https://github.com/anza-xyz/agave/releases/tag/v4.5.0) into the project-specific Linux cache and checks the release asset digest. `npm run arena:deploy:devnet` requires the original disposable key files in that private cache. No identity is distributed. It checks the explicit Devnet genesis and exact public keys, then refuses to replace a different deployed program. A matching installation is a read-only byte comparison. Do not use a production wallet. For public inspection use the read-only commands above.
 
-The older CLI used an outdated activation address. On this Devnet, [Agave's SIMD-0500 gate](https://github.com/anza-xyz/agave/blob/v4.5.0/feature-set/src/lib.rs) was active at slot 528768000. The initial sBPF v0 and v2 attempts failed preflight. The final build used v3 with the matching release CLI and retained the original 3.1.10 build tools. The [obsolete v2 buffer receipt](../../evidence/arena/program-v2-buffer.json) records rent recovered to its original disposable authority. The running program and its program-data account were untouched.
+The older CLI used an outdated activation address. On this Devnet, [Agave's SIMD-0500 gate](https://github.com/anza-xyz/agave/blob/v4.5.0/feature-set/src/lib.rs) was active at slot 528768000. The initial sBPF v0 and v2 attempts failed preflight. The final build used v3 with the matching release CLI and retained the original 3.1.10 build tools. The [obsolete v2 buffer receipt](../../evidence/arena/program-v2-buffer.json) records rent recovered to its original disposable authority. That cleanup left the running program and its program-data account untouched.
 
 The [official MagicBlock examples](https://github.com/magicblock-labs/magicblock-examples/tree/788f335995f744d69cb31c773ce261b9649957a4) informed the delegation and callback flow. The code uses [Metaplex Core](https://www.metaplex.com/docs/smart-contracts/core) for ownership. The separate [network guide](NETWORK.md) explains signed rooms, public evidence and verification, and the [lab guide](LAB.md) covers the experimental modes.

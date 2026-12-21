@@ -135,18 +135,35 @@ export async function prepareSeat(
   const key = Keypair.generate()
   const expires = now + 300
   const token = sessionAddress(key.publicKey, owner.publicKey)
-  await client.transact(
-    room,
-    owner,
-    'base',
-    'prepare_seat',
-    [
-      sessionIx(owner.publicKey, key.publicKey, expires),
-      client.codec.ix({ name: 'prepare_seat', token }, owner.publicKey, room),
-    ],
-    [key],
-    observer,
-  )
+  try {
+    await client.transact(
+      room,
+      owner,
+      'base',
+      'prepare_seat',
+      [
+        sessionIx(owner.publicKey, key.publicKey, expires),
+        client.codec.ix({ name: 'prepare_seat', token }, owner.publicKey, room),
+      ],
+      [key],
+      observer,
+    )
+  } catch (error) {
+    // Never resend a write on a lost acknowledgement. Recover only this fresh
+    // binding from the authoritative room, including after host delegation.
+    if (!client.hasPending(room)) throw error
+    const snapshot = await client.read(room).catch(() => undefined)
+    const bound = snapshot?.room.seats.find((s) => s.wallet === address)
+    if (
+      !snapshot ||
+      snapshot.room.phase > 2 ||
+      !bound?.ready ||
+      bound.session !== key.publicKey.toBase58() ||
+      bound.expires > expires ||
+      bound.expires <= Date.now() / 1000
+    )
+      throw error
+  }
   return {
     wallet: signer(key),
     token,

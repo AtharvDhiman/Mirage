@@ -153,6 +153,27 @@ describe('Anchor instructions and relay', () => {
     await expect(prepareSeat(client, guest, address, vi.fn())).rejects.toThrow(/before delegation/)
     expect(send).toHaveBeenCalledTimes(1)
   })
+  test('a lost preparation reply recovers only the same unexpired seat without resending', async () => {
+    for (const match of [true, false]) {
+      const client = new NetworkClient(codec)
+      const state = challenge(false, 1, Math.floor(Date.now() / 1000))
+      const seat = state.room.seats[1]
+      state.room.phase = 0
+      seat.ready = false
+      vi.spyOn(client, 'read').mockResolvedValue(state)
+      vi.spyOn(client, 'hasPending').mockReturnValue(true)
+      const send = vi.spyOn(client, 'transact').mockImplementation(async (...args) => {
+        seat.ready = true
+        seat.session = match ? args[5]![0].publicKey.toBase58() : ZERO
+        seat.expires = Math.floor(Date.now() / 1000) + 240
+        throw Error('lost response')
+      })
+      const result = prepareSeat(client, signer(b), new PublicKey(state.address), vi.fn())
+      if (match) expect((await result).wallet.publicKey.toBase58()).toEqual(seat.session)
+      else await expect(result).rejects.toThrow('lost response')
+      expect(send).toHaveBeenCalledTimes(1)
+    }
+  })
   test('room recovery only follows an ambiguous submission, until reconciliation', async () => {
     const client = new NetworkClient(codec)
     vi.spyOn(client, 'cluster').mockResolvedValue(undefined)
@@ -471,6 +492,10 @@ describe('isolated receipt and ranking verification', () => {
     expect(failure(new Error('429'))).toContain('rate limit')
     expect(failure(new Error('User rejected'))).toContain('cancelled')
     expect(failure(new Error('insufficient funds'))).toContain('balance')
+    for (const reason of ['Blockhash not found', 'BlockhashNotFound', 'block height exceeded']) {
+      expect(failure(new Error(reason))).toContain('expired')
+      expect(failure(new Error(reason))).not.toContain('balance')
+    }
   })
 })
 
