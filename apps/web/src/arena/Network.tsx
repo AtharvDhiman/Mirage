@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import '../../../../packages/arena-client/runtime'
-import { PublicKey } from '@solana/web3.js'
+import { Keypair, PublicKey } from '@solana/web3.js'
 import { Buffer } from 'buffer'
 import { CopyLink, save } from './view'
 import {
@@ -28,12 +28,14 @@ import {
   NetworkClient,
   observe,
   failure,
+  signer,
   type Collectible,
   type TxRef,
 } from '../../../../packages/arena-client/transport'
 import {
   connect,
   enableSession,
+  prepareSeat,
   useSession as activeChoice,
   wallets,
   type Connected,
@@ -867,7 +869,10 @@ export function Network({ room, view, preset }: Props) {
     [now, tick] = useState(instant)
   const [options, detected] = useState<WalletOptions>([]),
     [wallet, setWallet] = useState<Connected>()
-  const [session, bind] = useState<ChoiceSession>()
+  const [session, bind] = useState<ChoiceSession & { prepared?: true }>()
+  const [walletName, setWalletName] = useState('')
+  const connectionId = useRef(0)
+  const running = useRef(false)
   const [refs, list] = useState<TxRef[]>(storage.get(room ?? '') ?? [])
   const [finalBytes, confirm] = useState(''),
     [ownerCheck, award] = useState<Collectible & { account: string }>()
@@ -890,11 +895,20 @@ export function Network({ room, view, preset }: Props) {
   }, [room])
   const r = state?.room
   const mine = r?.seats.find((v) => v.wallet === address)
-  const token = mine && room ? activeChoice(session, address, room, mine.session, now) : undefined
+  const token =
+    mine && room && now < mine.expires
+      ? activeChoice(session, address, room, mine.session, now)
+      : undefined
+  const preparing = r?.mode === 1 && r.phase === 0 && state?.layer === 'base'
+  const prepared = session?.prepared && session.owner === address && session.room === room
+  const phantom = !!wallet && walletName === 'Phantom'
+  const localKeeper = !!prepared && !!mine && r?.mode === 1 && state?.layer === 'er'
+  const lostSession =
+    r?.mode === 1 && !!mine?.ready && !token && (prepared || (phantom && mine.session !== ZERO))
   const lobbyEnd = r
     ? Math.min(r.created_at + 300, r.lab.draw_at && !r.lab.scenario ? r.lab.draw_at + 60 : Infinity)
     : 0
-  const seconds = Math.max(0, (r?.phase === 1 ? lobbyEnd : (r?.deadline ?? 0)) - now)
+  const seconds = Math.max(0, (preparing || r?.phase === 1 ? lobbyEnd : (r?.deadline ?? 0)) - now)
   const locked = !!r && r.count === r.capacity && r.seats.every((v) => v.ready)
   const allDone = !!r && r.seats.every((v) => v.action_id && (r.mode !== 2 || v.status !== 2))
   const allowed = !!client && !!wallet && !busy && !stale
@@ -907,6 +921,7 @@ export function Network({ room, view, preset }: Props) {
     play: 'Your table.',
   }[view]
   function resetWallet() {
+    connectionId.current++
     wallet?.dispose()
     bind(undefined)
     setWallet(undefined)
@@ -1012,17 +1027,19 @@ export function Network({ room, view, preset }: Props) {
       note('Submitted ' + ref.action.replaceAll('_', ' ') + '. Waiting for confirmation…')
     }
   }
-  async function run(job: () => Promise<string>) {
-    if (busy) return
+  async function run(job: () => Promise<string>, progress = '') {
+    if (running.current) return
+    running.current = true
     wait(true)
     warn('')
-    note('')
+    note(progress)
     try {
       note(await job())
     } catch (e) {
       note('')
       warn(failure(e))
     } finally {
+      running.current = false
       wait(false)
       refresh.current()
     }
@@ -1049,19 +1066,37 @@ export function Network({ room, view, preset }: Props) {
     if (active.current) go('play/' + key.toBase58())
     return 'Room confirmed. Delegate the room to enable play.'
   }
+  function prepare() {
+    if (!allowed || !client || !key || !wallet || !preparing || !seconds || prepared || mine?.ready)
+      return
+    const id = connectionId.current
+    void run(async () => {
+      const next = await prepareSeat(client, wallet, key, remember(key.toBase58()))
+      if (!active.current || id !== connectionId.current) return ''
+      bind({ ...next, prepared: true })
+      return 'Seat prepared on Devnet. Stay in this tab for the round.'
+    })
+  }
   function act(command: Input) {
     if (!client || !key || !wallet || !r || !allowed) return
-    const session = command.name === 'copy_order' ? token : undefined
-    void run(async () => {
-      await client.send(
-        key,
-        session?.wallet ?? wallet,
-        { ...command, token: session?.token },
-        remember(key.toBase58()),
-      )
-      if (command.name === 'revoke_session') bind(undefined)
-      return command.name === 'finalize' ? awaitingReturn : 'Signature confirmed.'
-    })
+    const copy = command.name === 'copy_order' ? token : undefined
+    if (command.name === 'copy_order' && lostSession) return
+    // These public rollup transitions need no player authority. Each explicit
+    // click uses a fresh signer, separate from the key for the player's order.
+    const keeper = localKeeper && ['start', 'settle', 'finalize'].includes(command.name)
+    void run(
+      async () => {
+        await client.send(
+          key,
+          keeper ? signer(Keypair.generate()) : (copy?.wallet ?? wallet),
+          { ...command, token: copy?.token },
+          remember(key.toBase58()),
+        )
+        if (command.name === 'revoke_session') bind(undefined)
+        return command.name === 'finalize' ? awaitingReturn : 'Signature confirmed.'
+      },
+      keeper || copy ? 'Checking the room on MagicBlock…' : '',
+    )
   }
   const walletPanel = (play || create) && (
     <div className="panel an-grid">
@@ -1092,6 +1127,7 @@ export function Network({ room, view, preset }: Props) {
                   onClick={() =>
                     run(async () => {
                       const w = await connect(o, () => {
+                        connectionId.current++
                         setWallet(undefined)
                         bind(undefined)
                         note('')
@@ -1101,6 +1137,7 @@ export function Network({ room, view, preset }: Props) {
                         w.dispose()
                         return ''
                       }
+                      setWalletName(o.name)
                       setWallet(w)
                       return 'Connected on Devnet. Check each transaction before signing.'
                     })
@@ -1207,8 +1244,9 @@ export function Network({ room, view, preset }: Props) {
             <section className="panel an-grid">
               <span className="eyebrow">02 / Create on Solana</span>
               <p>
-                Sign once to create the room, then delegate it to the Asia rollup. Share the invite
-                and reconnect to ready your seat. Anyone can start once all seats are ready.
+                {mode === 1
+                  ? 'Create the room on Devnet, share the invite and prepare your seats before delegating to MagicBlock. The lobby closes five minutes after creation.'
+                  : 'Sign once to create the room, then delegate it to the Asia rollup. Share the invite and reconnect to ready your seat. Anyone can start once all seats are ready.'}
               </p>
               <button className="primary" disabled={!allowed} onClick={() => run(open)}>
                 Create Devnet room
@@ -1235,7 +1273,7 @@ export function Network({ room, view, preset }: Props) {
                 <strong className="an-value">
                   {r.phase === 2 && allDone
                     ? 'Ready to settle'
-                    : r.phase === 1 || r.phase === 2
+                    : preparing || r.phase === 1 || r.phase === 2
                       ? seconds + 's'
                       : r.phase === 0
                         ? 'Created'
@@ -1246,12 +1284,85 @@ export function Network({ room, view, preset }: Props) {
                           : 'Rollup'}
                 </strong>
               </div>
+              {preparing && (
+                <div className="an-grid">
+                  <strong>
+                    {r.seats.filter((seat) => seat.ready).length} of {r.capacity} seats prepared
+                  </strong>
+                  {!seconds ? (
+                    <a href={rematch(r)}>Lobby expired · create a new room</a>
+                  ) : (
+                    <>
+                      <small>
+                        Prepare before delegation. The lobby closes five minutes after creation.
+                      </small>
+                      {play &&
+                        (!wallet ? (
+                          <p>Connect your Devnet wallet to prepare a seat.</p>
+                        ) : !mine && r.count >= r.capacity ? (
+                          <a href={root + 'watch/' + room}>Room full · watch instead</a>
+                        ) : mine?.ready || prepared ? (
+                          <p className="an-status">
+                            {mine?.ready ? 'Your seat is ready.' : 'Checking your seat…'}{' '}
+                            {r.host === address
+                              ? locked
+                                ? 'Both seats are ready to delegate.'
+                                : 'Share the invite and wait for the other player.'
+                              : 'Wait for the host to delegate the room.'}
+                          </p>
+                        ) : (
+                          <>
+                            <p>
+                              One Devnet approval joins this room, marks you ready and allows one
+                              binding copy here for up to five minutes. You still choose Flash or
+                              Harbor.
+                            </p>
+                            <small>
+                              The session costs test SOL for rent and fees, with no top-up. It
+                              cannot transfer funds or claim a trophy. Keep this tab open. Cancel if
+                              your wallet cannot simulate the transaction or shows a warning.
+                            </small>
+                            <button className="primary" disabled={!allowed} onClick={prepare}>
+                              Prepare my seat
+                            </button>
+                          </>
+                        ))}
+                    </>
+                  )}
+                </div>
+              )}
+              {play && token && mine && r.phase < 3 && !mine.action_id && (
+                <small className="an-status">
+                  Session expires {when(Math.min(mine.expires, token.expires))}. Keep this tab open.
+                  Reloading or disconnecting discards the key.
+                </small>
+              )}
+              {play && lostSession && !mine?.action_id && r.phase < 3 && !busy && (
+                <p className="an-status an-warn">
+                  {mine && mine.expires <= now
+                    ? 'Your session expired. Start a new room to prepare again.'
+                    : 'Use the original tab to copy. If you reloaded or disconnected, prepare a new room.'}
+                </p>
+              )}
+              {play && localKeeper && r.phase >= 1 && (
+                <small>
+                  Anyone can start, settle and return the room. Each of those buttons uses a
+                  separate, temporary signer on MagicBlock. Your wallet signs the trophy claim on
+                  Devnet.
+                </small>
+              )}
               {r.phase <= 1 && <Rules mode={r.mode} />}
               {r.phase === 1 && (
                 <small>
                   Lobby closes five minutes after creation. Unstarted rooms may then be cancelled by
                   any signer.
                 </small>
+              )}
+              {play && phantom && !token && !prepared && (r.phase === 1 || r.phase === 2) && (
+                <p className="an-status an-warn">
+                  Phantom may be unable to simulate a MagicBlock action. Cancel any warning.
+                  {r.mode === 1 && ' For a prepared seat, join a new room before delegation.'}
+                </p>
               )}
               <Extra r={r} />
               {r.phase === 2 && (
@@ -1274,12 +1385,15 @@ export function Network({ room, view, preset }: Props) {
                     now={now}
                     choice={mine?.strategy || choice}
                     select={draft}
-                    disabled={!play || !mine || !!mine.action_id || !allowed || !seconds}
+                    disabled={
+                      !play || !mine || !!mine.action_id || !allowed || !seconds || !!lostSession
+                    }
                   />
                   {mine &&
                     play &&
                     (!mine.action_id ? (
-                      seconds > 0 && (
+                      seconds > 0 &&
+                      !lostSession && (
                         <button
                           className="primary"
                           disabled={!allowed || !seconds}
@@ -1315,14 +1429,22 @@ export function Network({ room, view, preset }: Props) {
               )}
               {play && (
                 <>
-                  {r.phase === 0 && (
-                    <button
-                      className="primary"
-                      disabled={!allowed}
-                      onClick={() => act({ name: 'delegate' })}
-                    >
-                      Delegate room to MagicBlock
-                    </button>
+                  {r.phase === 0 && (!preparing || (r.host === address && seconds > 0)) && (
+                    <>
+                      {preparing && !locked && (
+                        <small>
+                          Delegate once both seats are prepared. After delegation, joining and
+                          readying a seat require direct rollup signatures.
+                        </small>
+                      )}
+                      <button
+                        className={!preparing || locked ? 'primary' : undefined}
+                        disabled={!allowed || (preparing && phantom && !mine?.ready)}
+                        onClick={() => act({ name: 'delegate' })}
+                      >
+                        Delegate room to MagicBlock
+                      </button>
+                    </>
                   )}
                   {r.phase === 1 &&
                     seconds > 0 &&
@@ -1387,13 +1509,19 @@ export function Network({ room, view, preset }: Props) {
                     </button>
                   )}
                   {r.phase === 3 && r.asset === ZERO && r.winner === address && (
-                    <button
-                      className="primary"
-                      disabled={!allowed || !verified || state.layer !== 'base'}
-                      onClick={() => act({ name: 'claim' })}
-                    >
-                      Claim Devnet collectible
-                    </button>
+                    <>
+                      <small>
+                        Claim with the winning wallet after Solana finalizes the room. Review the
+                        Devnet collectible rent and fee. Cancel any simulation warning.
+                      </small>
+                      <button
+                        className="primary"
+                        disabled={!allowed || !verified || state.layer !== 'base'}
+                        onClick={() => act({ name: 'claim' })}
+                      >
+                        Claim Devnet collectible
+                      </button>
+                    </>
                   )}
                 </>
               )}
@@ -1435,6 +1563,8 @@ export function Network({ room, view, preset }: Props) {
             {walletPanel}
             {play &&
               mine &&
+              !prepared &&
+              !(phantom && r.mode === 1) &&
               r.phase >= 1 &&
               r.phase <= 2 &&
               (mine.session !== ZERO || (seconds > 0 && !mine.action_id)) && (

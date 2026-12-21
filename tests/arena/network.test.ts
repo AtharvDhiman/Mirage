@@ -33,7 +33,11 @@ import {
   confirmDelegation,
   failure,
 } from '../../packages/arena-client/transport'
-import { sessionIx, useSession as authorized } from '../../packages/arena-client/wallet'
+import {
+  prepareSeat,
+  sessionIx,
+  useSession as authorized,
+} from '../../packages/arena-client/wallet'
 import { audit, standings, hypothetical, aggregates } from '../../packages/arena-client/audit'
 import { buildReceipt, localReceipt, verifyChain } from '../../packages/arena-client/receipt'
 
@@ -112,6 +116,43 @@ function challenge(reverse = false, nonce = 1, epoch = Date.UTC(2026, 11, 21) / 
   }
 }
 describe('Anchor instructions and relay', () => {
+  test('combines an unfunded session and its exact seat in one Devnet approval', async () => {
+    const client = new NetworkClient(codec)
+    const state = challenge(false, 1, Math.floor(Date.now() / 1000))
+    const address = new PublicKey(state.address)
+    state.room.phase = 0
+    state.room.seats = state.room.seats.slice(0, 1)
+    state.room.count = 1
+    vi.spyOn(client, 'read').mockResolvedValue(state)
+    const send = vi.spyOn(client, 'transact').mockResolvedValue({
+      action: 'prepare_seat',
+      layer: 'base',
+      signature: 'test',
+    })
+    const guest = signer(b)
+    const session = await prepareSeat(client, guest, address, vi.fn())
+    const [key, owner, layer, action, instructions, extra] = send.mock.calls[0]
+    expect(key.equals(address)).toBe(true)
+    expect(owner).toBe(guest)
+    expect([layer, action]).toEqual(['base', 'prepare_seat'])
+    const token = sessionAddress(session.wallet.publicKey, b.publicKey)
+    expect(extra?.[0].publicKey.equals(session.wallet.publicKey)).toBe(true)
+    expect(session.token.equals(token)).toBe(true)
+    expect(instructions).toEqual([
+      sessionIx(b.publicKey, session.wallet.publicKey, session.expires),
+      codec.ix({ name: 'prepare_seat', token }, b.publicKey, address),
+    ])
+    if (!Array.isArray(instructions)) throw Error('Expected atomic preparation')
+    expect(instructions[0].data[9]).toBe(0)
+    expect(instructions[1].keys.map((k) => k.pubkey.toBase58())).toEqual([
+      b.publicKey.toBase58(),
+      state.address,
+      token.toBase58(),
+    ])
+    state.room.phase = 1
+    await expect(prepareSeat(client, guest, address, vi.fn())).rejects.toThrow(/before delegation/)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
   test('room recovery only follows an ambiguous submission, until reconciliation', async () => {
     const client = new NetworkClient(codec)
     vi.spyOn(client, 'cluster').mockResolvedValue(undefined)

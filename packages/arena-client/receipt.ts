@@ -28,6 +28,7 @@ const ref = z
     layer: z.enum(['base', 'er']),
     action: z.enum([
       'create',
+      'prepare_seat',
       'delegate',
       'join',
       'ready',
@@ -126,8 +127,12 @@ export function localReceipt(text: string, codec: Codec) {
   if (new Set(input.transactions.map((t) => t.signature)).size !== input.transactions.length)
     throw Error('Duplicate transaction reference.')
   for (const t of input.transactions) {
-    const expected = ['create', 'delegate', 'claim'].includes(t.action) ? 'base' : 'er'
+    const expected = ['create', 'prepare_seat', 'delegate', 'claim'].includes(t.action)
+      ? 'base'
+      : 'er'
     if (t.layer !== expected) throw Error('Incorrect transaction layer.')
+    if (t.action === 'prepare_seat' && snapshot.room.mode !== 1)
+      throw Error('Prepared seats require The ninth follower.')
   }
   return { snapshot, input }
 }
@@ -218,6 +223,14 @@ export async function verifyChain(text: string, client: NetworkClient): Promise<
         status: 'unavailable',
         message: 'Room matches. A required transaction history is unavailable.',
       }
+    // RPC history is newest first. Do not rely on the order of user-supplied references.
+    const baseIndex = (action: string) =>
+      recorded.base.findIndex(
+        (r) => r.signature === input.transactions.find((t) => t.action === action)?.signature,
+      )
+    const joined = new Set([canonical.room.host])
+    const ready = new Set<string>()
+    const prepared = new Set<string>()
     for (const tx of input.transactions) {
       const item = recorded[tx.layer].find((v) => v.signature === tx.signature)
       if (!item || item.err)
@@ -226,19 +239,33 @@ export async function verifyChain(text: string, client: NetworkClient): Promise<
           status: 'unavailable',
           message: 'Could not confirm every referenced signature in room history.',
         }
-      const label = await transactionName(client, tx.layer, key, tx.signature)
-      if (!label)
+      const instruction = await inspectTransaction(client, tx.layer, key, tx.signature)
+      if (!instruction)
         return {
           local: true,
           status: 'unavailable',
           message: 'The provider did not return a complete transaction.',
         }
-      if (label !== tx.action)
+      if (instruction.action !== tx.action)
         return {
           local: true,
           status: 'mismatch',
           message: 'The signature belongs to a different instruction.',
         }
+      if (['prepare_seat', 'join', 'ready'].includes(tx.action)) {
+        const actor = instruction.signer
+        if (!actor || !canonical.room.seats.some((seat) => seat.wallet === actor))
+          return { local: true, status: 'mismatch', message: 'Invalid seat signer.' }
+        if (tx.action === 'prepare_seat') {
+          const index = recorded.base.indexOf(item)
+          if (prepared.has(actor) || index >= baseIndex('create') || index <= baseIndex('delegate'))
+            return { local: true, status: 'mismatch', message: 'Invalid seat preparation.' }
+          prepared.add(actor)
+        }
+        // The host already joined at creation. Count each wallet once even on a retry.
+        if (tx.action !== 'ready') joined.add(actor)
+        if (tx.action !== 'join') ready.add(actor)
+      }
     }
     const required = [
       'create',
@@ -253,8 +280,8 @@ export async function verifyChain(text: string, client: NetworkClient): Promise<
       required.some((action) => !input.transactions.some((v) => v.action === action)) ||
       input.transactions.filter((t) => t.action === 'copy_order').length <
         picks(canonical.room).length ||
-      input.transactions.filter((t) => t.action === 'join').length < canonical.room.count - 1 ||
-      input.transactions.filter((t) => t.action === 'ready').length < canonical.room.count ||
+      joined.size !== canonical.room.count ||
+      ready.size !== canonical.room.count ||
       (canonical.room.mode === 2 &&
         input.transactions.filter((t) => t.action === 'sell').length <
           canonical.room.seats.filter((s) => s.status === 3).length)
@@ -300,7 +327,23 @@ async function history(client: NetworkClient, key: PublicKey) {
   ])
   return { base, er }
 }
-async function transactionName(
+function inspectInstruction(
+  codec: Codec,
+  room: string,
+  data: Buffer,
+  indexes: number[],
+  account: (index: number) => string | undefined,
+  signerCount: number,
+) {
+  const decoded = codec.instructions.decode(data)
+  if (!decoded || !ref.shape.action.safeParse(decoded.name).success) return
+  const action = decoded.name
+  const signer =
+    indexes[0] < signerCount && account(indexes[1]) === room ? account(indexes[0]) : undefined
+  if (action === 'prepare_seat' && !account(indexes[2])) return
+  return { action, signer }
+}
+async function inspectTransaction(
   client: NetworkClient,
   layer: TxRef['layer'],
   key: PublicKey,
@@ -319,7 +362,7 @@ async function transactionName(
       throw e
     })
   if (!tx) return inspectVersionOne(client, layer, key, signature)
-  if (!tx?.meta || tx.meta.err) return
+  if (!tx.meta || tx.meta.err || tx.transaction.signatures[0] !== signature) return
   const m = tx.transaction.message
   const keys = m.getAccountKeys({ accountKeysFromLookups: tx.meta.loadedAddresses })
   for (const ix of m.compiledInstructions) {
@@ -328,8 +371,15 @@ async function transactionName(
       !ix.accountKeyIndexes.some((i) => keys.get(i)?.equals(key))
     )
       continue
-    const data = client.codec.instructions.decode(Buffer.from(ix.data))
-    if (data && ref.shape.action.safeParse(data.name).success) return data.name
+    const match = inspectInstruction(
+      client.codec,
+      key.toBase58(),
+      Buffer.from(ix.data),
+      ix.accountKeyIndexes,
+      (index) => keys.get(index)?.toBase58(),
+      tx.transaction.signatures.length,
+    )
+    if (match) return match
   }
 }
 async function inspectVersionOne(
@@ -390,8 +440,15 @@ async function inspectVersionOne(
       !ix.accounts.some((i) => keys[i] === key.toBase58())
     )
       continue
-    const data = client.codec.instructions.decode(Buffer.from(bs58.decode(ix.data)))
-    if (data && ref.shape.action.safeParse(data.name).success) return data.name
+    const match = inspectInstruction(
+      client.codec,
+      key.toBase58(),
+      Buffer.from(bs58.decode(ix.data)),
+      ix.accounts,
+      (index) => keys[index],
+      v1.transaction.signatures.length,
+    )
+    if (match) return match
   }
 }
 export async function references(client: NetworkClient, key: PublicKey) {
@@ -400,8 +457,8 @@ export async function references(client: NetworkClient, key: PublicKey) {
   for (const layer of ['base', 'er'] as const) {
     for (const tx of records[layer].slice(0, 48).reverse()) {
       if (tx.err) continue
-      const action = await transactionName(client, layer, key, tx.signature)
-      if (action) result.push({ signature: tx.signature, layer, action })
+      const ix = await inspectTransaction(client, layer, key, tx.signature)
+      if (ix) result.push({ signature: tx.signature, layer, action: ix.action })
     }
   }
   return result

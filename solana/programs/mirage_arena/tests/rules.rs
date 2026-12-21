@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use mirage_arena::{price, Room, ID};
+use mirage_arena::{price, session_token_address, Room, ID};
 use session_keys::SessionTokenV2;
 
 fn player(i: u8) -> Pubkey {
@@ -15,6 +15,125 @@ fn lobby(mode: u8, capacity: u8) -> Room {
         room.ready(player(i), 1002).unwrap();
     }
     room
+}
+
+fn new_table() -> Room {
+    let mut room = Room::default();
+    room.initialize([1; 16], 2, 1, 2, player(1), 1000).unwrap();
+    room
+}
+
+fn permit(owner: u8, signer: u8, valid_until: i64) -> (Pubkey, SessionTokenV2) {
+    let authority = player(owner);
+    let session_signer = player(signer);
+    (
+        session_token_address(authority, session_signer),
+        SessionTokenV2 {
+            authority,
+            target_program: ID,
+            session_signer,
+            fee_payer: authority,
+            valid_until,
+        },
+    )
+}
+
+#[test]
+fn prepared_guest_keeps_wallet_identity_and_claim_rights() {
+    let mut room = new_table();
+    let (address, token) = permit(2, 12, 1312);
+    room.prepare_seat(player(2), address, &token, 1002).unwrap();
+    assert_eq!((room.phase, room.count, room.seq), (0, 2, 2));
+    assert!(!room.seats[0].ready);
+    assert!(room.seats[1].ready);
+    assert_eq!(room.seats[1].wallet, player(2));
+    assert_eq!(room.seats[1].expires, 1302);
+    assert!(room.authorize(player(12), Some(&token), 1302).is_err());
+    assert!(room.start(1003).is_err());
+    room.phase = 1;
+    room.ready(player(1), 1004).unwrap();
+    room.start(1005).unwrap();
+    let guest = room.authorize(player(12), Some(&token), 1006).unwrap();
+    assert_eq!(guest, 1);
+    room.place(guest, 1, 17, 1006).unwrap();
+    assert!(room.place(guest, 2, 18, 1007).is_err());
+    room.place(0, 2, 37, 1008).unwrap();
+    room.settle(1009).unwrap();
+    assert_eq!((room.seats[1].rank, room.seats[1].net), (8, 50));
+    assert_eq!(room.seats[0].net, 20);
+    assert_eq!(room.winner, player(2));
+    assert!(room.can_claim(player(12)).is_err());
+    room.can_claim(player(2)).unwrap();
+    assert!(room.authorize(player(12), Some(&token), 1010).is_err());
+}
+
+#[test]
+fn preparation_rejects_bad_token_scope_address_time_and_phase() {
+    let mut room = new_table();
+    let (address, mut token) = permit(2, 12, 1200);
+    assert!(room.prepare_seat(player(1), address, &token, 1002).is_err());
+    assert!(room
+        .prepare_seat(player(2), player(8), &token, 1002)
+        .is_err());
+    token.target_program = player(7);
+    assert!(room.prepare_seat(player(2), address, &token, 1002).is_err());
+    for (owner, key, expiry, now) in [
+        (2, 12, 1200, 999),
+        (2, 12, 1400, 1300),
+        (2, 12, 1002, 1002),
+        (2, 12, 1313, 1002),
+        (2, 1, 1200, 1002),
+        (2, 2, 1200, 1002),
+        (2, 0, 1200, 1002),
+        (0, 12, 1200, 1002),
+    ] {
+        let (address, token) = permit(owner, key, expiry);
+        assert!(room
+            .prepare_seat(player(owner), address, &token, now)
+            .is_err());
+    }
+    let (address, token) = permit(2, 12, 1200);
+    for mode in [0, 2, 3] {
+        room.mode = mode;
+        assert!(room.prepare_seat(player(2), address, &token, 1002).is_err());
+    }
+    room.mode = 1;
+    for phase in 1..=4 {
+        room.phase = phase;
+        assert!(room.prepare_seat(player(2), address, &token, 1002).is_err());
+    }
+    assert_eq!((room.count, room.seq), (1, 1));
+    assert_eq!(room.seats[1].wallet, Pubkey::default());
+}
+
+#[test]
+fn prepared_seats_are_unique_and_expired_lobby_clears_both() {
+    let mut room = new_table();
+    let (guest_address, guest) = permit(2, 12, 1305);
+    room.prepare_seat(player(2), guest_address, &guest, 1010)
+        .unwrap();
+    for (owner, key) in [(2, 13), (3, 13), (1, 12), (1, 2)] {
+        let (address, token) = permit(owner, key, 1290);
+        assert!(room
+            .prepare_seat(player(owner), address, &token, 1011)
+            .is_err());
+    }
+    let (address, host) = permit(1, 11, 1310);
+    room.prepare_seat(player(1), address, &host, 1012).unwrap();
+    let (address, replacement) = permit(1, 15, 1300);
+    assert!(room
+        .prepare_seat(player(1), address, &replacement, 1013)
+        .is_err());
+    assert_eq!((room.count, room.seq), (2, 3));
+    assert_eq!(room.authorize(player(11), Some(&host), 1014).unwrap(), 0);
+    assert_eq!(room.authorize(player(12), Some(&guest), 1014).unwrap(), 1);
+    room.phase = 1;
+    room.settle(1300).unwrap();
+    assert_eq!(room.phase, 4);
+    for seat in &room.seats[..2] {
+        assert_eq!(seat.session, Pubkey::default());
+        assert_eq!(seat.expires, 0);
+    }
 }
 
 #[test]

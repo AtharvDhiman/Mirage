@@ -25,6 +25,19 @@ pub fn check_magic(info: &AccountInfo) -> Result<()> {
     Ok(())
 }
 
+pub fn session_token_address(authority: Pubkey, signer: Pubkey) -> Pubkey {
+    Pubkey::find_program_address(
+        &[
+            SessionTokenV2::SEED_PREFIX.as_bytes(),
+            crate::ID.as_ref(),
+            signer.as_ref(),
+            authority.as_ref(),
+        ],
+        &session_keys::ID,
+    )
+    .0
+}
+
 #[ephemeral]
 #[program]
 pub mod mirage_arena {
@@ -37,6 +50,16 @@ pub mod mirage_arena {
             mode,
             capacity,
             ctx.accounts.host.key(),
+            Clock::get()?.unix_timestamp,
+        )
+    }
+
+    pub fn prepare_seat(ctx: Context<PrepareSeat>) -> Result<()> {
+        let token = &ctx.accounts.session_token;
+        ctx.accounts.room.prepare_seat(
+            ctx.accounts.signer.key(),
+            token.key(),
+            token,
             Clock::get()?.unix_timestamp,
         )
     }
@@ -111,14 +134,7 @@ pub mod mirage_arena {
         let who = ctx.accounts.signer.key();
         let token = ctx.accounts.session_token.as_ref();
         if let Some(t) = token {
-            let seeds = &[
-                SessionTokenV2::SEED_PREFIX.as_bytes(),
-                crate::ID.as_ref(),
-                who.as_ref(),
-                t.authority.as_ref(),
-            ];
-            let (address, _) = Pubkey::find_program_address(seeds, &session_keys::ID);
-            require_keys_eq!(address, t.key(), Fault::Session);
+            require_keys_eq!(session_token_address(t.authority, who), t.key(), Fault::Session);
         }
         let room = &mut ctx.accounts.room;
         let seat = room.authorize(who, token.map(|t| &**t), now)?;
@@ -184,6 +200,14 @@ pub struct Create<'info> {
     #[account(init,payer=host,space=8+Room::INIT_SPACE,seeds=[PREFIX,id.as_ref()],bump)]
     pub room: Box<Account<'info, Room>>,
     pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct PrepareSeat<'info> {
+    pub signer: Signer<'info>,
+    #[account(mut,seeds=[PREFIX,room.id.as_ref()],bump=room.bump)]
+    pub room: Box<Account<'info, Room>>,
+    pub session_token: Account<'info, SessionTokenV2>,
 }
 
 #[delegate]

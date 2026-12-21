@@ -178,6 +178,60 @@ impl Room {
         );
         Ok(i)
     }
+    // A wallet can prepare its own seat while Solana still owns the room state.
+    // Only its bound session can copy an order on the rollup on its behalf.
+    pub fn prepare_seat(
+        &mut self,
+        who: Pubkey,
+        address: Pubkey,
+        token: &SessionTokenV2,
+        now: i64,
+    ) -> Result<()> {
+        require!(self.phase == 0, Fault::Phase);
+        require!(
+            self.mode == 1 && self.capacity == 2 && (1..=2).contains(&self.count),
+            Fault::Room
+        );
+        require!(
+            now >= self.created_at && now < plus(self.created_at, 300)?,
+            Fault::Time
+        );
+        let key = token.session_signer;
+        require!(
+            who != ZERO
+                && token.authority == who
+                && token.target_program == crate::ID
+                && key != ZERO
+                && key != who
+                && token.valid_until > now
+                && token.valid_until <= plus(now, 310)?
+                && !self.seats.iter().any(|s| {
+                    s.session == who || s.wallet == key || s.session == key
+                }),
+            Fault::Session
+        );
+        require_keys_eq!(session_token_address(who, key), address, Fault::Session);
+        let index = if who == self.host {
+            0
+        } else {
+            require!(self.count == 1, Fault::Full);
+            1
+        };
+        let seat = &self.seats[index];
+        require!(!seat.ready && seat.session == ZERO, Fault::Duplicate);
+        // Allow clock skew in the signed token, never in the room permission.
+        let expires = token.valid_until.min(plus(now, 300)?);
+        self.next()?;
+        if index == 1 {
+            self.count = 2;
+        }
+        let seat = &mut self.seats[index];
+        seat.wallet = who;
+        seat.session = key;
+        seat.expires = expires;
+        seat.ready = true;
+        Ok(())
+    }
     fn lobby(&self, now: i64) -> Result<()> {
         require!(
             self.phase == 1 && now >= self.created_at && now < plus(self.created_at, 300)?,
@@ -327,6 +381,10 @@ impl Room {
                 vrf_expired || now >= plus(self.created_at, 300)?,
                 Fault::Time
             );
+            for seat in self.seats.iter_mut().take(self.count as usize) {
+                seat.session = ZERO;
+                seat.expires = 0;
+            }
             self.phase = 4;
             self.settled_at = now;
             self.next()?;

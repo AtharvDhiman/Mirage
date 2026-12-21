@@ -206,6 +206,7 @@ tests/arena/lab-replay.pw.ts
 tests/arena/labs.test.ts
 tests/arena/modes.pw.ts
 tests/arena/network.test.ts
+tests/arena/prepare-receipt.test.ts
 tests/arena/ranked-review.pw.ts
 tests/arena/replay.pw.ts
 tests/arena/wallet-review.pw.ts

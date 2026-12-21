@@ -305,7 +305,9 @@ export class NetworkClient {
     command: Input,
     observer?: (ref: TxRef) => void,
   ) {
-    const layer = ['create', 'delegate', 'claim'].includes(command.name) ? 'base' : 'er'
+    const layer = ['create', 'prepare_seat', 'delegate', 'claim'].includes(command.name)
+      ? 'base'
+      : 'er'
     return this.transact(
       key,
       wallet,
@@ -321,7 +323,7 @@ export class NetworkClient {
     wallet: WalletSigner,
     layer: 'base' | 'er',
     action: string,
-    ix: TransactionInstruction,
+    ix: TransactionInstruction | [TransactionInstruction, TransactionInstruction],
     extra: Keypair[] = [],
     observer?: (ref: TxRef) => void,
   ) {
@@ -351,7 +353,7 @@ export class NetworkClient {
       feePayer: wallet.publicKey,
       blockhash: latest.blockhash,
       lastValidBlockHeight: latest.lastValidBlockHeight,
-    }).add(...walletBudget(), ix)
+    }).add(...walletBudget(), ...(Array.isArray(ix) ? ix : [ix]))
     if (extra.length) tx.partialSign(...extra)
     const signed = await freezeSignature(wallet, tx)
     if (!signed.signature) throw Error('Missing signature.')

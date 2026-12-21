@@ -184,6 +184,7 @@ export function checkAddress(room: Room, key: PublicKey) {
 
 export type Command =
   | 'create'
+  | 'prepare_seat'
   | 'delegate'
   | 'join'
   | 'ready'

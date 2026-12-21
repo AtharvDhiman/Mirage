@@ -115,6 +115,46 @@ export function sessionIx(owner: PublicKey, key: PublicKey, expires: number) {
   ]
   return new TransactionInstruction({ programId: SESSION, keys, data })
 }
+// Issue the GUM token and bind the seat atomically while the room still
+// belongs to the Arena program on Devnet. Phantom can simulate both steps.
+export async function prepareSeat(
+  client: NetworkClient,
+  owner: WalletSigner,
+  room: PublicKey,
+  observer: (ref: TxRef) => void,
+): Promise<ChoiceSession> {
+  const state = await client.read(room)
+  const { phase, mode, seats, count, created_at } = state.room
+  const address = owner.publicKey.toBase58()
+  const seat = seats.find((s) => s.wallet === address)
+  const now = Math.floor(Date.now() / 1000)
+  if (state.layer !== 'base' || mode !== 1 || phase !== 0 || now >= created_at + 300)
+    throw Error('Prepare before delegation in a new Ninth Follower room.')
+  if (seat?.ready || (!seat && count >= state.room.capacity))
+    throw Error('No seat available to prepare. Refresh the room.')
+  const key = Keypair.generate()
+  const expires = now + 300
+  const token = sessionAddress(key.publicKey, owner.publicKey)
+  await client.transact(
+    room,
+    owner,
+    'base',
+    'prepare_seat',
+    [
+      sessionIx(owner.publicKey, key.publicKey, expires),
+      client.codec.ix({ name: 'prepare_seat', token }, owner.publicKey, room),
+    ],
+    [key],
+    observer,
+  )
+  return {
+    wallet: signer(key),
+    token,
+    room: room.toBase58(),
+    owner: address,
+    expires,
+  }
+}
 export async function enableSession(
   client: NetworkClient,
   owner: WalletSigner,
