@@ -1,0 +1,449 @@
+{
+  "checkedAt": "2026-12-21T07:57:06.297Z",
+  "verifierRevision": "81c4fa2389a9ef43a9f19fee18773a839baabe3e",
+  "verifierFileSha256": "36631b0222b6362f8e62793374131427c312909467760a3397f263a538f2f750",
+  "idlSha256": "588c266812380bef07f8b1512e107cee5db103c67f1b816444cd1858029d40fc",
+  "programData": "4ZUaDTxxJizRRhaetBHk6h6qqcU9bPVTvXaRp4u1hEVe",
+  "programDataSlot": "535428881",
+  "deployedBytesSha256": "d0e242205c42fd7f0107411322959de9a0fe709535495d692f391e29e3370630",
+  "accountSha256": "ef9fa7eb98d386e54dfa87645927bef15d79673631f5dca70accef05b431b16a",
+  "result": {
+    "local": true,
+    "status": "verified",
+    "message": "Finalized program account, replay, referenced transactions and any recorded Core ownership match."
+  },
+  "current": {
+    "schema": "mirage.arena.devnet.v1",
+    "source": "81c4fa2389a9ef43a9f19fee18773a839baabe3e",
+    "rules": "mirage-crossing-v1",
+    "cluster": "devnet",
+    "genesis": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+    "program": "6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa",
+    "validator": "MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57",
+    "room": "CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR",
+    "account": "nMdDG94XuV7mpFxtG5zLiQAsweJGzybS/zXLaJusGkk76t3JoX+vsbrUlPJkHGQdvJzdHZZe9WTOAQIDAgoAAACs2ihrAAAAAAjbKGsAAAAARNsoawAAAAAK2yhrAAAAAAkAAAAA8OHv7gdaccSPPq4qR9o413PCbLSq0zfhA7/tkbhS+EO1YABq1xtB6GtmOcaM7ahpCV07aLOQl76JZUcYGdP1pjXLaJusGkk76t3JoX+vsbrUlPJkHGQdvJzdHZZe9WTOAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABUN9luAgAAAAJ2yhrAAAAAAkAdCcAAAAAAABCJwAAAAAAAM7/////////A/Dh7+4HWnHEjz6uKkfaONdzwmy0qtM34QO/7ZG4UvhDAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABMsOzqQcAAAAJ2yhrAAAAAAgAECcAAAAAAABCJwAAAAAAADIAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "state": {
+      "id": [
+        230,
+        164,
+        92,
+        109,
+        27,
+        156,
+        203,
+        137,
+        0,
+        44,
+        193,
+        226,
+        70,
+        207,
+        38,
+        210
+      ],
+      "bump": 255,
+      "host": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "mode": 1,
+      "capacity": 2,
+      "phase": 3,
+      "count": 2,
+      "seq": 10,
+      "created_at": 1797839532,
+      "started_at": 1797839624,
+      "deadline": 1797839684,
+      "settled_at": 1797839626,
+      "flash": 9,
+      "harbor": 0,
+      "ticks": 0,
+      "winner": "HDJfiSR3Eb7KZTBkwAMCuwb7YiMWUprFKJbJNSdfHgfC",
+      "asset": "DD1hTofiv9UhGxfmHJYWD45Ht5vmPkfervgp1kdabduo",
+      "seats": [
+        {
+          "wallet": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+          "ready": true,
+          "session": "11111111111111111111111111111111",
+          "expires": 0,
+          "strategy": 1,
+          "action_id": 3093684048,
+          "seq": 8,
+          "accepted_at": 1797839625,
+          "rank": 9,
+          "entry": "10100",
+          "exit": "10050",
+          "net": "-50",
+          "status": 3
+        },
+        {
+          "wallet": "HDJfiSR3Eb7KZTBkwAMCuwb7YiMWUprFKJbJNSdfHgfC",
+          "ready": true,
+          "session": "11111111111111111111111111111111",
+          "expires": 0,
+          "strategy": 1,
+          "action_id": 2847130418,
+          "seq": 7,
+          "accepted_at": 1797839625,
+          "rank": 8,
+          "entry": "10000",
+          "exit": "10050",
+          "net": "50",
+          "status": 3
+        }
+      ],
+      "lab": {
+        "opening": {
+          "price": 0,
+          "confidence": 0,
+          "published": 0,
+          "observed": 0,
+          "sequence": 0
+        },
+        "sales": [
+          {
+            "price": 0,
+            "confidence": 0,
+            "published": 0,
+            "observed": 0,
+            "sequence": 0
+          },
+          {
+            "price": 0,
+            "confidence": 0,
+            "published": 0,
+            "observed": 0,
+            "sequence": 0
+          },
+          {
+            "price": 0,
+            "confidence": 0,
+            "published": 0,
+            "observed": 0,
+            "sequence": 0
+          },
+          {
+            "price": 0,
+            "confidence": 0,
+            "published": 0,
+            "observed": 0,
+            "sequence": 0
+          },
+          {
+            "price": 0,
+            "confidence": 0,
+            "published": 0,
+            "observed": 0,
+            "sequence": 0
+          },
+          {
+            "price": 0,
+            "confidence": 0,
+            "published": 0,
+            "observed": 0,
+            "sequence": 0
+          },
+          {
+            "price": 0,
+            "confidence": 0,
+            "published": 0,
+            "observed": 0,
+            "sequence": 0
+          },
+          {
+            "price": 0,
+            "confidence": 0,
+            "published": 0,
+            "observed": 0,
+            "sequence": 0
+          }
+        ],
+        "draw_at": 0,
+        "scenario": 0,
+        "randomness": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "layer": "base",
+    "slot": 535434556,
+    "books": [
+      {
+        "schema": "mirage.signal.v1",
+        "model": "mirage.queue.v1",
+        "adapter": "paper.v1",
+        "issuer": "Mirage",
+        "id": "mirage-crossing-v1:A:1:10100:0",
+        "name": "Flash",
+        "fixture": "mirage-crossing-v1",
+        "reference": "10000",
+        "committedAt": 1797336000,
+        "market": {
+          "source": "synthetic",
+          "venue": "Mirage",
+          "network": "offline",
+          "kind": "spot",
+          "asset": "HYPE",
+          "quote": "USD",
+          "priceDecimals": 2,
+          "sizeDecimals": 0,
+          "depthLimit": 16
+        },
+        "policy": {
+          "lot": "1",
+          "cap": "10100",
+          "feeBps": 0,
+          "maxN": 10000,
+          "entryAt": 1797336060,
+          "exitAt": 1797339660,
+          "window": 60,
+          "maxAge": 15
+        },
+        "entry": {
+          "source": "Mirage/HYPE/USD",
+          "sequence": "1",
+          "sourceBlock": null,
+          "localBlock": null,
+          "timestamp": 1797336060,
+          "unit": "s",
+          "observedAt": 1797336062,
+          "asks": [
+            {
+              "price": "10000",
+              "size": "8"
+            },
+            {
+              "price": "10100",
+              "size": "12"
+            },
+            {
+              "price": "10200",
+              "size": "10000"
+            }
+          ],
+          "bids": [
+            {
+              "price": "9990",
+              "size": "20"
+            }
+          ],
+          "asksComplete": true,
+          "bidsComplete": true,
+          "truncation": null,
+          "kind": "exact",
+          "status": "captured"
+        },
+        "exit": {
+          "source": "Mirage/HYPE/USD",
+          "sequence": "2",
+          "sourceBlock": null,
+          "localBlock": null,
+          "timestamp": 1797339660,
+          "unit": "s",
+          "observedAt": 1797339662,
+          "asks": [
+            {
+              "price": "10300",
+              "size": "20"
+            }
+          ],
+          "bids": [
+            {
+              "price": "10050",
+              "size": "20"
+            }
+          ],
+          "asksComplete": true,
+          "bidsComplete": true,
+          "truncation": null,
+          "kind": "exact",
+          "status": "captured"
+        }
+      },
+      {
+        "schema": "mirage.signal.v1",
+        "model": "mirage.queue.v1",
+        "adapter": "paper.v1",
+        "issuer": "Mirage",
+        "id": "mirage-crossing-v1:B:1:10100:0",
+        "name": "Harbor",
+        "fixture": "mirage-crossing-v1",
+        "reference": "10000",
+        "committedAt": 1797336000,
+        "market": {
+          "source": "synthetic",
+          "venue": "Mirage",
+          "network": "offline",
+          "kind": "spot",
+          "asset": "HYPE",
+          "quote": "USD",
+          "priceDecimals": 2,
+          "sizeDecimals": 0,
+          "depthLimit": 16
+        },
+        "policy": {
+          "lot": "1",
+          "cap": "10100",
+          "feeBps": 0,
+          "maxN": 10000,
+          "entryAt": 1797336060,
+          "exitAt": 1797339660,
+          "window": 60,
+          "maxAge": 15
+        },
+        "entry": {
+          "source": "Mirage/HYPE/USD",
+          "sequence": "1",
+          "sourceBlock": null,
+          "localBlock": null,
+          "timestamp": 1797336060,
+          "unit": "s",
+          "observedAt": 1797336062,
+          "asks": [
+            {
+              "price": "10000",
+              "size": "60"
+            },
+            {
+              "price": "10040",
+              "size": "20"
+            },
+            {
+              "price": "10200",
+              "size": "10000"
+            }
+          ],
+          "bids": [
+            {
+              "price": "9990",
+              "size": "20"
+            }
+          ],
+          "asksComplete": true,
+          "bidsComplete": true,
+          "truncation": null,
+          "kind": "exact",
+          "status": "captured"
+        },
+        "exit": {
+          "source": "Mirage/HYPE/USD",
+          "sequence": "2",
+          "sourceBlock": null,
+          "localBlock": null,
+          "timestamp": 1797339660,
+          "unit": "s",
+          "observedAt": 1797339662,
+          "asks": [
+            {
+              "price": "10300",
+              "size": "20"
+            }
+          ],
+          "bids": [
+            {
+              "price": "10020",
+              "size": "80"
+            }
+          ],
+          "asksComplete": true,
+          "bidsComplete": true,
+          "truncation": null,
+          "kind": "exact",
+          "status": "captured"
+        }
+      }
+    ],
+    "feeBps": 0,
+    "paperCents": "1000000",
+    "simulatedPrefix": 7,
+    "tickSeconds": 0,
+    "feed": null,
+    "queue": null,
+    "collection": "CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d",
+    "transactions": [
+      {
+        "layer": "base",
+        "action": "create",
+        "signature": "4cBHHfWDvRBAVuSkxnENkYS3Cwiam3bCsG7Z4bk4Hb5vuQnXfuYmE8aA3GLoNKy8P6CvKJUbpuzgAHdBPTqFG16q"
+      },
+      {
+        "layer": "base",
+        "action": "delegate",
+        "signature": "LLfcDyyZRk63CFRDV2nBptx1D4DtrjJAyTph7U3TWAXhvV4gzH9gj31HrqwLvu5pF3pQYCUyfijPN3wV4EBawfm"
+      },
+      {
+        "layer": "base",
+        "action": "claim",
+        "signature": "3TYW8d9RDcnRxdfhszSNmQ6Ry8aAoUasDwZ5nTy8Hn16H2uHofNUktrWFMEUwSehcsvvKoGFe7EXYJUoqGJ9VRVA"
+      },
+      {
+        "layer": "er",
+        "action": "join",
+        "signature": "4KuhoW4mHkUYSuRPaZx27osZuEF35jEYiEj2azA7A7mXm3UgYsqmwe2x7Y92QvbFpJmLqfYkz3xXYB8outT8gUCq"
+      },
+      {
+        "layer": "er",
+        "action": "ready",
+        "signature": "VQLBcZvdSBVjcVAXGnjD2zLZPFqJvgcWQnmKr1PRuHqprKfLV69fbQBBrpWtAXGCXASyPirL4E5N6pbmfBgPnPU"
+      },
+      {
+        "layer": "er",
+        "action": "ready",
+        "signature": "sFKD8sYpHvCwMTXiQBLk7XwsnEeyEJzAcahPiCdBTjqZ9MwLyRMJLrfJnfbcPqZyBbskSBu4qF6oBUYmn9ubNKi"
+      },
+      {
+        "layer": "er",
+        "action": "start",
+        "signature": "3s9p4rT4r6jqTqALAFdyLTR9gdrqztHJ9o9Ezg7j3SNKG5Vsy9PtDXgyyTXdJouHBSioEJ7v7ujsSV9ki5T7kwRe"
+      },
+      {
+        "layer": "er",
+        "action": "copy_order",
+        "signature": "3F1z4sSAAJFgzXjjAbqebAxSQmRXufymarJmAG6LcqnCa4LM6SK2Zuv4jnXWh1Y8HzWFzmTRCqtk9iQWCDbx2yu8"
+      },
+      {
+        "layer": "er",
+        "action": "copy_order",
+        "signature": "4UVQhVzPdACnS6DbMgSyS7HNbcR6ghPmnmdYtDyV3VQF9WkFi6o7UT3DnqYzmJstP3xijhtiMwc3ScjgK7hGeMqW"
+      },
+      {
+        "layer": "er",
+        "action": "settle",
+        "signature": "VfF4tz8E6irvf4VTQ4pSrWTywGAL5Akp9vWfqS9MWCzcddPu2Cq2qka5Vc5eJVsCQQru1qVgpxVw4tYaQrfJEhu"
+      },
+      {
+        "layer": "er",
+        "action": "finalize",
+        "signature": "3tG2xmCHQQJMc5YuMo9zsxeHMP3m7j9J45B9rSw61SPHKXBgzCqiX9XBTjztkLdWzfDCer9wDnWAfjpNjMmNGyzK"
+      }
+    ]
+  }
+}

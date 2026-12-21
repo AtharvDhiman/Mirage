@@ -1,0 +1,42 @@
+{
+  "schema": "mirage.arena.ui.v1",
+  "source": "8dac19d57bb5e3403e0e2b911d337a665ff4515a",
+  "started": "2026-12-21T07:53:31.898Z",
+  "finished": "2026-12-21T07:54:04.802Z",
+  "program": "6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa",
+  "cluster": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "room": "CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR",
+  "signed": [
+    {
+      "action": "start",
+      "participant": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "at": "2026-12-21T07:53:40.139Z"
+    },
+    {
+      "action": "copy_order",
+      "participant": "HDJfiSR3Eb7KZTBkwAMCuwb7YiMWUprFKJbJNSdfHgfC",
+      "at": "2026-12-21T07:53:41.134Z"
+    },
+    {
+      "action": "copy_order",
+      "participant": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "at": "2026-12-21T07:53:41.605Z"
+    },
+    {
+      "action": "settle",
+      "participant": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "at": "2026-12-21T07:53:42.895Z"
+    },
+    {
+      "action": "finalize",
+      "participant": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "at": "2026-12-21T07:53:44.427Z"
+    },
+    {
+      "action": "claim",
+      "participant": "HDJfiSR3Eb7KZTBkwAMCuwb7YiMWUprFKJbJNSdfHgfC",
+      "at": "2026-12-21T07:53:52.351Z"
+    }
+  ],
+  "status": "Incomplete. Inspect authoritative account before resuming."
+}

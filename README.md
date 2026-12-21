@@ -1,4 +1,14 @@
-# Mirage Lens
+# Mirage Arena
+
+**Same signal. Different result.** Two players compete for one last $100 fill. The next player pays $101. Check both signed orders and the winning collectible on Solana Devnet.
+
+[Play live](https://atharvdhiman.github.io/Mirage/arena/) · [Compare two verified rounds](https://atharvdhiman.github.io/Mirage/arena/#/arena/proof) · [Judge guide](submission/magicblock/README.md) · [Build and verify](docs/arena/README.md) · [Evidence matrix](submission/magicblock/VERIFICATION.md)
+
+This branch adds the Solana Blitz V11 game to [the earlier Mirage release](https://github.com/AtharvDhiman/Mirage/tree/18195b2170c0acf40d3040209a577ce510d7ec02). Its live entry lives under `/Mirage/arena/`. The previous product and competition materials remain separate.
+
+![Mirage Arena showing the last cheap unit](submission/magicblock/screens/home.png)
+
+## Mirage Lens
 
 **Can a shared scorecard be reproduced?** Lens checks fictional Flash and Harbor screenshots against an independent order-book simulation. A $2.00 gain on a screenshot can turn into a $2.00 loss when you run the same strategy and crowd size.
 
