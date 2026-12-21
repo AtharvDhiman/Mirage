@@ -247,6 +247,7 @@ tools/arena/stage.mjs
 tools/arena/vectors.ts
 tools/arena/verify.ts
 tools/arena/versions.sh
+tools/build.mjs
 tools/receipt.ts
 tools/vision/README.md
 tools/vision/RESULTS.md

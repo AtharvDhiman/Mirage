@@ -41,7 +41,7 @@ const allow = [
     network.ts operator.ts probe.ts rehearse.ts unpack.ts verify.ts
     local/evm.ts local/Rehearsal.sol
   `),
-  ...group('tools/', 'benchmark.ts deck.ts doctor.mjs evidence.mjs handoff.mjs receipt.ts record.ts'),
+  ...group('tools/', 'benchmark.ts build.mjs deck.ts doctor.mjs evidence.mjs handoff.mjs receipt.ts record.ts'),
   ...group('tests/', 'labs.spec.ts lens-extraction.test.ts lens-report.test.ts lens-review.test.ts touch.spec.ts casebook.spec.ts depth.spec.ts explore.spec.ts journey.spec.ts motion.spec.ts story.spec.ts'),
   ...group('docs/', `
     ARCHITECTURE.md BUILD_LOG.md CHAIN.md COINGECKO.md DEPLOY.md ENABLE_EL1READ.md

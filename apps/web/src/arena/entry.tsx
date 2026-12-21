@@ -26,8 +26,9 @@ const Lab = lazy(() => import('./Lab').then((m) => ({ default: m.Lab })))
 const Network = lazy(() => import('./Network').then((m) => ({ default: m.Network })))
 const Local = lazy(() => import('./Local').then((m) => ({ default: m.Local })))
 const Proof = lazy(() => import('./Proof').then((m) => ({ default: m.Proof })))
-const legacy = document.documentElement.hasAttribute('data-isolated') ? '../' : './'
-const loopback = location.hostname === '127.0.0.1'
+const isolated = document.documentElement.hasAttribute('data-isolated')
+const legacy = isolated ? '../' : './'
+const loopback = !isolated && location.hostname === '127.0.0.1'
 const routes = [
   ['Ninth follower', 'practice'],
   ['Devnet rooms', 'create'],
@@ -486,6 +487,10 @@ function App() {
                 }
               }}
             >
+              <a href={legacy + '#/mirage'}>
+                Mirage home
+                <ArrowUpRight />
+              </a>
               {routes.map(([text, path]) => (
                 <a key={path} href={'#/arena/' + path}>
                   {text}

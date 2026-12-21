@@ -28,6 +28,7 @@ if (buildRev !== rev) {
     'package-lock.json',
     'vite.arena.ts',
     'vite.config.ts',
+    'tools/build.mjs',
     'tools/arena/combine.mjs',
     'tools/arena/server.ts',
     'evidence/arena/network',

@@ -1,5 +1,13 @@
 import type { Scenario, Strategy } from '../../../packages/engine/index.ts'
 import { scenarios } from './shared.tsx'
+// Published builds include the isolated game beside the story. The offline
+// single-file edition has no game assets or online navigation.
+export function arenaPath() {
+  if (location.protocol === 'file:') return null
+  if (import.meta.env.DEV) return './arena.html'
+  return import.meta.env.MODE === 'arena' ? './arena/' : null
+}
+
 export const routes = ['Compare', 'Run lab', 'Evidence', 'History', 'Method'] as const
 export type Page = (typeof routes)[number]
 export type View = {

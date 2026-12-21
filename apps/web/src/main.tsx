@@ -24,7 +24,7 @@ import { FlowScene, useMotionPreference } from './FlowScene'
 import { Compare } from './Compare.tsx'
 import { Lab, History, Method } from './Pages.tsx'
 import { createRecord, Evidence } from './Evidence.tsx'
-import { link, readHash, routes, start, type Go, type View } from './state.ts'
+import { arenaPath, link, readHash, routes, start, type Go, type View } from './state.ts'
 import { safeError, scenarios } from './shared.tsx'
 
 import { Casebook, caseHash, caseAtHash, caseOf } from './Casebook'
@@ -37,6 +37,7 @@ import { Lens } from './lens/Lens'
 const experience = (): 'Lens' | null => (location.hash === '#/lens' ? 'Lens' : null)
 
 const isStory = () => ['', '#/', '#/mirage', '#/northline'].includes(location.hash)
+const arena = arenaPath()
 
 function App() {
   const [extra, setExtra] = useState(experience)
@@ -299,6 +300,7 @@ function App() {
       <footer className="shell depth-end">
         <div className="lab-links">
           <a href="#/mirage">Story</a>
+          {arena && <a href={arena}>Arena</a>}
           <a href="#/lens">Lens</a>
         </div>
         <img src="./mirage.svg" alt="" />
@@ -317,8 +319,8 @@ function App() {
 }
 history.scrollRestoration = 'manual'
 function openArena() {
-  if (location.protocol === 'file:' || !/^#\/arena(?:\/|$)/.test(location.hash)) return false
-  location.replace('./arena.html' + location.hash)
+  if (!arena || !/^#\/arena(?:\/|$)/.test(location.hash)) return false
+  location.replace(arena + location.hash)
   return true
 }
 window.addEventListener('hashchange', (event) => {

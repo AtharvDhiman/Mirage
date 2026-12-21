@@ -62,5 +62,6 @@ for (const name of files) {
   hashes[name] = createHash('sha256').update(bytes).digest('hex')
 }
 writeFileSync(base + 'public.json', JSON.stringify(hashes, null, 2))
+cpSync(target, 'dist/arena', { recursive: true })
 cpSync('dist', 'dist-arena', { recursive: true, force: false, errorOnExist: false })
 console.log(files.length, 'files prepared for the isolated /arena/ site.')

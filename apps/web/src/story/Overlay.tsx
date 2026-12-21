@@ -13,6 +13,7 @@ import {
   atHundred,
 } from './benchmark'
 import { money } from '../shared'
+import { arenaPath } from '../state'
 import './overlay.css'
 
 gsap.registerPlugin(CustomEase)
@@ -420,6 +421,7 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
     if (open) toggleMenu(false)
     onNavigate(i)
   }
+  const arena = arenaPath()
   const links = stops.map((i) => (
     <button key={i} type="button" onClick={() => jump(i)}>
       {labels[i]}
@@ -530,6 +532,14 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
                 <a className="ms-primary" href="#/lens">
                   Analyse screenshot <span aria-hidden="true">↗</span>
                 </a>
+                {arena && (
+                  <a className="ms-play" href={arena}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M3 2.5a1 1 0 0 1 1.5-.87l10 5.5a1 1 0 0 1 0 1.74l-10 5.5A1 1 0 0 1 3 13.5Z" />
+                    </svg>
+                    Play Arena
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -669,33 +679,49 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
         >
           ✕
         </button>
-        <nav aria-label="Mirage chapters">
-          {links}
-          <div className="ms-menu-routes">
-            {[
-              'Compare',
-              'Run lab',
-              'Evidence',
-              'History',
-              'Method',
-              'Casebook',
-              'Lens',
-                ...(location.protocol !== 'file:' && (import.meta.env.DEV || import.meta.env.MODE === 'arena') ? ['Arena'] : []),
-            ].map((name) => (
-              <a
-                key={name}
-                href={
-                  name === 'Casebook'
-                    ? '#/casebook/07'
-                    : '#/' + name.toLowerCase().replace(' ', '-')
-                }
-                onClick={() => toggleMenu(false)}
-              >
-                {name}
-              </a>
-            ))}
+        <div className="ms-directory">
+          <nav aria-label="Mirage chapters" className="ms-chapters">
+            <span className="ms-category">Story</span>
+            {links}
+          </nav>
+          <div className="ms-destinations">
+            <nav aria-label="Mirage tools">
+              <span className="ms-category">Explore</span>
+              <div className="ms-menu-routes">
+                {['Lens', 'Compare', 'Casebook', 'Run lab', 'Evidence', 'History', 'Method'].map(
+                  (name) => (
+                    <a
+                      key={name}
+                      href={
+                        name === 'Casebook'
+                          ? '#/casebook/07'
+                          : '#/' + name.toLowerCase().replace(' ', '-')
+                      }
+                      onClick={() => toggleMenu(false)}
+                    >
+                      {name}
+                    </a>
+                  ),
+                )}
+              </div>
+            </nav>
+            {arena && (
+              <nav className="ms-arena" aria-label="Mirage Arena">
+                <span className="ms-category">Play</span>
+                <a className="ms-arena-title" href={arena}>
+                  Mirage Arena <span aria-hidden="true">↗</span>
+                </a>
+                <p>Race for the last $100 unit. Practice without a wallet or play on Devnet.</p>
+                <div className="ms-menu-routes">
+                  <a href={arena + '#/arena/practice'}>Practice</a>
+                  <a href={arena + '#/arena/create'}>Create room</a>
+                  <a href={arena + '#/arena/join'}>Join or watch</a>
+                  <a href={arena + '#/arena/standings'}>Standings</a>
+                </div>
+              </nav>
+            )}
           </div>
-        </nav>
+        </div>
       </dialog>
     </div>
   )

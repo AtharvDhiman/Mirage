@@ -8,6 +8,41 @@ const overflow = async (p: Page) =>
   expect(
     await p.evaluate(() => document.documentElement.scrollWidth - innerWidth),
   ).toBeLessThanOrEqual(1)
+
+test('the Mirage hero and Play menu open isolated Arena and keep room links intact', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const requested: string[] = []
+  page.on('request', (request) => requested.push(request.url()))
+  await page.goto('/')
+  const play = page.getByRole('link', { name: 'Play Arena' })
+  await expect(play).toBeVisible()
+  expect(requested.some((url) => /\/arena\/|Network-|arena-api/.test(url))).toBe(false)
+  await play.click()
+  await expect(page).toHaveURL(/\/arena\/$/)
+  await expect(page.getByText('Try in 30 seconds')).toBeVisible()
+  await page.locator('header summary').click()
+  await page.getByRole('link', { name: 'Mirage home' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('One signal.')
+  for (const [width, height] of [[844, 390], [320, 568]]) {
+    await page.setViewportSize({ width, height })
+    await page.getByRole('button', { name: 'Open menu' }).click()
+    const menu = page.getByRole('dialog')
+    const arena = menu.getByRole('navigation', { name: 'Mirage Arena' })
+    await expect(arena.getByRole('link', { name: 'Standings' })).toBeInViewport()
+    await expect(menu.getByRole('link', { name: 'Casebook' })).toBeVisible()
+    expect(await menu.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    if (width === 320) await arena.getByRole('link', { name: 'Practice' }).click()
+    else await page.keyboard.press('Escape')
+  }
+  await expect(page.getByText('Flash #9')).toBeVisible()
+  const invite = '#/arena/watch/invalid-room'
+  await page.goto('/' + invite)
+  await expect(page).toHaveURL('/arena/' + invite)
+  await expect(page.getByRole('heading', { name: 'Invalid invite.' })).toBeVisible()
+})
+
 for (const width of [360, 390, 768, 1440]) {
   test('practice, replay, export, offline rematch at ' + width, async ({ browser }) => {
     const ctx = await browser.newContext({

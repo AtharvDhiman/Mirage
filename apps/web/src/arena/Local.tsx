@@ -92,7 +92,8 @@ export function Local({ id, watch }: { id?: string; watch: boolean }) {
     round?.orders.filter((o) => !o.simulated).map((o) => [o.player, o] as const),
   )
   const active = player ? accepted.get(player) : undefined
-  const api = location.hostname === '127.0.0.1'
+  const api =
+    location.hostname === '127.0.0.1' && !document.documentElement.hasAttribute('data-isolated')
   useEffect(() => {
     if (!watch && api)
       void identity()

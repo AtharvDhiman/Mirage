@@ -211,6 +211,12 @@
   text-decoration: underline;
 }
 @media (max-width: 400px) {
+  .ledger .lab-links {
+    gap: 10px;
+  }
+  .ledger .lab-links a {
+    letter-spacing: 0.06em;
+  }
   .ledger .depth-end img {
     display: none;
   }

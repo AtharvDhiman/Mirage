@@ -75,6 +75,7 @@ test('Offline file has four chapters on a phone and offers opt-in audio and the 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.context().setOffline(true)
   await launch(page, pathToFileURL(resolve('dist/Mirage.html')).href + '#/mirage')
+  await expect(page.getByRole('link', { name: 'Play Arena' })).toHaveCount(0)
   await expect(canvas(page)).toHaveAttribute('data-renderer', /^(webgl2|canvas)$/)
   const sound = page.getByRole('button', { name: 'Enable sound' })
   await expect(sound).toHaveAttribute('aria-pressed', 'false')

@@ -19,7 +19,9 @@ npm.cmd run arena:build
 npm.cmd run arena:preview
 ```
 
-Open [the local preview](http://127.0.0.1:4209/arena.html#/arena). For hot reload use `npm.cmd run arena:dev` on port 4208. The combined build also routes `/#/arena` to the Arena entry. On Pages, use the separate `/Mirage/arena/` path. Hosted Mirage and the offline `Mirage.html` retain their original navigation. The standalone legacy file does not embed the multiplayer client.
+Open [the local homepage](http://127.0.0.1:4209/) and choose **Play Arena** to preview the published layout. Both `npm run build` and `npm run arena:build` produce the story in `dist/index.html` and the isolated game in `dist/arena/`. Old `/#/arena/…` links carry their entire room or replay hash to the game. The standalone `Mirage.html` keeps the story and offline tools without online game links.
+
+Use [the local table preview](http://127.0.0.1:4209/arena.html#/arena) for signed local rehearsal. For hot reload use `npm.cmd run arena:dev` on port 4208. On Pages, [Mirage home](https://atharvdhiman.github.io/Mirage/) and [Arena](https://atharvdhiman.github.io/Mirage/arena/) have separate entry points. Select **Menu → Mirage home** in Arena to return to the story.
 
 No Arena environment variables are required. Leave [.env.example](../../.env.example) unchanged. Its optional settings belong to the earlier CoinGecko tools. The [client constants](../../packages/arena-client/codec.ts) and [network table](NETWORK.md) pin the cluster, programs and validator. Invitations carry a room address. They cannot select a provider or set a score.
 

@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "demo": "npm run dev",
-    "build": "vite build",
+    "build": "node tools/build.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "lint": "eslint apps packages tools contracts tests *.ts",
@@ -35,7 +35,7 @@
     "arena:doctor": "tsx tools/arena/doctor.ts",
     "arena:dev": "vite --config vite.arena.ts --open /arena.html",
     "arena:preview": "vite preview --config vite.arena.ts",
-    "arena:build": "vite build --mode arena && vite build --config vite.arena.ts && node tools/arena/combine.mjs",
+    "arena:build": "node tools/build.mjs --arena",
     "arena:test": "vitest run tests/arena",
     "arena:test:program": "wsl -d Ubuntu -- bash tools/arena/chain/check.sh",
     "arena:deploy:devnet": "wsl -d Ubuntu -- bash tools/arena/chain/deploy.sh",
