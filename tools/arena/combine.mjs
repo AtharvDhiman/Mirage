@@ -19,6 +19,8 @@ const notices = [
   'Anchor TypeScript 0.32.1 (MIT or Apache-2.0), MagicBlock Ephemeral Rollups SDK 0.20.1 (MIT).',
   'See packages and the lockfile in the source release for all pinned versions.',
   ...[
+    '@noble/curves',
+    '@noble/hashes',
     '@solana/web3.js',
     '@wallet-standard/app',
     'bn.js',

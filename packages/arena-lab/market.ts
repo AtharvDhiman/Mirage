@@ -166,13 +166,43 @@ export function replayMarket(opening: Quote, orders: PaperOrder[], now: number) 
   return { deadline, sold, positions }
 }
 
+// A disposable key for one practice seat. It never leaves this closure.
+async function paperKey() {
+  let pair: CryptoKeyPair
+  try {
+    pair = (await crypto.subtle.generateKey({ name: 'Ed25519' }, false, [
+      'sign',
+      'verify',
+    ])) as CryptoKeyPair
+  } catch (error) {
+    // Some WebKit versions have WebCrypto but lack Ed25519 key generation.
+    if (!(error instanceof DOMException && error.name === 'NotSupportedError')) throw error
+    const { ed25519 } = await import('@noble/curves/ed25519')
+    const seed = crypto.getRandomValues(new Uint8Array(32))
+    const publicKey = ed25519.getPublicKey(seed)
+    return {
+      actor: hex(publicKey),
+      signAndVerify(bytes: Uint8Array) {
+        const signature = ed25519.sign(bytes, seed)
+        if (!ed25519.verify(signature, bytes, publicKey, { zip215: false }))
+          throw Error('Local signature check failed')
+        return signature
+      },
+    }
+  }
+  return {
+    actor: hex(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey))),
+    async signAndVerify(bytes: Uint8Array<ArrayBuffer>) {
+      const signature = await crypto.subtle.sign('Ed25519', pair.privateKey, bytes)
+      if (!(await crypto.subtle.verify('Ed25519', pair.publicKey, signature, bytes)))
+        throw Error('Local signature check failed')
+      return new Uint8Array(signature)
+    },
+  }
+}
+
 export async function paperSigner() {
-  // One disposable key in memory. No connection to a funded wallet or a transaction.
-  const pair = (await crypto.subtle.generateKey({ name: 'Ed25519' }, false, [
-    'sign',
-    'verify',
-  ])) as CryptoKeyPair
-  const actor = hex(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)))
+  const { actor, signAndVerify } = await paperKey()
   return {
     actor,
     async sign(open: Quote, order: PaperOrder, sequence: number) {
@@ -182,10 +212,7 @@ export async function paperSigner() {
         (_k, v) => (typeof v === 'bigint' ? v.toString() : v),
       )
       const bytes = new TextEncoder().encode(body)
-      const sig = await crypto.subtle.sign('Ed25519', pair.privateKey, bytes)
-      if (!(await crypto.subtle.verify('Ed25519', pair.publicKey, sig, bytes)))
-        throw Error('Local signature check failed')
-      return { body, signature: hex(new Uint8Array(sig)) }
+      return { body, signature: hex(await signAndVerify(bytes)) }
     },
   }
 }

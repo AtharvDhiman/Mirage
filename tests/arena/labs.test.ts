@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import {
   forecast,
   historicalMove,
@@ -90,21 +90,55 @@ test('deadline is exclusive and unclosed positions remain unresolved with origin
     ),
   ).toThrow()
 })
-test('disposable signature binds order and room start', async () => {
-  const seat = await paperSigner()
-  const { body, signature } = await seat.sign(q, copy(seat.actor), 1)
-  const pub = await crypto.subtle.importKey(
-    'raw',
-    Buffer.from(seat.actor, 'hex'),
-    'Ed25519',
-    false,
-    ['verify'],
+describe('disposable practice signatures', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  test.each(['native', 'unsupported'])(
+    'binds the room and order with %s WebCrypto Ed25519',
+    async (mode) => {
+      const generate = vi.spyOn(crypto.subtle, 'generateKey')
+      const sign = vi.spyOn(crypto.subtle, 'sign')
+      if (mode === 'unsupported')
+        generate.mockRejectedValue(new DOMException('Unsupported algorithm', 'NotSupportedError'))
+      const seat = await paperSigner()
+      expect(seat.actor).toMatch(/^[a-f0-9]{64}$/)
+      expect((await paperSigner()).actor).not.toBe(seat.actor)
+      const { body, signature } = await seat.sign(q, copy(seat.actor), 1)
+      expect(sign).toHaveBeenCalledTimes(mode === 'native' ? 1 : 0)
+      expect(signature).toMatch(/^[a-f0-9]{128}$/)
+      expect(JSON.parse(body)).toMatchObject({
+        domain: 'mirage.lab.market.v1',
+        open: { price: q.price.toString() },
+        order: { actor: seat.actor, side: 'copy' },
+        sequence: 1,
+      })
+      const pub = await crypto.subtle.importKey(
+        'raw',
+        Buffer.from(seat.actor, 'hex'),
+        'Ed25519',
+        false,
+        ['verify'],
+      )
+      const valid = (s: string) =>
+        crypto.subtle.verify('Ed25519', pub, Buffer.from(signature, 'hex'), new TextEncoder().encode(s))
+      expect(await valid(body)).toBe(true)
+      expect(await valid(body.replace('copy', 'exit'))).toBe(false)
+      expect(await valid(body.replace(q.price.toString(), '5000000001'))).toBe(false)
+      await expect(seat.sign(q, copy('B'), 2)).rejects.toThrow('Wrong local seat')
+    },
   )
-  const valid = (s: string) =>
-    crypto.subtle.verify('Ed25519', pub, Buffer.from(signature, 'hex'), new TextEncoder().encode(s))
-  expect(await valid(body)).toBe(true)
-  expect(await valid(body.replace('copy', 'exit'))).toBe(false)
-  await expect(seat.sign(q, copy('B'), 2)).rejects.toThrow()
+
+  test('propagates other key generation errors', async () => {
+    const error = new DOMException('Denied', 'SecurityError')
+    vi.spyOn(crypto.subtle, 'generateKey').mockRejectedValueOnce(error)
+    await expect(paperSigner()).rejects.toBe(error)
+  })
+
+  test('rejects a failed signature check without switching signers', async () => {
+    const seat = await paperSigner()
+    vi.spyOn(crypto.subtle, 'verify').mockResolvedValueOnce(false)
+    await expect(seat.sign(q, copy(seat.actor), 1)).rejects.toThrow('Local signature check failed')
+  })
 })
 test('all 256 first-byte values map uniformly to the frozen depth scenarios', () => {
   const counts = [0, 0, 0, 0]
