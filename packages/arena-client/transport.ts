@@ -66,13 +66,29 @@ export function connection(url: typeof BASE | typeof ER) {
   return new Connection(url, {
     commitment: 'confirmed',
     disableRetryOnRateLimit: true,
-    fetch: async (input, init) =>
-      fetch(input, {
-        ...init,
-        credentials: 'omit',
-        redirect: 'error',
-        signal: AbortSignal.timeout(10000),
-      }),
+    fetch: async (input, init) => {
+      const method = typeof init?.body === 'string' ? JSON.parse(init.body).method : ''
+      const request = () =>
+        fetch(input, {
+          ...init,
+          credentials: 'omit',
+          redirect: 'error',
+          signal: AbortSignal.timeout(10000),
+        })
+      let response = await request()
+      // Only re-read. A write always needs explicit reconciliation.
+      if (typeof method === 'string' && method.startsWith('get')) {
+        for (const delay of [900, 1900]) {
+          if (response.status !== 429) break
+          const backoff = Number(response.headers.get('retry-after')) * 1000
+          if (backoff > 5000) break
+          await response.body?.cancel()
+          await sleep(Math.max(backoff || 0, delay))
+          response = await request()
+        }
+      }
+      return response
+    },
   })
 }
 export type TxRef = { layer: 'base' | 'er'; action: string; signature: string }

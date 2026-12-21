@@ -122,6 +122,14 @@ async function player(i: number) {
     return [...tx.serialize()]
   })
   page.on('pageerror', (error) => console.log('UI error', error.message.slice(0, 130)))
+  page.on('response', (response) => {
+    if (response.status() >= 400 && response.request().method() === 'POST')
+      console.log(
+        new URL(response.url()).host,
+        response.request().postDataJSON()?.method,
+        response.status(),
+      )
+  })
   const adapter = readFileSync('tools/arena/browser-wallet.mjs', 'utf8').replace(
     'export function install',
     'function install',
