@@ -4,6 +4,30 @@ import { receipt } from '../../packages/arena/receipt'
 import market from '../../evidence/arena/network/Dt8PW59G9uQY4PryP71MiHJjDiqSZAKVkpveMgSjWb4n.receipt.json' with { type: 'json' }
 
 const base = '/arena.html#/arena/'
+test.describe('touch replay', () => {
+  test.use({ hasTouch: true, viewport: { width: 568, height: 320 } })
+  test('rotation keeps the selected fill visible without resetting the replay', async ({ page }) => {
+    await page.goto(base + 'replay/ninth-Flash-early')
+    const timeline = page.locator('.ar-timeline')
+    const active = timeline.locator('[aria-current="step"]')
+    await timeline.getByRole('button', { name: /^Sequence 9,/ }).tap()
+    await expect(page.getByLabel('Replay sequence')).toHaveValue('9')
+    const visibleInStrip = () =>
+      active.evaluate((node) => {
+        const strip = node.parentElement!.getBoundingClientRect()
+        const step = node.getBoundingClientRect()
+        return step.left >= strip.left - 1 && step.right <= strip.right + 1
+      })
+    await expect.poll(visibleInStrip).toBe(true)
+    await page.setViewportSize({ width: 320, height: 568 })
+    await expect.poll(visibleInStrip).toBe(true)
+    await expect(active).toHaveAccessibleName(/^Sequence 9, Pace/)
+    await expect(page.getByLabel('Replay sequence')).toHaveValue('9')
+    await expect(page.locator('.ar-result-line small')).toHaveText('−$0.50')
+    await expect(page.locator('.ar-outcome h1')).toContainText('+$0.50')
+  })
+})
+
 test('hero choice, browser history and reload preserve the decision while Practice opens a new round', async ({
   page,
 }) => {

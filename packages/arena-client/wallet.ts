@@ -31,9 +31,14 @@ type Features = StandardConnectFeature &
   Partial<StandardDisconnectFeature>
 type Compatible = Wallet & { features: Features }
 function compatible(wallet: Wallet): wallet is Compatible {
+  const signing = (wallet.features as Partial<Features>)[SolanaSignTransaction]
+  const versions = signing?.supportedTransactionVersions
   return (
     wallet.chains.includes('solana:devnet') &&
-    [StandardConnect, StandardEvents, SolanaSignTransaction].every((k) => k in wallet.features)
+    [StandardConnect, StandardEvents].every((k) => k in wallet.features) &&
+    typeof signing?.signTransaction === 'function' &&
+    // Older adapters omit the list. Arena sends only legacy transactions.
+    (versions === undefined || (Array.isArray(versions) && versions.includes('legacy')))
   )
 }
 export function wallets(cb: (options: Compatible[]) => void) {

@@ -111,6 +111,48 @@ function challenge(reverse = false, nonce = 1, epoch = Date.UTC(2026, 11, 21) / 
   }
 }
 describe('Anchor instructions and relay', () => {
+  test('room recovery only follows an ambiguous submission, until reconciliation', async () => {
+    const client = new NetworkClient(codec)
+    vi.spyOn(client, 'cluster').mockResolvedValue(undefined)
+    vi.spyOn(client.base, 'getLatestBlockhash').mockResolvedValue({
+      blockhash: ZERO,
+      lastValidBlockHeight: 100,
+    })
+    const submit = vi
+      .spyOn(client.base, 'sendRawTransaction')
+      .mockRejectedValue(new Error('timeout'))
+    const sign = vi.fn<(tx: Transaction) => Promise<Transaction>>()
+    const create = () =>
+      client.send(
+        room,
+        { publicKey: a.publicKey, sign },
+        {
+          name: 'create',
+          args: { id: [...id], mode: 1, capacity: 2 },
+        },
+      )
+    sign.mockRejectedValueOnce(new Error('User rejected'))
+    await expect(create()).rejects.toThrow('User rejected')
+    expect(submit).not.toHaveBeenCalled()
+    expect(client.hasPending(room)).toBe(false)
+
+    // Transport-only double. No real signature or network call.
+    sign.mockImplementationOnce(async (tx) => {
+      tx.signatures[0].signature = Buffer.alloc(64, 7)
+      vi.spyOn(tx, 'verifySignatures').mockReturnValue(true)
+      vi.spyOn(tx, 'serialize').mockReturnValue(Buffer.alloc(0))
+      return tx
+    })
+    await expect(create()).rejects.toThrow('timeout')
+    expect(client.hasPending(room)).toBe(true)
+    vi.spyOn(client.base, 'getSignatureStatuses').mockResolvedValue({
+      context: { slot: 123 },
+      value: [null],
+    })
+    vi.spyOn(client.base, 'getBlockHeight').mockResolvedValue(101)
+    await expect(client.clearPending(room)).rejects.toThrow('Previous request reconciled')
+    expect(client.hasPending(room)).toBe(false)
+  })
   test('delegation and commit account order agree with the pinned MagicBlock SDK', () => {
     expect(codec.accounts.size('Room')).toBe(1467)
     const ix = codec.ix({ name: 'delegate' }, a.publicKey, room)

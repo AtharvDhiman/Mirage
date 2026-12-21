@@ -289,9 +289,17 @@ export function Outcome({
     title.current?.scrollIntoView({ block: 'nearest' })
   }, [])
   useEffect(() => {
-    const el = timeline.current?.querySelector<HTMLElement>('[aria-current="step"]')
-    if (el && timeline.current)
-      timeline.current.scrollLeft = el.offsetLeft - timeline.current.clientWidth / 2
+    const strip = timeline.current
+    if (!strip) return
+    const center = () => {
+      const step = strip.querySelector<HTMLElement>('[aria-current="step"]')
+      if (step) strip.scrollLeft = step.offsetLeft + (step.offsetWidth - strip.clientWidth) / 2
+    }
+    center()
+    // A phone rotation can hide the selected fill without changing its sequence.
+    const observer = new ResizeObserver(center)
+    observer.observe(strip)
+    return () => observer.disconnect()
   }, [index])
   const hash = room ? '#/arena/spectate/' + play.id : practiceUrl(play)
   const focus = self ?? (current.simulated ? undefined : current)

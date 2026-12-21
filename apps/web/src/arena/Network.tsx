@@ -873,7 +873,7 @@ export function Network({ room, view, preset }: Props) {
     [ownerCheck, award] = useState<Collectible & { account: string }>()
   const verified = !!state && state.layer === 'base' && state.raw === finalBytes
   const trophy = verified && !stale && ownerCheck?.account === state.raw ? ownerCheck : undefined
-  const [recovery, backup] = useState('')
+  const [recovery, backup] = useState<{ owner: string; room: string }>()
   const refresh = useRef<() => void>(() => {})
   const active = useRef(true)
   const play = view === 'play',
@@ -910,6 +910,8 @@ export function Network({ room, view, preset }: Props) {
     wallet?.dispose()
     bind(undefined)
     setWallet(undefined)
+    note('')
+    warn('')
   }
   useEffect(() => {
     active.current = true
@@ -1029,16 +1031,21 @@ export function Network({ room, view, preset }: Props) {
     if (!client || !wallet) return 'Connect a Devnet wallet.'
     const id = crypto.getRandomValues(new Uint8Array(16))
     const key = roomAddress(id)
-    backup(key.toBase58())
-    await client.send(
-      key,
-      wallet,
-      {
-        name: 'create',
-        args: { id: [...id], mode, capacity: mode === 1 ? 2 : capacity },
-      },
-      remember(key.toBase58()),
-    )
+    try {
+      await client.send(
+        key,
+        wallet,
+        {
+          name: 'create',
+          args: { id: [...id], mode, capacity: mode === 1 ? 2 : capacity },
+        },
+        remember(key.toBase58()),
+      )
+    } catch (error) {
+      // A lost RPC response may still mean the signed transaction landed.
+      if (client.hasPending(key)) backup({ owner: address, room: key.toBase58() })
+      throw error
+    }
     if (active.current) go('play/' + key.toBase58())
     return 'Room confirmed. Delegate the room to enable play.'
   }
@@ -1087,6 +1094,7 @@ export function Network({ room, view, preset }: Props) {
                       const w = await connect(o, () => {
                         setWallet(undefined)
                         bind(undefined)
+                        note('')
                         warn('Wallet changed. Reconnect to resume your seat.')
                       })
                       if (!active.current) {
@@ -1205,7 +1213,9 @@ export function Network({ room, view, preset }: Props) {
               <button className="primary" disabled={!allowed} onClick={() => run(open)}>
                 Create Devnet room
               </button>
-              {recovery && <a href={root + 'play/' + recovery}>Check last room attempt ↗</a>}
+              {recovery?.owner === address && (
+                <a href={root + 'play/' + recovery.room}>Check last room attempt ↗</a>
+              )}
               <a href={root + 'practice'}>Try it without a wallet ↗</a>
             </section>
           </div>

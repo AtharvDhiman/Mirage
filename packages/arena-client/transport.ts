@@ -272,6 +272,9 @@ export class NetworkClient {
   async ownership(s: Snapshot) {
     return (await this.collectible(s)).matches
   }
+  hasPending(key: PublicKey) {
+    return this.pending.has(key.toBase58())
+  }
   async clearPending(key: PublicKey) {
     const pending = this.pending.get(key.toBase58())
     if (!pending) return
