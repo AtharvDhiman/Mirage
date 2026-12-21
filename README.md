@@ -8,7 +8,7 @@ Select **Watch Demo** on the homepage for a 3-minute, 12-second walkthrough of L
 
 **Same signal. Different result.** Two players compete for one last $100 fill. The next player pays $101. Check both signed orders and the winning collectible on Solana Devnet.
 
-[Play live](https://atharvdhiman.github.io/Mirage/arena/) · [Compare two verified rounds](https://atharvdhiman.github.io/Mirage/arena/#/arena/proof) · [Judge guide](submission/magicblock/README.md) · [Build and verify](docs/arena/README.md) · [Evidence matrix](submission/magicblock/VERIFICATION.md)
+[Play live](https://atharvdhiman.github.io/Mirage/arena/) · [Compare two verified rounds](https://atharvdhiman.github.io/Mirage/arena/#/arena/proof) · [Watch the 77-second game demo](https://atharvdhiman.github.io/Mirage/blitz/) · [Judge guide](submission/magicblock/README.md) · [Build and verify](docs/arena/README.md) · [Evidence matrix](submission/magicblock/VERIFICATION.md)
 
 This branch adds the Solana Blitz V11 game to [the earlier Mirage release](https://github.com/AtharvDhiman/Mirage/tree/18195b2170c0acf40d3040209a577ce510d7ec02). Arena loads separately at `/Mirage/arena/`. Choose **Menu → Mirage home** to return to the story.
 

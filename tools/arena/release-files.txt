@@ -194,6 +194,7 @@ solana/tests-svm/tests/arena.rs
 submission/magicblock/OWNER.md
 submission/magicblock/README.md
 submission/magicblock/VERIFICATION.md
+submission/magicblock/blitz/index.html
 submission/magicblock/screens/home.png
 submission/magicblock/screens/mobile-replay.png
 submission/magicblock/screens/private-replay.png

@@ -2,7 +2,7 @@
 
 **Two players copy one signal. Only one can buy the last cheap unit. Race for it, then prove who got there first.**
 
-[Play Arena](https://atharvdhiman.github.io/Mirage/arena/) · [Compare signed rounds](https://atharvdhiman.github.io/Mirage/arena/#/arena/proof) · [Source](https://github.com/AtharvDhiman/Mirage/tree/magicblock-arena) · [Technical guide](../../docs/arena/README.md) · [Test matrix](VERIFICATION.md) · [Owner checklist](OWNER.md)
+[Watch the 77-second game demo](https://atharvdhiman.github.io/Mirage/blitz/) · [Play Arena](https://atharvdhiman.github.io/Mirage/arena/) · [Compare signed rounds](https://atharvdhiman.github.io/Mirage/arena/#/arena/proof) · [Source](https://github.com/AtharvDhiman/Mirage/tree/magicblock-arena) · [Technical guide](../../docs/arena/README.md) · [Test matrix](VERIFICATION.md) · [Owner checklist](OWNER.md)
 
 ![The last unit in the Mirage Arena queue](screens/home.png)
 
@@ -14,7 +14,7 @@ In the ninth-follower challenge, seven simulated buyers have already joined Flas
 
 A MagicBlock Ephemeral Rollup orders the signed decisions against a single delegated Solana account. The program assigns fills and closes the room. Spectators can replay the returned Solana state, check both transaction histories and inspect the winner's Metaplex Core collectible. The game uses fictional dollars. The collectible exists on Devnet and has no monetary value.
 
-**Suggested category** · Play the Market, multiplayer games and market education. If the form offers integration tags, the most relevant are Ephemeral Rollups, VRF and Solana ownership. These are suggestions, subject to the signed-in form.
+**Solana Blitz V11 · Play the Market** · The ranked race uses Ephemeral Rollups. The random scenario uses MagicBlock VRF. Hidden picks run on a private rollup. The [77-second pitch](https://atharvdhiman.github.io/Mirage/blitz/) opens with gameplay and includes English and Hinglish captions. The [full Mirage film](https://atharvdhiman.github.io/Mirage/media/mirage-demo-v1.mp4) also covers Lens and the original simulator.
 
 ## A judge can start without a wallet
 
@@ -28,8 +28,8 @@ A MagicBlock Ephemeral Rollup orders the signed decisions against a single deleg
 
 | Result | Solana and MagicBlock evidence |
 | --- | --- |
-| Main program | [6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa](https://explorer.solana.com/address/6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa?cluster=devnet) · [Deployment](https://explorer.solana.com/tx/5taXY4eGDDkpm3phhDp8v8nDYuBAbAB3qzuTtKPBY2wEWwaPLTqUhm8ieKZpUJAXnxXFkkxNuhksKr5LVPQzCd4e?cluster=devnet) |
-| [Forward](https://atharvdhiman.github.io/Mirage/arena/#/arena/watch/2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL) | Host takes rank 8, +$0.50 · [Collectible](https://explorer.solana.com/address/9SnEzEGPkhGXBfB1mvWKCegVXNfZeSQG7h8yx9ZVHw5r?cluster=devnet) |
+| Main program | [6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa](https://explorer.solana.com/address/6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa?cluster=devnet) · [Initial deployment](https://explorer.solana.com/tx/5taXY4eGDDkpm3phhDp8v8nDYuBAbAB3qzuTtKPBY2wEWwaPLTqUhm8ieKZpUJAXnxXFkkxNuhksKr5LVPQzCd4e?cluster=devnet) · [Current upgrade](https://explorer.solana.com/tx/3Xk8hgYTjCeGtYt6ABh29eNDYZHgEyQJrkm5VTtSYJWvMBdroeUCCTmQWMy7CGZem7SKxeNyCmU52Bzh1BgndwPi?cluster=devnet) |
+| [Forward](https://atharvdhiman.github.io/Mirage/arena/#/arena/watch/2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL) | [Delegate room to MagicBlock](https://explorer.solana.com/tx/55JXST8r7eBboRX52ncurBSGfdZsFL62GCKdnnQuuz7ipVLKzQLHyPAiixTVigo2xjgEQNbbutzFKs3LzGK79XWU?cluster=devnet) · Host takes rank 8, +$0.50 · [Collectible](https://explorer.solana.com/address/9SnEzEGPkhGXBfB1mvWKCegVXNfZeSQG7h8yx9ZVHw5r?cluster=devnet) |
 | [Reverse](https://atharvdhiman.github.io/Mirage/arena/#/arena/watch/FGcJijgNCuWxFaRXn2TZqCE6sPZxN583dtgxmJcJdXJe) | Second wallet takes rank 8, +$0.50 · [Collectible](https://explorer.solana.com/address/74zsCj8MYDuMdkkyLYPB2MCeZZw9AaUwDpDq47NmE3Kw?cluster=devnet) |
 | [Browser race](https://atharvdhiman.github.io/Mirage/arena/#/arena/watch/CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR) | Two test wallet profiles sent concurrent orders · [11 verified transaction references](../../evidence/arena/rechecks/CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR.json) · [Collectible](https://explorer.solana.com/address/DD1hTofiv9UhGxfmHJYWD45Ht5vmPkfervgp1kdabduo?cluster=devnet) |
 | [Flash vs Harbor](https://atharvdhiman.github.io/Mirage/arena/#/arena/watch/BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r) | Two browser players, Flash #8 +$0.50 and Harbor #1 +$0.20 · [11 verified transaction references](../../evidence/arena/rechecks/BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r.json) · [Collectible](https://explorer.solana.com/address/3x8GW69zqXC1A1MQxkpG5vfJ1HXvnpHYty6iEH56Dw55?cluster=devnet) |
