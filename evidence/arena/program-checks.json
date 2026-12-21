@@ -1,0 +1,167 @@
+{
+  "finished": "2026-12-21T07:41:37.965Z",
+  "command": "npm run arena:test:program",
+  "environment": "WSL2 Ubuntu x86_64, Anchor 1.1.2, cargo-build-sbf 3.1.10, tools v1.57, sBPF v3, MagicSVM 0.3.1",
+  "program": "6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa",
+  "artifactSHA256": "d0e242205c42fd7f0107411322959de9a0fe709535495d692f391e29e3370630",
+  "idlSHA256": "588c266812380bef07f8b1512e107cee5db103c67f1b816444cd1858029d40fc",
+  "coreDevnetSHA256": "7e033fd24ce189d9e7dc2600152c6c88ce80d662deeeb7ecc64f0c8437867cf7",
+  "vectors": 1226,
+  "vectorGeneratorSHA256": "41cc3bb1e90245c833e8aa7256358221241d8d51ca860c8aaa162fdd1be4cec9",
+  "tests": [
+    {
+      "suite": "Anchor / IDL / feed",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "Rules",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "MagicSVM",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "measurement": "Successful local MagicSVM instructions including idempotent retries. Failed negative controls excluded from CU samples.",
+  "computeUnits": {
+    "eight_seats_permissionless_timeout": {
+      "Base Create": [
+        17464
+      ],
+      "Base Delegate": [
+        54636
+      ],
+      "Ephemeral Ready": [
+        13724,
+        13730,
+        13736,
+        13742,
+        13748,
+        13754,
+        13760,
+        13766
+      ],
+      "Ephemeral Join": [
+        14056,
+        14062,
+        14068,
+        14074,
+        14080,
+        14086,
+        14092
+      ],
+      "Ephemeral Start": [
+        13750
+      ],
+      "Ephemeral CopyOrder": [
+        14358,
+        14365,
+        14371,
+        14377,
+        14383,
+        14389,
+        14395
+      ],
+      "Ephemeral Settle": [
+        14209,
+        13652
+      ],
+      "Ephemeral Finalize": [
+        21305
+      ]
+    },
+    "rank8_then_rank9": {
+      "Base Create": [
+        15964
+      ],
+      "Base Delegate": [
+        48636
+      ],
+      "Ephemeral Join": [
+        14056,
+        13716
+      ],
+      "Ephemeral Ready": [
+        13724,
+        13730
+      ],
+      "Ephemeral Start": [
+        13721
+      ],
+      "Ephemeral CopyOrder": [
+        14156,
+        14077,
+        14163
+      ],
+      "Ephemeral Settle": [
+        13937
+      ],
+      "Ephemeral Finalize": [
+        21283
+      ],
+      "Base Claim": [
+        46501
+      ]
+    },
+    "reversed_wallets": {
+      "Base Create": [
+        15964
+      ],
+      "Base Delegate": [
+        41136
+      ],
+      "Ephemeral Join": [
+        14056,
+        13716
+      ],
+      "Ephemeral Ready": [
+        13724,
+        13730
+      ],
+      "Ephemeral Start": [
+        13721
+      ],
+      "Ephemeral CopyOrder": [
+        14162,
+        14083,
+        14157
+      ],
+      "Ephemeral Settle": [
+        13937
+      ],
+      "Ephemeral Finalize": [
+        21302
+      ],
+      "Base Claim": [
+        54007
+      ]
+    },
+    "scoped_randomness_round": {
+      "Base Create": [
+        18965
+      ],
+      "Base Delegate": [
+        65136
+      ],
+      "Ephemeral Ready": [
+        13724,
+        13730
+      ],
+      "Ephemeral Join": [
+        14056
+      ],
+      "Ephemeral Draw": [
+        29985
+      ],
+      "Ephemeral Start": [
+        13724
+      ]
+    }
+  }
+}

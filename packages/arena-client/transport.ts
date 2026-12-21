@@ -100,6 +100,70 @@ export function confirmsAsset(asset: AccountInfo<Buffer> | null, winner: string)
     new PublicKey(asset.data.subarray(1, 33)).toBase58() === winner
   )
 }
+export type Collectible = {
+  matches: boolean
+  owner?: string
+  image?: { name: string; src: string }
+}
+// Only show the exact embedded artwork minted by this program. Neither remote
+// URLs nor arbitrary XML supplied through account metadata reach the browser.
+export function inspectCollectible(s: Snapshot, asset: AccountInfo<Buffer> | null): Collectible {
+  if (
+    s.room.asset !== assetAddress(new PublicKey(s.address)).toBase58() ||
+    !asset ||
+    asset.data.length < 34
+  )
+    return { matches: false }
+  const owner = new PublicKey(asset.data.subarray(1, 33)).toBase58()
+  if (!confirmsAsset(asset, owner)) return { matches: false }
+  const info: Collectible = { matches: owner === s.room.winner, owner }
+  const seat = s.room.seats.find((v) => v.wallet === owner)
+  if (
+    !info.matches ||
+    !seat ||
+    seat.status !== 3 ||
+    seat.rank < 1 ||
+    !Number.isSafeInteger(seat.rank) ||
+    !/^[1-9]\d{0,18}$/.test(seat.net)
+  )
+    return info
+  const name = `Mirage #${seat.rank} +${seat.net}c`
+  try {
+    // AssetV1 owner is followed by the update authority enum and Borsh strings.
+    const kind = asset.data[33]
+    if (kind > 2) return info
+    let cursor = kind === 0 ? 34 : 66
+    const field = () => {
+      const n = asset.data.readUInt32LE(cursor)
+      cursor += 4
+      if (n > 4096 || cursor + n > asset.data.length) throw Error('Invalid Core metadata length.')
+      const value = asset.data.toString('utf8', cursor, cursor + n)
+      cursor += n
+      return value
+    }
+    if (field() !== name) return info
+    const uri = field()
+    const json = 'data:application/json,'
+    if (!uri.startsWith(json)) return info
+    const metadata = JSON.parse(decodeURIComponent(uri.slice(json.length)))
+    const svg = 'data:image/svg+xml,'
+    if (
+      metadata.name !== name ||
+      typeof metadata.image !== 'string' ||
+      !metadata.image.startsWith(svg) ||
+      metadata.attributes?.[0]?.value !== s.address ||
+      metadata.attributes?.[1]?.value !== seat.rank ||
+      String(metadata.attributes?.[2]?.value) !== seat.net
+    )
+      return info
+    const expected = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'><rect width='300' height='300' fill='#242529'/><path d='M40 180L95 60l55 100 55-100 55 120' stroke='#ffca96' stroke-width='9' fill='none'/><text x='150' y='233' text-anchor='middle' font-size='24' fill='#b8def3'>${name}</text></svg>`
+    if (decodeURIComponent(metadata.image.slice(svg.length)) === expected)
+      info.image = { name, src: svg + encodeURIComponent(expected) }
+  } catch {
+    // Ownership is independently verifiable even when metadata cannot be read.
+  }
+  return info
+}
 export type Pending = { ref: TxRef; maxHeight: number }
 export class NetworkClient {
   readonly base = connection(BASE)
@@ -177,12 +241,15 @@ export class NetworkClient {
       raw: info.value.data.toString('base64'),
     }
   }
-  async ownership(s: Snapshot) {
-    if (s.room.asset === ZERO) return false
-    return confirmsAsset(
+  async collectible(s: Snapshot): Promise<Collectible> {
+    if (s.room.asset === ZERO) return { matches: false }
+    return inspectCollectible(
+      s,
       await this.base.getAccountInfo(assetAddress(new PublicKey(s.address)), 'finalized'),
-      s.room.winner,
     )
+  }
+  async ownership(s: Snapshot) {
+    return (await this.collectible(s)).matches
   }
   async clearPending(key: PublicKey) {
     const pending = this.pending.get(key.toBase58())

@@ -28,6 +28,7 @@ import {
   NetworkClient,
   observe,
   failure,
+  type Collectible,
   type TxRef,
 } from '../../../../packages/arena-client/transport'
 import {
@@ -202,7 +203,13 @@ function Importer({ client }: { client?: NetworkClient }) {
                 (r.local ? 'Local replay passed. ' : '') +
                   r.status.toUpperCase() +
                   ' · ' +
-                  r.message,
+                  r.message +
+                  (r.callback
+                    ? ' VRF callback confirmed in ER slot ' +
+                      r.callback.slot +
+                      ' · ' +
+                      r.callback.signature
+                    : ''),
               )
             } catch (e) {
               set(failure(e))
@@ -777,8 +784,9 @@ export function Network({ room, view }: Props) {
   const [session, bind] = useState<ChoiceSession>()
   const [refs, list] = useState<TxRef[]>(storage.get(room ?? '') ?? [])
   const [finalBytes, confirm] = useState(''),
-    [ownerCheck, award] = useState<{ account: string; matches: boolean }>()
+    [ownerCheck, award] = useState<Collectible & { account: string }>()
   const verified = !!state && state.layer === 'base' && state.raw === finalBytes
+  const trophy = verified && !stale && ownerCheck?.account === state.raw ? ownerCheck : undefined
   const [recovery, backup] = useState('')
   const refresh = useRef<() => void>(() => {})
   const active = useRef(true)
@@ -860,8 +868,8 @@ export function Network({ room, view }: Props) {
               if (final.room.phase === 3) audit(final)
               confirm(final.raw)
               if (final.room.asset !== ZERO) {
-                const valid = await client.ownership(final)
-                if (!ended) award({ account: final.raw, matches: valid })
+                const result = await client.collectible(final)
+                if (!ended) award({ account: final.raw, ...result })
               }
             })
             .catch((e) => {
@@ -1262,16 +1270,25 @@ export function Network({ room, view }: Props) {
               )}
               {r.phase === 4 && <a href={root + 'create'}>Lobby expired · create a new room</a>}
               {r.asset !== ZERO && (
-                <div className="an-grid">
-                  <strong>
-                    {verified && ownerCheck?.account === state.raw
-                      ? ownerCheck.matches
-                        ? 'Core ownership confirmed'
-                        : 'Core owner differs from this winner'
-                      : 'Checking Core ownership'}
-                  </strong>
-                  <a href={accountURL(r.asset)}>Inspect Devnet collectible ↗</a>
-                  <address>Winner · {r.winner}</address>
+                <div className="an-collectible">
+                  {trophy?.image && (
+                    <img src={trophy.image.src} alt={trophy.image.name} width="124" height="124" />
+                  )}
+                  <div className="an-grid">
+                    <strong>
+                      {trophy
+                        ? trophy.matches
+                          ? 'Core ownership confirmed'
+                          : trophy.owner
+                            ? 'Core owner differs from this winner'
+                            : 'Could not verify Core ownership'
+                        : 'Checking Core ownership'}
+                    </strong>
+                    <a href={accountURL(r.asset)}>Inspect Devnet collectible ↗</a>
+                    <address>Asset · {r.asset}</address>
+                    {trophy?.owner && <address>Owner · {trophy.owner}</address>}
+                    {!trophy?.matches && <address>Winner · {r.winner}</address>}
+                  </div>
                 </div>
               )}
             </section>

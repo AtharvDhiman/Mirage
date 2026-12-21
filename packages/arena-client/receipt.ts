@@ -9,6 +9,8 @@ import {
   PROGRAM,
   FEED,
   QUEUE,
+  VRF,
+  MAGIC,
   CORE,
   ZERO,
   BASE,
@@ -134,6 +136,50 @@ export type Verification = {
   status: 'verified' | 'mismatch' | 'unavailable' | 'pending'
   message: string
   local: boolean
+  callback?: { signature: string; slot: number }
+}
+// A validator submits the scoped callback separately from the player's draw.
+// Check the actual CPI and exact argument bytes against the settled account.
+async function checkDraw(
+  client: NetworkClient,
+  input: NetworkReceipt,
+  records: Awaited<ReturnType<typeof history>>['er'],
+) {
+  const index = (name: 'draw' | 'start') =>
+    records.findIndex(
+      (r) => r.signature === input.transactions.find((t) => t.action === name)?.signature,
+    )
+  const draw = index('draw')
+  const start = index('start')
+  if (start < 0 || draw <= start) return
+  const expected = client.codec.instructions.encode('fulfill', {
+    randomness: input.state.lab.randomness,
+    room_id: input.state.id,
+  })
+  for (const row of records.slice(start + 1, draw)) {
+    if (row.err) continue
+    const tx = await client.er.getTransaction(row.signature, {
+      commitment: 'confirmed',
+      maxSupportedTransactionVersion: 0,
+    })
+    if (!tx?.meta || tx.meta.err || tx.transaction.signatures[0] !== row.signature) continue
+    const message = tx.transaction.message
+    const keys = message.getAccountKeys({ accountKeysFromLookups: tx.meta.loadedAddresses })
+    for (const group of tx.meta.innerInstructions ?? []) {
+      const parent = message.compiledInstructions[group.index]
+      if (!parent || !keys.get(parent.programIdIndex)?.equals(VRF)) continue
+      if (!parent.accountKeyIndexes.some((i) => keys.get(i)?.equals(QUEUE))) continue
+      for (const ix of group.instructions) {
+        if (
+          keys.get(ix.programIdIndex)?.equals(PROGRAM) &&
+          keys.get(ix.accounts[1])?.toBase58() === input.room &&
+          keys.get(ix.accounts[2])?.equals(MAGIC) &&
+          expected.equals(Buffer.from(bs58.decode(ix.data)))
+        )
+          return { signature: row.signature, slot: tx.slot }
+      }
+    }
+  }
 }
 export async function verifyChain(text: string, client: NetworkClient): Promise<Verification> {
   let checked
@@ -219,9 +265,18 @@ export async function verifyChain(text: string, client: NetworkClient): Promise<
         message: 'Finalized account matches. The receipt lacks complete lifecycle references.',
       }
     }
+    const callback =
+      input.state.mode === 3 ? await checkDraw(client, input, recorded.er) : undefined
+    if (input.state.mode === 3 && !callback)
+      return {
+        local: true,
+        status: 'unavailable',
+        message: 'Missing a matching VRF callback between draw and start.',
+      }
     return {
       local: true,
       status: 'verified',
+      ...(callback ? { callback } : {}),
       message:
         'Finalized program account, replay, referenced transactions and any recorded Core ownership match.',
     }

@@ -1,0 +1,20 @@
+{
+  "purpose": "Recover obsolete v2 test upload rent to its original disposable authority",
+  "rpc": "https://api.devnet.solana.com",
+  "genesis": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "commitment": "finalized",
+  "buffer": "5vGnie568by7roGACm2buuk4xvV1YugdzDAXix8LdmpE",
+  "deployer": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+  "failedProgramVersion": 2,
+  "priorPayloadSHA256": "4d283cba971b3315484c95e431a1bf0a8a290d47bf8caff68546a6a42834eba1",
+  "priorBufferBytes": 468776,
+  "previousWriteSlot": 535412130,
+  "slot": 535431471,
+  "time": "2026-12-21T07:44:43.000Z",
+  "signature": "jkxTnNF4VQYqXog4j52N2LKqLGiACs75PwG3NYwUBYECxmxGJoGijWEN59kXxddWuUys9jsvqmaSYNXLUegabKs",
+  "returnedLamports": 1207543675,
+  "feeLamports": 5000,
+  "remainingLamports": 0,
+  "netLamports": 1207538675,
+  "url": "https://explorer.solana.com/tx/jkxTnNF4VQYqXog4j52N2LKqLGiACs75PwG3NYwUBYECxmxGJoGijWEN59kXxddWuUys9jsvqmaSYNXLUegabKs?cluster=devnet"
+}

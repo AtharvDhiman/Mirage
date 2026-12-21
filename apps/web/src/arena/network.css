@@ -7,6 +7,22 @@
 .arena .an .panel {
   align-self: start;
 }
+.arena .an-collectible {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.arena .an-collectible .an-grid {
+  flex: 1 1 230px;
+  gap: 6px;
+}
+.arena .an-collectible img {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
 .arena .an-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);

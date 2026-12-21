@@ -36,6 +36,26 @@ The optional one-click copy uses a five-minute session. The wallet signs token c
 
 Push notifications trigger canonical account reads. Bounded polling and focus or reconnect refresh recover missed updates. Old sequences, regressive slots and unexpected layer transitions are rejected. A timed-out write must be reconciled against authoritative state before a retry. Reload drops the in-memory session and pending signature cache. The one-order policy remains on-chain.
 
+## Observed on 21 December 2026
+
+All five two-wallet rounds below settled on MagicBlock Asia and returned to Solana Devnet. The receipt links contain account bytes and signatures. A second JSON file beside each receipt records timing, requests and the outcome of the original history check. The program and both award owners have [separate observations](../../evidence/arena/program-awards.json).
+
+| Round | Observed outcome in simulated USD | Finalized account read at slot |
+| --- | --- | --- |
+| [Ninth follower](../../evidence/arena/network/2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL.receipt.json) | Host +$0.50, second wallet −$0.50. [Host collectible](https://explorer.solana.com/address/9SnEzEGPkhGXBfB1mvWKCegVXNfZeSQG7h8yx9ZVHw5r?cluster=devnet) | 535429143 |
+| [Reversed order](../../evidence/arena/network/FGcJijgNCuWxFaRXn2TZqCE6sPZxN583dtgxmJcJdXJe.receipt.json) | Second wallet +$0.50, host −$0.50. [Second wallet collectible](https://explorer.solana.com/address/74zsCj8MYDuMdkkyLYPB2MCeZZw9AaUwDpDq47NmE3Kw?cluster=devnet) | 535429309 |
+| [Classic with session](../../evidence/arena/network/7MeM3hNQCXv8pMib3h4rkCFWvd6gJHQBvE4DdTnD95WX.receipt.json) | Bound a session, revoked it, checked it cleared, then authorized a new session and used it for the host's copy. Both +$0.50, ranks 1 and 3 | 535430083 |
+| [Timed market](../../evidence/arena/network/Dt8PW59G9uQY4PryP71MiHJjDiqSZAKVkpveMgSjWb4n.receipt.json) | Two buys followed by two signed sales in reverse order. Second wallet exited first for +$0.50, host exited flat | 535431163 |
+| [Random scenario](../../evidence/arena/network/7KCPeSau22cDpLBTCF1EUjifE2NXt5jMLGYnsE1ge5GC.receipt.json) | A single draw produced byte 204 and scenario 1. Both +$0.50 | 535431313 |
+
+The host and second wallet were controlled by separate disposable signers in a Windows CLI. Ten copies took 1,160–1,335 ms each from invocation through a reconciled account read. Five finalizations took 3,019–3,149 ms each through a finalized read. No failures were recorded in these five runs. These observed timings include signing and polling overhead. They vary with network conditions.
+
+The market opened at $58.99429331 per SOL and observed $58.99423541 and $58.99378259 on sale. Both movements rounded to zero whole basis points. The first seller consumed the better simulated bid. The public account records each distinct sample, confidence, publish time, acceptance time and sequence.
+
+For the random scenario, the independent history check located ER signature `3ytWs5RB1ZjvntxFWkrNXmjNfuCkDTLfLXsw5E5J7RhmJ6W9rpTpYigSs5nmG9sSXii82vSTDc4t9vZNJ8bJrsfd` in slot 1386258669. The verifier checks the VRF program, queue, inner Arena callback, room and exact random bytes between draw and start. Loss of provider history results in an unavailable status.
+
+The room shows the actual Core artwork only when the finalized address, owner, name, room, rank, gain and entire embedded SVG match the template minted by Arena. The browser never renders arbitrary XML or requests a metadata URL.
+
 ## Inspect and reproduce
 
 Use the project root for these read-only checks.
@@ -43,6 +63,7 @@ Use the project root for these read-only checks.
 ```sh
 npm run arena:smoke:devnet
 npm run arena:verify:chain -- path/to/room.receipt.json
+npm run arena:verify:chain -- --recheck=2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL
 npm exec -- vitest run tests/arena/network.test.ts --maxWorkers=1 --minWorkers=1
 ```
 
@@ -50,15 +71,21 @@ The verifier parses a bounded 128 KiB `mirage.arena.devnet.v1` file, decodes roo
 
 The CLI exits 0 for verified, 1 for mismatch and 2 for pending or unavailable. A missing history endpoint cannot yield verified status. Only base signatures link to Solana Explorer. ER evidence is queried on the pinned ER.
 
+The read-only `--recheck=ROOM_PDA` option builds a fresh receipt from both public histories and reports the current verifier revision, UTC time, program data slot and SHA-256 digests of the verifier file, IDL, deployed executable and room bytes. Run it from a clean checkout for a revision identifier. The earliest receipts retain their original `unversioned` marker because the source was still changing. A recheck describes the code and state observed at recheck time. It leaves original files unchanged.
+
 The following commands sign Devnet transactions and run separately from normal checks. They require the two preconfigured disposable development accounts and never choose a default wallet. A fresh checkout without those accounts can play through the browser or perform the read-only checks. Test identities remain outside the repository.
 
 ```sh
 npm run arena:smoke:devnet -- --execute
 npm run arena:smoke:devnet -- --execute --reverse
+npm run arena:smoke:devnet -- --execute --classic
+npm run arena:smoke:devnet -- --execute --session
+npm run arena:smoke:devnet -- --execute --market
+npm run arena:smoke:devnet -- --execute --random
 npm run arena:smoke:devnet -- --execute --resume=ROOM_PDA
 ```
 
-Keep the original direction flag when resuming. The smoke tool can provision the secondary test account with 0.01 Devnet SOL for rent and signatures. It saves sanitized observations in `evidence/arena/network/`. Timings measure request to observed account change, with separate return-to-finalization timing. They include signing, RPC and polling overhead. A scripted smoke does not establish wallet extension compatibility.
+Keep the original direction and mode flags when resuming an interrupted run. Existing receipts are protected against replacement. Only the two ninth-follower runs claim awards. In that mode the smoke tool can provision the secondary test account with 0.01 Devnet SOL for rent and signatures. It saves sanitized observations in `evidence/arena/network/`. Timings measure request to observed account change, with separate return-to-finalization timing. They include signing, RPC and polling overhead. A scripted smoke does not establish wallet extension compatibility.
 
 Standings rebuild from finalized program accounts, deduplicated by room PDA. Each mode has an all-time table and UTC monthly seasons. A month begins at 00:00 UTC on day one and excludes the start of the next month. Closed signed results sum by wallet. Ties use wins, earliest settlement and address. Wallet count is distinct from a verified human count.
 

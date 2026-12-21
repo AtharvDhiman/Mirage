@@ -27,6 +27,7 @@ import {
   freezeSignature,
   signer,
   confirmsAsset,
+  inspectCollectible,
   confirmDelegation,
   failure,
 } from '../../packages/arena-client/transport'
@@ -286,5 +287,93 @@ describe('isolated receipt and ranking verification', () => {
     expect(failure(new Error('429'))).toContain('rate limit')
     expect(failure(new Error('User rejected'))).toContain('cancelled')
     expect(failure(new Error('insufficient funds'))).toContain('balance')
+  })
+})
+
+// Offline regression checks for each observed mode. A new network verification
+// still requires live transaction histories from both configured networks.
+describe('recorded Arena room replays', () => {
+  const observed = (key: string) =>
+    localReceipt(readFileSync('evidence/arena/network/' + key + '.receipt.json', 'utf8'), codec)
+  const forward = '2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL'
+  const reverse = 'FGcJijgNCuWxFaRXn2TZqCE6sPZxN583dtgxmJcJdXJe'
+  const market = 'Dt8PW59G9uQY4PryP71MiHJjDiqSZAKVkpveMgSjWb4n'
+  const classic = '7MeM3hNQCXv8pMib3h4rkCFWvd6gJHQBvE4DdTnD95WX'
+  const random = '7KCPeSau22cDpLBTCF1EUjifE2NXt5jMLGYnsE1ge5GC'
+
+  test('two awards follow opposite queue winners at the same rank', () => {
+    const a = observed(forward).snapshot
+    const b = observed(reverse).snapshot
+    expect(a.room.winner).not.toBe(b.room.winner)
+    for (const s of [a, b]) {
+      const rows = audit(s)
+      expect(rows.map((r) => [r.rank, r.net])).toEqual([
+        [8, '50'],
+        [9, '-50'],
+      ])
+      expect(rows[0].wallet).toBe(s.room.winner)
+      expect(s.room.asset).toBe(assetAddress(new PublicKey(s.address)).toBase58())
+      expect(hypothetical(s.room, rows[1])?.result.net).toBe(20n)
+    }
+  })
+  test('unknown artwork and a different owner cannot produce a trusted image', () => {
+    const s = observed(forward).snapshot
+    const field = (v: string) => {
+      const n = Buffer.alloc(4)
+      n.writeUInt32LE(Buffer.byteLength(v))
+      return Buffer.concat([n, Buffer.from(v)])
+    }
+    const name = 'Mirage #8 +50c'
+    const metadata = {
+      name,
+      attributes: [{ value: s.address }, { value: 8 }, { value: 50 }],
+      image: 'data:image/svg+xml,<svg onload="alert(1)"/>',
+    }
+    const data = Buffer.concat([
+      Buffer.from([1]),
+      new PublicKey(s.room.winner).toBuffer(),
+      Buffer.from([0]),
+      field(name),
+      field('data:application/json,' + encodeURIComponent(JSON.stringify(metadata))),
+    ])
+    const asset = { data, executable: false, lamports: 1, owner: CORE, rentEpoch: 0 }
+    expect(inspectCollectible(s, asset)).toEqual({ matches: true, owner: s.room.winner })
+    a.publicKey.toBuffer().copy(data, 1)
+    expect(inspectCollectible(s, asset)).toEqual({ matches: false, owner: a.publicKey.toBase58() })
+    expect(inspectCollectible(s, { ...asset, owner: PROGRAM })).toEqual({ matches: false })
+  })
+  test('observed Classic session was rebound and cleared on settlement', () => {
+    const { input, snapshot } = observed(classic)
+    expect(
+      input.transactions.filter((t) => t.action.endsWith('_session')).map((t) => t.action),
+    ).toEqual(['bind_session', 'revoke_session', 'bind_session'])
+    expect(snapshot.room.seats.every((v) => v.session === ZERO)).toBe(true)
+    expect(audit(snapshot).map((v) => v.rank)).toEqual([1, 3])
+    snapshot.room.seats[0].session = a.publicKey.toBase58()
+    expect(() => audit(snapshot)).toThrow(/session/)
+  })
+  test('manual exits consume depth in sale order and reject stale samples', () => {
+    const { snapshot } = observed(market)
+    const r = snapshot.room
+    expect(audit(snapshot).map((v) => v.net)).toEqual(['0', '50'])
+    expect(r.lab.sales[1].sequence).toBeLessThan(r.lab.sales[0].sequence)
+    r.lab.sales[0].published = r.lab.sales[0].observed - 21
+    expect(() => audit(snapshot)).toThrow(/feed/)
+    const { snapshot: expired } = observed(market)
+    expired.room.seats[0].status = 4
+    expired.room.seats[0].exit = '0'
+    expired.room.lab.sales[0] = expired.room.lab.sales[2]
+    expired.room.winner = ZERO
+    expect(() => audit(expired)).toThrow(/unresolved/)
+    expired.room.settled_at = expired.room.deadline
+    expect(() => audit(expired)).not.toThrow()
+    expect(standings([expired], 2).rows).toEqual([])
+  })
+  test('recorded VRF mapping cannot change independently from the random bytes', () => {
+    const { snapshot } = observed(random)
+    expect(snapshot.room.lab.randomness[0]).toBe(204)
+    expect(snapshot.room.lab.scenario).toBe(1)
+    snapshot.room.lab.scenario = 2
+    expect(() => audit(snapshot)).toThrow(/VRF mapping/)
   })
 })

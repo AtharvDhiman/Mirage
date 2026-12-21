@@ -1,0 +1,34 @@
+{
+  "observed": "2026-12-21T07:42:25.030Z",
+  "genesis": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "slot": 535430907,
+  "commitment": "finalized",
+  "program": "6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa",
+  "core": "CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d",
+  "claims": [
+    {
+      "room": "2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL",
+      "asset": "9SnEzEGPkhGXBfB1mvWKCegVXNfZeSQG7h8yx9ZVHw5r",
+      "owner": "4czWD7ZCu3LwzK29Qh6yr96UfExe2q65xjvYjZePM7iD",
+      "name": "Mirage #8 +50c",
+      "sequence": 10,
+      "roomLamports": 4107125,
+      "assetLamports": 3928225,
+      "escapedRankMarker": true,
+      "imageSHA256": "f1ce5b4c86894a65335dfd22eb0ade2f9553e4991f2b23225406bbd9a138ba8b",
+      "url": "https://explorer.solana.com/address/9SnEzEGPkhGXBfB1mvWKCegVXNfZeSQG7h8yx9ZVHw5r?cluster=devnet"
+    },
+    {
+      "room": "FGcJijgNCuWxFaRXn2TZqCE6sPZxN583dtgxmJcJdXJe",
+      "asset": "74zsCj8MYDuMdkkyLYPB2MCeZZw9AaUwDpDq47NmE3Kw",
+      "owner": "HDJfiSR3Eb7KZTBkwAMCuwb7YiMWUprFKJbJNSdfHgfC",
+      "name": "Mirage #8 +50c",
+      "sequence": 10,
+      "roomLamports": 4107125,
+      "assetLamports": 3928225,
+      "escapedRankMarker": true,
+      "imageSHA256": "f1ce5b4c86894a65335dfd22eb0ade2f9553e4991f2b23225406bbd9a138ba8b",
+      "url": "https://explorer.solana.com/address/74zsCj8MYDuMdkkyLYPB2MCeZZw9AaUwDpDq47NmE3Kw?cluster=devnet"
+    }
+  ]
+}
