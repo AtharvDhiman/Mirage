@@ -5,10 +5,11 @@ import { execFileSync } from 'node:child_process'
 import { localServer } from './tools/arena/server'
 let source = 'working-tree'
 try {
-  source = execFileSync('git', ['rev-parse', 'HEAD'], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  }).trim()
+  if (existsSync('.git'))
+    source = execFileSync('git', ['rev-parse', 'HEAD'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
 } catch {
   /* source archive */
 }

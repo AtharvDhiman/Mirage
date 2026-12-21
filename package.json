@@ -41,10 +41,11 @@
     "arena:deploy:devnet": "wsl -d Ubuntu -- bash tools/arena/chain/deploy.sh",
     "arena:verify": "tsx tools/arena/verify.ts",
     "arena:verify:chain": "tsx tools/arena/network/verify.ts",
+    "arena:smoke:browser": "tsx tools/arena/browser.ts",
     "arena:smoke:devnet": "tsx tools/arena/network/smoke.ts",
     "arena:e2e": "playwright test --config playwright.arena.ts",
     "arena:package": "node tools/arena/package.mjs",
-    "arena:check": "npm run typecheck && npm run lint && npm test && npm run arena:build && npm run test:e2e && npm run arena:e2e"
+    "arena:check": "npm run typecheck && npm run lint && npm test -- --maxWorkers=1 && npm run arena:build && npm run test:e2e && npm run arena:e2e"
   },
   "dependencies": {
     "@coral-xyz/anchor": "0.32.1",
