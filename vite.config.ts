@@ -32,12 +32,31 @@ const readerAssets = new Map(
   ].map((source) => ['reader/' + basename(source), source] as const),
 )
 
+// Lens only loads Qwen3.5. Exclude the unrelated Mistral 3 auto-registration
+// and exports which GitHub classifies as a credential in the npm browser build.
+// Keep the installed package intact and check the pinned build before editing.
+function lensTransformers(path: string) {
+  const original = readFileSync(path, 'utf8')
+  const result = original
+    .replace(/\["mistral3","Mistral3\w+"\],/g, '')
+    .replace(/Mistral3\w+:\(\)=>\w+,/g, '')
+    .replace(/\w+ as Mistral3\w+,/g, '')
+  if (
+    result === original ||
+    /Mistral3\w+/.test(result) ||
+    !result.includes('Qwen3_5ForConditionalGeneration')
+  ) {
+    throw new Error('Review the Transformers.js browser exports before changing versions.')
+  }
+  return Buffer.from(result)
+}
+
 function readerNotices() {
   const notice = (path: string) => readFileSync('node_modules/' + path, 'utf8').trim()
   return [
     '## Mirage Lens browser reader',
     '### Apache License 2.0',
-    'Transformers.js, Tesseract.js, Tesseract.js Core and the Tesseract English trained data.',
+    'Transformers.js (Mirage removes unused Mistral 3 registration and exports), Tesseract.js, Tesseract.js Core and the Tesseract English trained data.',
     'wasm-feature-detect — Copyright 2017 Google Inc.',
     'idb-keyval — Copyright 2016, Jake Archibald.',
     notice('@huggingface/transformers/LICENSE'),
@@ -126,6 +145,13 @@ export default defineConfig({
               ? 'application/gzip'
               : 'text/javascript; charset=utf-8'
           response.setHeader('Content-Type', mime)
+          if (source.endsWith('/transformers.min.js')) {
+            const runtime = lensTransformers(source)
+            response.setHeader('Content-Length', runtime.length)
+            response.setHeader('Cache-Control', 'no-cache')
+            response.end(request.method === 'HEAD' ? undefined : runtime)
+            return
+          }
           response.setHeader('Content-Length', statSync(source).size)
           response.setHeader('Cache-Control', 'no-cache')
           if (request.method === 'HEAD') response.end()
@@ -134,7 +160,13 @@ export default defineConfig({
       },
       generateBundle() {
         for (const [fileName, source] of readerAssets) {
-          this.emitFile({ type: 'asset', fileName, source: readFileSync(source) })
+          this.emitFile({
+            type: 'asset',
+            fileName,
+            source: source.endsWith('/transformers.min.js')
+              ? lensTransformers(source)
+              : readFileSync(source),
+          })
         }
       },
     },
