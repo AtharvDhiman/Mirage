@@ -129,7 +129,8 @@ async function main() {
       'packages/arena-client',
       'tools/arena/network',
       'solana/idl',
-      'solana/programs',
+      'solana/programs/mirage_arena/src',
+      'solana/programs/mirage_arena/Cargo.toml',
     ]
     if (
       !execFileSync('git', ['status', '--porcelain', '--', ...relevant], {
