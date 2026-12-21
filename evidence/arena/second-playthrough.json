@@ -1,0 +1,132 @@
+{
+  "schema": "mirage.arena.second-playthrough.v1",
+  "checkedAt": "2026-12-21T09:56:11.636Z",
+  "frontend": "0bf2561d111abd4248b8356fe236a2277493a855",
+  "pages": "0d3664389ca0e514570e109774fbc8c16e8648ce",
+  "checks": {
+    "command": "npm run arena:check",
+    "started": "2026-12-21T09:50:49.8505397Z",
+    "finished": "2026-12-21T09:56:07.3783519Z",
+    "exitCode": 0,
+    "typecheck": true,
+    "lint": true,
+    "unit": 106,
+    "legacyBrowser": 53,
+    "arenaBrowser": 23,
+    "total": 182
+  },
+  "freshDevnetRead": {
+    "checkedAt": "2026-12-21T09:52:54.615Z",
+    "slot": 535463555,
+    "room": "BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r",
+    "report": {
+      "local": true,
+      "status": "verified",
+      "message": "Finalized program account, replay, referenced transactions and any recorded Core ownership match."
+    },
+    "verifiedReferences": 11,
+    "accountSha256": "6afe60ce4dfa28f513cbe2e33753068f642bde2aa86256dba0da9b5e484eefa9",
+    "asset": "3x8GW69zqXC1A1MQxkpG5vfJ1HXvnpHYty6iEH56Dw55",
+    "unchangedAccountSince": "2026-12-21T08:51:06.476Z",
+    "command": "npm run arena:verify:chain -- --recheck=BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r"
+  },
+  "previousProgramTests": {
+    "evidence": "gameplay-qa.json",
+    "programsUnchangedSince": "3f281ec0050aa4d5283db0da66e9a1c3f92b9fdd",
+    "mainRust": 15,
+    "privateRust": 3,
+    "rerunInThisPass": false
+  },
+  "earlierCheck": {
+    "frontend": "49a464ecd9d706d9df2b83661cdabf75fb08ece9",
+    "pages": "e2ecb4b6ef4dddeb2ddc68a56d941a55f367d4df",
+    "unchangedArenaGameCode": true,
+    "tests": [
+      "Direct refresh and reopening Practice",
+      "Public rank, both proofs, timed early exit and PNG export",
+      "Modified VRF receipt refused, original verified",
+      "Wallet-free hidden choices and timeout"
+    ],
+    "devnetProgram": {
+      "address": "6knQKvwJRaijHe7P8PTa9pwSVyzVphtgk7Gmzx1KFEPa",
+      "observed": "2026-12-21T09:42:36.621Z",
+      "sha256": "d0e242205c42fd7f0107411322959de9a0fe709535495d692f391e29e3370630",
+      "slot": 535460997
+    },
+    "replayedRoom": "BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r",
+    "reconnectedSeats": [
+      "Participant Flash Order 2 of 2, Flash rank 8, +$0.50",
+      "Participant Harbor Order 1 of 2, Harbor rank 1, +$0.20",
+      "Observer Flash Order 2 of 2, Flash rank 8, +$0.50",
+      "Both connected test seats and signed-out watch opened correct rows. No signing or network writes."
+    ],
+    "adapter": "Public test addresses in a local Chromium test adapter. No new signatures or transactions."
+  },
+  "casebook": {
+    "scope": "Included in the isolated source build only. The original public site is unchanged.",
+    "tablet": "768 × 1024 Chromium touch emulation",
+    "before": "Initial legacy suite 52 passed and one failed. Five failures in six isolated repetitions after a rapid swipe.",
+    "after": "Same unmodified test passed six consecutive repetitions and the full browser run.",
+    "fix": "Claim horizontal Casebook turns during touch movement to prevent browser fling handling from consuming the next tap."
+  },
+  "publicArena": {
+    "url": "https://atharvdhiman.github.io/Mirage/arena/",
+    "checks": [
+      "Verified 30 asset hashes at https://atharvdhiman.github.io/Mirage/arena/",
+      "Signed out · Mirage Arena · Same signal. Different result.",
+      "Confirmed owner in spectator view https://atharvdhiman.github.io/Mirage/arena/#/arena/watch/2fKBZiJQXAA4XxveVL67hAi87fqoQhjNNMWBSpx1QzwL",
+      "Confirmed owner in spectator view https://atharvdhiman.github.io/Mirage/arena/#/arena/watch/FGcJijgNCuWxFaRXn2TZqCE6sPZxN583dtgxmJcJdXJe",
+      "Mobile practice, replay, alternate book and signed-out spectator checks passed",
+      "Solana WebSocket subscription acknowledged",
+      "Private published match and timeout replayed on a phone viewport",
+      "Read finalized standings"
+    ],
+    "practice360": [
+      "ninth late Flash #9 loss Your result −$0.50 Pace finished ahead by $1.00 · Hypothetical Harbor #1 · +$0.20",
+      "ninth early Flash #8 gain Your result +$0.50 You finished ahead by $1.00 · Hypothetical Harbor #1 · +$0.20",
+      "ninth late Harbor #1 gain Your result +$0.20 Pace finished ahead by $0.30 · Hypothetical Flash #9 · −$0.50",
+      "ninth early Harbor #1 gain Your result +$0.20 Pace finished ahead by $0.30 · Hypothetical Flash #8 · +$0.50",
+      "classic early Flash #10 loss Your result −$0.50 Even finish · Hypothetical Harbor #10 · +$0.20",
+      "classic late Flash #11 loss Your result −$0.50 Even finish · Hypothetical Harbor #10 · +$0.20",
+      "classic early Harbor #10 gain Your result +$0.20 You finished ahead by $0.70 · Hypothetical Flash #10 · −$0.50",
+      "classic late Harbor #10 gain Your result +$0.20 You finished ahead by $0.70 · Hypothetical Flash #11 · −$0.50"
+    ],
+    "assets": {
+      "mirage_arena.json": "588c266812380bef07f8b1512e107cee5db103c67f1b816444cd1858029d40fc",
+      "ARENA-NOTICES.txt": "d2fca46b6b6b735b86214e0efd1d67deadca97acf26446c9a73b3c7957082e6d",
+      "assets/arena-C32bmZ4D.js": "390c963cc2447ccde70ba9e6180aaf72be30131f13b81ad7ce883c99fd11f075",
+      "assets/arena-DZ4PX81D.css": "9048b5093e8f319c1779a8bfe07055784eb6dde6a84723487c9ee367b889c5e3",
+      "assets/esm-D04sZ9C_.js": "35d71be2f873e3f53af26e6f21298ebf239568e7e3b63a938199b04ed0049875",
+      "assets/index.browser.esm-BHKlCTRP.js": "baa004e5065f69144049d3523f0a4089821b75bbfefb370e2eb6452da1ef3b95",
+      "assets/inter-cyrillic-ext-wght-normal-msQlbvh4.woff2": "3dbdfc81234bd786067d769931f1d0906c68d28680f642b5a3f2de7b46abb0fe",
+      "assets/inter-cyrillic-wght-normal-2agz58b6.woff2": "1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c",
+      "assets/inter-greek-ext-wght-normal-B3KD7d9_.woff2": "9f4d457df581f97116a801ebbb317f42fd18c15362ac63622dcd783d757de798",
+      "assets/inter-greek-wght-normal-Cya7PFu9.woff2": "3200c2fa36ae1ea9bf3090889e9c3fb97cab4422df551400eb46c2dca3c93ae3",
+      "assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2": "8bfb02595f5ea5b0869793008207c2b3cd9f8bebb4760c53f761c23c5d80b110",
+      "assets/inter-latin-wght-normal-B-_oQOMI.woff2": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90",
+      "assets/inter-vietnamese-wght-normal-DhWuCktV.woff2": "b3d4ae8f6a279afbc6693def1554dfdd725aa35e3fef0ded09e227c644a858be",
+      "assets/Lab-BQYNfJ_P.css": "e5e37e871ea9419112208223b0497ec7ce13904d29e7246efcfb207539348102",
+      "assets/Lab-D-pAADu3.js": "3c1ea46732e94015a7545897642d7a1e0816287ca6a8629696ea6347d5c718a3",
+      "assets/Local-CvoIS0yX.js": "326e4dec21fafaeab8296c4895f1aaad7ee80180e5acfb0d3a6bd884d9ef8910",
+      "assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2": "447c49583b1b735cc6f566151db1d24354cec41076c55dd98455cfbde9e806c1",
+      "assets/manrope-greek-wght-normal-DYTlBpHj.woff2": "e507c109c31789b33994646b457ee288639324516357250607c9b1398186e069",
+      "assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2": "2f7335119075b2079f1d882530bbc18728461612bf90743203d73a74a48f4d9b",
+      "assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2": "8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e",
+      "assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2": "dbf64d973b3987844df30992c93f47d24ac8935ee8c9b1e320942aeb1b367703",
+      "assets/Network-D9zUXJxF.css": "7b158771ef13a0680995aa39d3647c61b56b4c93738a8516df8a9e50d5337686",
+      "assets/Network-j2PgJsFU.js": "fc39a21ee4d42f46606309cc4082d45fd82e0e020c99e8f39b5b71f5cfe11a32",
+      "assets/private-D_UfATkB.js": "b730a94140a08ee6f96794fa9a83f74aa6d377dc10fc8e882792c44ca1160f48",
+      "assets/privateRoom-DAXhJkF0.js": "bac659c8c7187cd2f4249bc29f606a99f0d13002cdc90b27e9d2eea6cf5e2198",
+      "assets/Proof-BTn8KldC.js": "40a570c3fa348e0c05f82a71deac6aa93679b10e04d875c904989b8853c5bb55",
+      "assets/receipt-Cbe9DC_o.js": "7157b6b059e2f497124fc2dee080f1ac5698ab8bf404993090fcebe965576df1",
+      "assets/refresh-cw-DPbBT-XU.js": "22b23da51f28b4b0c4aa04e40261a6bc07121bfdfbe0601e980df717cc935a7c",
+      "assets/transport-DVZxkvQd.js": "b8bfba5e855069ad196cb3ee40b0372697ca2419aed61aab53ae891e2a9309c8",
+      "index.html": "3f5c4b480c8b4f169b8ce3a3999b0e1773ab51968ce287ff51eabbbecb0ec897"
+    },
+    "unchangedParentAssets": 36
+  },
+  "limitations": [
+    "Mobile checks use Chromium emulation. No physical phone or native extension test.",
+    "Private signed picks are CLI-only. The browser has sealed practice and public replay."
+  ]
+}

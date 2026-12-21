@@ -18,7 +18,7 @@ A MagicBlock Ephemeral Rollup orders the signed decisions against a single deleg
 
 ## A judge can start without a wallet
 
-1. On [Practice](https://atharvdhiman.github.io/Mirage/arena/#/arena/practice), choose **Copy Flash**. At rank 9 the loss is $0.50. Choose **What if I chose Harbor?** to see the hypothetical $0.20 gain. Rematch to take the earlier slot.
+1. On [Practice](https://atharvdhiman.github.io/Mirage/arena/#/arena/practice), choose **Copy Flash**. At rank 9 the loss is $0.50. Choose **What if I chose Harbor?** to see the hypothetical $0.20 gain. Rematch to take the earlier slot. Compare your order with Pace using either score tile. A gain can still leave you behind, as the [Harbor replay](https://atharvdhiman.github.io/Mirage/arena/#/arena/replay/ninth-Harbor-early) shows.
 2. Open [Devnet proof](https://atharvdhiman.github.io/Mirage/arena/#/arena/proof). Read the two wallet addresses in each round. The buyer at rank 8 changes when arrival order reverses. Choose **Verify on chain** for a fresh history check. Verify one at a time if the public endpoint is busy.
 3. Choose **Watch replay**. Compare ranks, order costs, wallet totals and the scripted cohort. Inspect the Core owner and download the performance card. The receipt is the independently checkable record. A card is a summary.
 4. Open [Hidden picks](https://atharvdhiman.github.io/Mirage/arena/#/arena/sealed) → **Replay Devnet match** → **Verify on Devnet**. Compare the published pair with the timeout case. The pre-reveal access table records what three authenticated sessions saw during the test.

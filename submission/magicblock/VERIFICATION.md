@@ -1,12 +1,12 @@
 # Verification matrix · Mirage Arena
 
-Release frontend [1c319f6f](https://github.com/AtharvDhiman/Mirage/tree/1c319f6f7e6be0e0b740d559d89462c6903a0ce1) · [Pages 4d53a247](https://github.com/AtharvDhiman/Mirage/commit/4d53a2472ef9cfd785dc970830f4a93c9c9736dd) · [Test summary](../../evidence/arena/gameplay-qa.json) · [Initial release](../../evidence/arena/release.json) · [Network rechecks](../../evidence/arena/rechecks/)
+Release frontend [0bf2561d](https://github.com/AtharvDhiman/Mirage/tree/0bf2561d111abd4248b8356fe236a2277493a855) · [Pages 0d366438](https://github.com/AtharvDhiman/Mirage/commit/0d3664389ca0e514570e109774fbc8c16e8648ce) · [Latest gameplay checks](../../evidence/arena/second-playthrough.json) · [Previous signed race](../../evidence/arena/gameplay-qa.json) · [Initial release](../../evidence/arena/release.json) · [Network rechecks](../../evidence/arena/rechecks/)
 
 Paths are relative to the repository root. Public means observed on the signed-out GitHub Pages release. Devnet means real test transactions, funded only by valueless faucet tokens. Local includes simulated ledgers and deterministic fixtures. No production performance or independent human user count is claimed.
 
 | Feature | Implementation | Reproduce | Observed | Highest evidence |
 | --- | --- | --- | --- | --- |
-| Story, Lens, Casebook, Compare, Evidence and offline file | apps/web/src and vite.config.ts | npm run test:e2e | 53 passed including image intake, flipped sign, history and keyboard. All 36 earlier site hashes match. | Public and local |
+| Story, Lens, Casebook, Compare, Evidence and offline file | apps/web/src and vite.config.ts | npm run test:e2e | 53 passed including image intake, flipped sign, history and keyboard. All 36 earlier site hashes match. The separate Casebook swipe fix is in the source build only. | Public and local |
 | Fast practice and rematch | apps/web/src/arena/entry.tsx and view.tsx | tests/arena/flows.pw.ts | Offline after load, #9 −$0.50, rematch #8 +$0.50, alternate Harbor +$0.20 | Public |
 | Accessibility and motion | apps/web/src/arena/arena.css and view.tsx | npm run arena:e2e | Widths 360, 390, 768, 1440, touch, keyboard, reduced motion, no WebGL, focused axe checks | Local Chromium and public phone viewport |
 | Book math and conservation | packages/engine, packages/arena, solana/programs/mirage_arena/src/rules.rs | npm test and npm run arena:test:program | 26 earlier engine tests and 1,226 cross-runtime vectors including rank 10,000. Positive fee and incomplete-book variants remain simulator-only. | Local and MagicSVM |
@@ -31,7 +31,11 @@ Paths are relative to the repository root. Public means observed on the signed-o
 
 ## Interpreting the record
 
-The standard JS check ran type checking, lint, 106 unit tests, both builds, 53 legacy browser tests and 17 Arena browser tests. Rust separately passed 15 main tests and 3 private tests. The 1,226 comparison vectors are inputs to the Rust checks. Do not count them as additional test suites.
+An earlier run surfaced an intermittent missed tablet tap after a fast Casebook swipe. The isolated source build now handles horizontal turns without triggering browser fling handling. The unchanged 768 px touch test passed six consecutive runs. The original public site is outside the Arena deployment and still has its prior gesture code.
+
+The standard JS check ran type checking, lint, 106 unit tests, both builds, 53 legacy browser tests and 23 Arena browser tests. The unchanged programs previously passed 15 main Rust tests and 3 private tests. The 1,226 comparison vectors are inputs to the Rust checks. Do not count them as additional test suites.
+
+The latest playthrough checked all eight practice choices against both Pace and the downloaded receipt. In the [Harbor example](https://atharvdhiman.github.io/Mirage/arena/#/arena/replay/ninth-Harbor-early), earning 20 cents still puts you 30 cents behind Pace. The [Classic tie](https://atharvdhiman.github.io/Mirage/arena/#/arena/replay/classic-Flash-late) shows a loss for both players. Results survive refresh and browser Back restores the choice. Local room tests also covered an inactive seat and a reconnected Harbor player. The ranked test adapter used public addresses from the existing race to verify each player's view against the live account. The observer opened on the winner. This check required no new signatures.
 
 The [Flash and Harbor race](https://atharvdhiman.github.io/Mirage/arena/#/arena/watch/BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r) tested resuming a ready lobby after a public RPC rate limit. The two players signed five actions in the first run and six more to complete that same round. The [recheck](../../evidence/arena/rechecks/BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r.json) verified all references, account state and Core ownership. After publication a signed-out mobile viewport confirmed the collectible and its owner. The live site also passed all eight combinations of practice mode, arrival order and strategy. Re-importing a winning receipt selected the winner's row. A timed market replay showed both accepted sales in order and retained its rules on rematch.
 

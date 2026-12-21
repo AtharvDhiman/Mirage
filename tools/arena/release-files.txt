@@ -123,6 +123,7 @@ evidence/arena/rechecks/CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR.json
 evidence/arena/rechecks/Dt8PW59G9uQY4PryP71MiHJjDiqSZAKVkpveMgSjWb4n.json
 evidence/arena/rechecks/FGcJijgNCuWxFaRXn2TZqCE6sPZxN583dtgxmJcJdXJe.json
 evidence/arena/release.json
+evidence/arena/second-playthrough.json
 evidence/arena/ui-BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r-resume-1797843018708.json
 evidence/arena/ui-BcYdzGsiSNheak1XMvWKiqzLK2cZ7LtBCRqWoaj24o8r.json
 evidence/arena/ui-CijnPTHmephmNZ2sqPxJ1WEwJeFYkf4x2F9vmqUBoNpR-resume-1797839611973.json
@@ -204,6 +205,7 @@ tests/arena/lab-replay.pw.ts
 tests/arena/labs.test.ts
 tests/arena/modes.pw.ts
 tests/arena/network.test.ts
+tests/arena/ranked-review.pw.ts
 tests/arena/replay.pw.ts
 tests/casebook.spec.ts
 tests/depth.spec.ts
