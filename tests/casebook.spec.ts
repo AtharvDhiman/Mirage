@@ -71,7 +71,7 @@ test.describe('Casebook with reduced motion', () => {
     await expect(page.getByRole('navigation', { name: 'Casebook controls' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Mirage home' })).toHaveAttribute(
       'href',
-      '#/lens',
+      '#/mirage',
     )
     await expect(
       page.getByRole('img', { name: 'Group profit at 12 followers. Flash +$2.00, Harbor +$2.40' }),

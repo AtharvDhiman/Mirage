@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { createReadStream, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { basename } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { execFileSync } from 'node:child_process'
 let revision: string | null = null
@@ -14,6 +15,58 @@ try {
 } catch {
   /* source archive */
 }
+
+// Workers resolve their runtime, language data and WASM relative to this directory.
+// Serve the same closed list in development without rewriting their JavaScript.
+const readerAssets = new Map(
+  [
+    'tools/vision/vision-worker.mjs',
+    'node_modules/@huggingface/transformers/dist/transformers.min.js',
+    'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs',
+    'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm',
+    'node_modules/tesseract.js/dist/worker.min.js',
+    'node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js',
+    'node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
+    'node_modules/tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js',
+    'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+  ].map((source) => ['reader/' + basename(source), source] as const),
+)
+
+function readerNotices() {
+  const notice = (path: string) => readFileSync('node_modules/' + path, 'utf8').trim()
+  return [
+    '## Mirage Lens browser reader',
+    '### Apache License 2.0',
+    'Transformers.js, Tesseract.js, Tesseract.js Core and the Tesseract English trained data.',
+    'wasm-feature-detect — Copyright 2017 Google Inc.',
+    'idb-keyval — Copyright 2016, Jake Archibald.',
+    notice('@huggingface/transformers/LICENSE'),
+    '### MIT License',
+    'ONNX Runtime Web — Copyright (c) Microsoft Corporation. All rights reserved.',
+    '@tesseract.js-data/eng packaging by Balearica and jeromewu.',
+    'buffer — Copyright (c) Feross Aboukhadijeh, and other contributors.',
+    'bmp-js — Copyright (c) 2014 @丝刀口',
+    'zlib.js — Copyright (c) 2012 imaya',
+    'is-url and regenerator-runtime',
+    notice('regenerator-runtime/LICENSE'),
+    '### Tesseract.js bundled worker credits',
+    notice('tesseract.js/dist/worker.min.js.LICENSE.txt'),
+    // The prebuilt worker includes ieee754, but the npm package only ships its credit.
+    '### ieee754 (BSD-3-Clause)',
+    `Copyright 2008 Fair Oaks Labs, Inc.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.`,
+  ]
+}
+
 /** A second entry for judges who only have a browser. Embed all local assets and notices. */
 function standalone() {
   const read = (path: string) => readFileSync('dist/' + path, 'utf8')
@@ -52,6 +105,39 @@ export default defineConfig({
   base: './',
   plugins: [
     react(),
+    {
+      name: 'mirage-reader',
+      configureServer(server) {
+        server.middlewares.use((request, response, next) => {
+          const path = request.url?.split('?', 1)[0]
+          if (!path?.startsWith('/reader/')) return next()
+          const source = readerAssets.get(path.slice(1))
+          if (!source) {
+            response.writeHead(404).end()
+            return
+          }
+          if (request.method !== 'GET' && request.method !== 'HEAD') {
+            response.writeHead(405, { Allow: 'GET, HEAD' }).end()
+            return
+          }
+          const mime = source.endsWith('.wasm')
+            ? 'application/wasm'
+            : source.endsWith('.gz')
+              ? 'application/gzip'
+              : 'text/javascript; charset=utf-8'
+          response.setHeader('Content-Type', mime)
+          response.setHeader('Content-Length', statSync(source).size)
+          response.setHeader('Cache-Control', 'no-cache')
+          if (request.method === 'HEAD') response.end()
+          else createReadStream(source).on('error', next).pipe(response)
+        })
+      },
+      generateBundle() {
+        for (const [fileName, source] of readerAssets) {
+          this.emitFile({ type: 'asset', fileName, source: readFileSync(source) })
+        }
+      },
+    },
     { name: 'mirage-offline', apply: 'build', closeBundle: standalone },
     {
       name: 'mirage-notices',
@@ -74,6 +160,7 @@ export default defineConfig({
             'node_modules/lenis/LICENSE',
           ]
             .map((path) => readFileSync(path, 'utf8'))
+            .concat(readerNotices())
             .join('\n\n'),
         })
       },

@@ -119,10 +119,8 @@ test('complete signed-out judge journey, shared view, fee and calibration', asyn
   await expect(page.getByRole('status')).toContainText('Replay matches')
   await context.setOffline(false)
   await nav(page, 'Mirage home')
-  await expect(page.locator('.mirage-lens')).toBeVisible()
-  await page.getByRole('link', {name:'Story',exact:true}).click()
   await expect(page).toHaveURL(/#\/mirage$/)
-  await page.getByRole('link', {name: 'Open app',exact:true}).click()
+  await page.getByRole('link', { name: 'Open app', exact: true }).click()
   await expect(input(page)).toHaveValue('1')
 })
 

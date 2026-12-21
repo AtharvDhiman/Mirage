@@ -1,5 +1,5 @@
 export type LensReport = {
-  source: 'local' | 'example' | 'manual'
+  source: 'browser' | 'webgpu' | 'local' | 'example' | 'manual'
   raw: string
   warnings: string[]
   verdict: string
@@ -8,9 +8,18 @@ export type LensReport = {
 }
 
 const sources = {
+  browser: 'Browser OCR',
+  webgpu: 'Browser WebGPU reading',
   local: 'Local model reading',
   example: 'Recorded example',
   manual: 'Manual entry',
+}
+
+const visionSources = {
+  local: 'Processed on the local desktop reader.',
+  example: 'Saved answer from an example card.',
+  webgpu:
+    'Processed in this browser using WebGPU and the independent cynthiateeters/VisionPsy2-850M-ONNX conversion (q4f16/fp16).',
 }
 
 // Data from the reader, including unstructured replies, is always inert text.
@@ -72,8 +81,28 @@ const styles = `
     tr,li,footer,header{break-inside:avoid}td,th{padding:.45em .3em}
   }`
 
+function readerEvidence({ source, raw }: LensReport) {
+  if (source === 'manual') return ''
+  // Full-page OCR can capture unrelated personal details outside the card.
+  // Keep only the extracted fields in the exported comparison.
+  if (source === 'browser')
+    return `<section>
+      <h2>Browser reading</h2>
+      <p><strong>Tesseract.js · English LSTM</strong> read the screenshot on this device in the browser.</p>
+      <p>The OCR column shows the extracted fields. The export omits the full screenshot text for privacy.</p>
+    </section>`
+  return `<section>
+      <h2>Model evidence</h2>
+      <p><strong>QVAC VisionPsy2-850M</strong> · ${visionSources[source]}</p>
+      <p><strong>Prompt</strong> · Transcribe the scoreboard. Return only a JSON object with keys strategy (name), net (signed dollar amount including the sign), filled (integer), total (total followers as an integer). Use null for any hidden or unreadable value. Do not guess.</p>
+      <h2>Original model answer</h2>
+      <pre>${text(raw) || 'Empty response'}</pre>
+    </section>`
+}
+
 export function renderReport(data: LensReport): string {
   const model = data.source !== 'manual'
+  const column = data.source === 'browser' ? 'OCR' : 'Model'
   const date = new Date(data.generatedAt)
   const stamp = Number.isFinite(date.getTime()) ? date.toISOString() : ''
   const time = stamp
@@ -85,15 +114,6 @@ export function renderReport(data: LensReport): string {
     : 'The reviewer entered these figures directly. No model ran.'
   const notes = data.warnings.length
     ? `<section><h2>Review notes</h2><ul>${data.warnings.map((w) => '<li>' + text(w) + '</li>').join('')}</ul></section>`
-    : ''
-  const evidence = model
-    ? `<section>
-      <h2>Model evidence</h2>
-      <p><strong>QVAC VisionPsy2-850M</strong> · ${data.source === 'example' ? 'Saved answer from an example card.' : 'Processed on the local reader.'}</p>
-      <p><strong>Prompt</strong> · Transcribe the scoreboard. Return only a JSON object with keys strategy (name), net (signed dollar amount including the sign), filled (integer), total (total followers as an integer). Use null for any hidden or unreadable value. Do not guess.</p>
-      <h2>Original model answer</h2>
-      <pre>${text(data.raw) || 'Empty response'}</pre>
-    </section>`
     : ''
   return `<!doctype html>
 <html lang="en"><head>
@@ -109,12 +129,12 @@ export function renderReport(data: LensReport): string {
   <p class="muted">${review}</p>
   <h2 id="figures">Review and replay</h2>
   <table aria-labelledby="figures">
-    <thead><tr><th scope="col">Field</th>${model ? '<th scope="col">Model</th>' : ''}<th scope="col">Reviewed</th><th scope="col">Replay</th><th scope="col">Check</th></tr></thead>
+    <thead><tr><th scope="col">Field</th>${model ? '<th scope="col">' + column + '</th>' : ''}<th scope="col">Reviewed</th><th scope="col">Replay</th><th scope="col">Check</th></tr></thead>
     <tbody>${data.rows.map((row) => renderRow(row, model)).join('')}</tbody>
   </table>
-  <p class="note muted">Strategy and followers set the replay inputs. Mirage compares the reviewed group net and filled orders against its original simulation. A dash means unavailable or inapplicable.</p>
+  <p class="note muted">Mirage runs the simulation with the reviewed strategy and follower count. It compares the reviewed group net and filled orders with the replay results. A dash means unavailable or inapplicable.</p>
   ${notes}
-  ${evidence}
+  ${readerEvidence(data)}
   <section><h2>Scope</h2><p>This check covers fictional Flash and Harbor scorecards. A match cannot establish image authenticity, confirm a real trade or predict returns.</p></section>
   <footer><span>Mirage Lens · Local export</span><span>Source image and file name excluded</span></footer>
 </main></body></html>`

@@ -34,10 +34,9 @@ import { useDepth } from './depth'
 import './depth.css'
 import { Story } from './story/Story'
 import { Lens } from './lens/Lens'
-const experience = (): 'Lens' | null =>
-  ['', '#/', '#/lens'].includes(location.hash) ? 'Lens' : null
+const experience = (): 'Lens' | null => (location.hash === '#/lens' ? 'Lens' : null)
 
-const isStory = () => ['#/mirage', '#/northline'].includes(location.hash)
+const isStory = () => ['', '#/', '#/mirage', '#/northline'].includes(location.hash)
 
 function App() {
   const [extra, setExtra] = useState(experience)
@@ -171,7 +170,7 @@ function App() {
       <div className="scroll-line" aria-hidden="true" />
       <header>
         <div className="shell top">
-          <a href="#/lens" className="brand" aria-label="Mirage home">
+          <a href="#/mirage" className="brand" aria-label="Mirage home">
             <img src="./mirage.svg" alt="" />
             Mirage
           </a>

@@ -137,7 +137,7 @@ html:has(.mirage-story) {
   position: absolute;
   top: 2.85rem;
   left: 15rem;
-  right: 13rem;
+  right: calc(var(--ms-side) + 28rem);
   height: 1px;
   background: linear-gradient(to right, #eeeff200, #eeeff259 12% 88%, #eeeff21a);
 }
@@ -160,17 +160,9 @@ html:has(.mirage-story) {
   opacity: 0.85;
   text-transform: uppercase;
 }
-.mirage-story .ms-overlay a.ms-mirage {
-  position: absolute;
-  top: var(--ms-top);
-  right: calc(var(--ms-side) + 3.6rem);
-  font-size: 0.88rem;
-  line-height: 2.4rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-}
 .mirage-story .ms-nav button::after,
 .mirage-story .ms-round::after,
+.mirage-story .ms-open-lens::after,
 .mirage-story .ms-mirage::after {
   position: absolute;
   inset: -0.56rem;
@@ -1030,37 +1022,43 @@ html:has(.mirage-story) {
 }
 .mirage-story .ms-labs {
   position: absolute;
-  right: calc(var(--ms-side) + 11.5rem);
+  right: calc(var(--ms-side) + 4rem);
   top: var(--ms-top);
   display: flex;
-  gap: 1.75rem;
+  align-items: center;
+  gap: 1.5rem;
   font:
     500 0.88rem/2.4rem 'Exo 2 Variable',
     sans-serif;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.mirage-story .ms-rule {
-  right: calc(var(--ms-side) + 21.5rem);
+.mirage-story .ms-overlay a.ms-open-lens {
+  position: relative;
+  padding-inline: 1.1rem;
+  border-radius: 2rem;
+  border: 1px solid #c5deed99;
+  background: #1b242ba6;
+  color: #d9effb;
 }
-.mirage-story .ms-labs a:first-child {
-  color: #f6caaa;
+.mirage-story .ms-overlay a.ms-open-lens:is(:hover, :focus-visible) {
+  color: var(--ms-dark);
+  background: #c5deed;
+  text-shadow: none;
 }
-.mirage-story .ms-labs a:last-child {
-  color: #c5deed;
+.mirage-story .ms-open-lens span:last-child {
+  display: none;
 }
-.mirage-story .ms-labs a:hover {
-  color: white;
-}
-@media (max-width: 480px) {
-  .mirage-story .ms-labs {
-    top: 4.9rem;
-    right: var(--ms-side);
-    gap: 1.4rem;
+@media (max-width: 560px) {
+  .mirage-story .ms-open-lens span:first-child {
+    display: none;
+  }
+  .mirage-story .ms-open-lens span:last-child {
+    display: inline;
   }
 }
-@media (max-height: 415px) and (max-width: 480px) {
-  .mirage-story .ms-labs {
+@media (max-width: 359px) {
+  .mirage-story .ms-overlay a.ms-mirage {
     display: none;
   }
 }

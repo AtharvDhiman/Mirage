@@ -458,7 +458,7 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
             className="ms-logo"
             aria-label="Mirage home"
             type="button"
-            onClick={() => {location.hash = '/lens'}}
+            onClick={() => jump(0)}
           >
             <img src="./mirage.svg" alt="" />
             <span>Mirage</span>
@@ -468,11 +468,18 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
             {links}
           </nav>
           <div className="ms-labs">
-            <a href="#/lens">Lens</a>
+            <a className="ms-mirage" href="#/compare" aria-label="Open app">
+              Open app ↗
+            </a>
+            <a
+              className="ms-open-lens"
+              href="#/lens"
+              aria-label="Analyse screenshot with Mirage Lens"
+            >
+              <span>Analyse screenshot</span>
+              <span>Lens ↗</span>
+            </a>
           </div>
-          <a className="ms-mirage" href="#/compare" aria-label="Open app">
-            Open app ↗
-          </a>
           <button
             ref={menuButton}
             type="button"
@@ -520,8 +527,8 @@ export function Overlay({ ref, onNavigate, onMenu, still }: Props) {
                 Who gets filled?
               </h1>
               <div className="ms-actions">
-                <a className="ms-primary" href={report(1)}>
-                  Start replay <span aria-hidden="true">↗</span>
+                <a className="ms-primary" href="#/lens">
+                  Analyse screenshot <span aria-hidden="true">↗</span>
                 </a>
               </div>
             </div>

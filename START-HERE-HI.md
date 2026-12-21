@@ -1,6 +1,14 @@
 # Mirage Lens kaise chalayein
 
-[Mirage Lens kholiye](https://atharvdhiman.github.io/Mirage/). Ye Flash aur Harbor ke kalpanik scorecard ko simulator ke hisaab se milata hai. Iske liye wallet, API key, payment ya testnet ki zaroorat nahi hai.
+[Mirage ke 3D homepage](https://atharvdhiman.github.io/Mirage/) par **Analyse screenshot** dabaiye ya [seedha Lens kholiye](https://atharvdhiman.github.io/Mirage/#/lens). Ye Flash aur Harbor ke kalpanik scorecard ko simulator ke hisaab se milata hai. Website par launcher, wallet, API key ya payment ki zaroorat nahi hai.
+
+## Apni screenshot
+
+1. **Choose image** se PNG ya JPEG chuniye. Aap screenshot seedha paste ya drag bhi kar sakte hain. File 4 MiB aur tasveer 8 megapixels tak ho sakti hai. Pehle personal details aur keys hata dijiye.
+2. Tesseract.js 7 aapke browser mein English text apne aap padhta hai. Flash ya Harbor scorecard par Lens strategy, followers, plus ya minus ke saath rakam aur kitne orders poore hue, ye bharne ki koshish karta hai. Doosri tasveeron mein jo text aur numbers milte hain, unka saar dikhta hai.
+3. Agar scorecard ki jagah sirf text dikhe toh **Review as a scorecard** dabaiye. Tasveer se har value milaiye. Galti sudhariye aur jo saaf na dikhe use khaali chhodiye. Checkbox dikhe toh review confirm kijiye. Phir **Compare with replay** dabaiye. Simulator aapke check kiye hue aankdon ka istemaal karega.
+
+WebGPU support ho toh **VisionPsy2** kholkar **Run VisionPsy2 on this device** bhi daba sakte hain. Pehli baar Hugging Face se lagbhag 810 MB ka model aur site se 28 MB ki files download hoti hain. Nayi reading purane edits hata deti hai. Dono tareekon mein tasveer aapke device par hi padhi jaati hai. Sirf English text padhne ke liye itna bada download zaroori nahi hai.
 
 ## Ek minute mein demo
 
@@ -12,12 +20,12 @@
 
 Ye comparison sirf simulation ka hisaab check karta hai. Isse screenshot ka asli hona saabit nahi hota.
 
-## Apni screenshot
+## Offline aur desktop ke vikalp
 
-- **Public site ya offline file.** Saat examples mein model ke pehle se save kiye gaye jawab hain. Apna Flash ya Harbor scorecard **Choose image** se kholiye aur values khud bhariye. Image aapke browser mein rehti hai. PNG ya JPEG ka size 4 MiB aur 8 megapixels tak hona chahiye.
+- **Offline file.** Saat examples mein desktop VisionPsy2 ke pehle se save kiye gaye jawab hain. `dist/Mirage.html` mein nayi tasveer ke liye values khud bhariye.
 - **Local AI.** Pehli baar [VisionPsy2 setup](tools/vision/README.md) mein model download tak ke steps poore kijiye. Server shuru karne ke liye Windows par `Start-Lens.cmd` double-click kijiye. [Local Lens](http://127.0.0.1:4189/#/lens) mein **Choose image** aur phir **Read image** dabaiye. Model isi computer par chalega. Pehli reading mein thoda waqt lag sakta hai. Server band karne ke liye terminal mein Ctrl+C dabaiye.
 
-Sirf aisi tasveerein use kijiye jinhe share karne ka haq aapke paas hai. Personal details aur keys hata dijiye. Report share karne se pehle raw text bhi padh lijiye.
+Sirf aisi tasveerein use kijiye jinhe share karne ka haq aapke paas hai. Browser OCR ki report mein poora text save nahi hota. VisionPsy2 ki report share karne se pehle model ka jawab padh lijiye.
 
 ## Windows par website ka build
 
@@ -30,7 +38,7 @@ npm.cmd run build
 npm.cmd run demo
 ```
 
-[Local demo](http://127.0.0.1:5173/) kholiye. Agar terminal doosra port dikhaye toh wahi use kijiye. Offline demo ke liye `dist/Mirage.html` double-click kijiye. Dono mein Lens sabse pehle khulta hai. Nayi tasveer model se padhwane ke liye upar bataya gaya local AI server chalaiye.
+[Local demo](http://127.0.0.1:5173/) kholiye. Agar terminal doosra port dikhaye toh wahi use kijiye. Offline demo ke liye `dist/Mirage.html` double-click kijiye. Dono mein pehle 3D homepage khulta hai. **Analyse screenshot** dabane par Lens khulega.
 
 ## DoraHacks ki taiyari
 
@@ -40,7 +48,7 @@ npm.cmd run demo
 
 Lens se [Story](https://atharvdhiman.github.io/Mirage/#/mirage) ya seedha [Compare](https://atharvdhiman.github.io/Mirage/#/compare) kholiye. Story mein scroll karte waqt aankdon par click karne se Compare mein utne hi followers ka hisaab khulega.
 
-1. **The signal** mein ek follower se shuru kijiye. **Start replay** ya **Open app** se seedha Compare khulta hai.
+1. **The signal** mein ek follower se shuru kijiye. **Menu → Compare** se seedha Compare khulta hai.
 2. **Order book** mein daayein ya baayein drag karke price levels ghumaiye. Flash ke pehle aath log $100 par kharidte hain. Agle baarah ko $101 dene padte hain.
 3. **Crossover** mein 12 followers par Harbor aage nikalta hai. **Replay rank 9** se pehle nau logon ka hisaab dekhiye. Flash mein pehla nuksaan nauve follower ko hua.
 4. **The crowd** mein 100 mein se sirf 20 Flash orders poore hote hain. **Compare all 100** ya aakhir mein **Open replay** se sabhi 100 ka result dekhiye.

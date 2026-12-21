@@ -34,8 +34,8 @@ test('all three images and their recorded answers work from the standalone file'
   await expect(page).toHaveURL(/compare.*n=12&bot=Flash/)
 })
 
-test('Lens is home, compares seven scorecards and exports a printable report', async ({ page }) => {
-  await page.goto('/')
+test('Lens compares seven scorecards and exports a printable report', async ({ page }) => {
+  await page.goto('/#/lens')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mirage Lens')
   const example = page.getByLabel('Example scoreboard')
   await expect(example.locator('option')).toHaveCount(7)
@@ -77,8 +77,9 @@ test('public manual uploads stay in the browser and cannot inherit an example an
   page.on('request', (r) => {
     if (r.method() !== 'GET') requests.push(r.url())
   })
+  await page.route('**/reader/worker.min.js', (route) => route.abort())
   await page.setViewportSize({ width: 320, height: 700 })
-  await page.goto('/')
+  await page.goto('/#/lens')
   await page.locator('input[type=file]').setInputFiles('tools/vision/examples/blurred.png')
   await expect(page.getByText('Check image quality')).toBeVisible()
   await expect(page.getByLabel('Group net (USD)')).toHaveValue('')
@@ -107,4 +108,108 @@ test('Lens review and results pass axe WCAG A and AA checks', async ({ page }) =
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()
   expect(audit.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([])
+})
+
+test('browser AI reads new pixels automatically with same-origin assets and no image transfer', async ({
+  page,
+}) => {
+  await page.goto('/#/lens')
+  const requests: string[] = []
+  const reader: string[] = []
+  page.on('request', (r) => {
+    const u = new URL(r.url())
+    if (u.protocol === 'blob:' || u.protocol === 'data:') return
+    if (r.method() !== 'GET' || u.origin !== new URL(page.url()).origin || u.search)
+      requests.push(r.url())
+    if (u.pathname.includes('/reader/')) reader.push(u.pathname)
+  })
+  const file = page.locator('input[type=file]')
+  await file.setInputFiles('tools/vision/examples/flash.png')
+  await expect(page.getByText('4 of 4 fields read')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('#ml-net')).toHaveValue('-2.00')
+  await expect(page.locator('#ml-total')).toHaveValue('100')
+  await page.getByText('Compare with replay').click()
+  await expect(page.locator('#ml-verdict')).toHaveText('Both figures match')
+  const event = page.waitForEvent('download')
+  await page.getByText('Download report').click()
+  const html = await readFile(await (await event).path(), 'utf8')
+  expect(html).toContain('Browser OCR')
+  expect(html).not.toContain('Synthetic replay\nStrategy')
+  await page.setViewportSize({ width: 375, height: 800 })
+  const pixels = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 620
+    canvas.height = 360
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = 'white'
+    ctx.fillRect(0, 0, 620, 360)
+    ctx.fillStyle = 'black'
+    ctx.font = 'bold 32px Arial'
+    ;['Strategy Harbor', 'Total followers 63', 'Group net +$12.60', 'Filled 63'].forEach(
+      (label, i) => ctx.fillText(label, 40, 65 + i * 75),
+    )
+    return canvas.toDataURL('image/jpeg', 0.94).split(',')[1]
+  })
+  await file.setInputFiles({
+    name: 'flash.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from(pixels, 'base64'),
+  })
+  await expect(page.locator('#ml-total')).toHaveValue('63', { timeout: 15000 })
+  await expect(page.locator('#ml-strategy')).toHaveValue('Harbor')
+  await expect(page.locator('#ml-net')).toHaveValue('+12.60')
+  await expect(page.locator('#ml-filled')).toHaveValue('63')
+  await expect(page.locator('#ml-verdict')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+  expect(reader).toContain('/reader/eng.traineddata.gz')
+  expect(reader.some((x) => x.includes('transformers') || x.includes('vision-worker'))).toBe(false)
+  expect(requests).toEqual([])
+})
+
+test('paste reads a general screenshot, shows the extracted figures and leaves replay optional', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.goto('/#/lens')
+  await page.locator('.ml-image img').waitFor()
+  await page.evaluate(async () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 600
+    canvas.height = 300
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = 'black'
+    ctx.fillRect(0, 0, 600, 300)
+    ctx.fillStyle = 'white'
+    ctx.font = '36px Arial'
+    ctx.fillText('Order summary', 50, 70)
+    ctx.fillText('Total $25.00', 50, 150)
+    ctx.fillText('Discount 15%', 50, 230)
+    const data = new DataTransfer()
+    const image = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!)))
+    data.items.add(new File([image], 'order.png', { type: 'image/png' }))
+    window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data }))
+  })
+  await expect(page.locator('.ml-insights')).toContainText('25.00', { timeout: 15000 })
+  await expect(page.locator('.ml-insights')).toContainText('15%')
+  await expect(page.locator('#ml-strategy')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.getByText('Review as a scorecard').click()
+  await expect(page.locator('#ml-total')).toHaveValue('')
+})
+
+test('stopping a scan and switching images cannot overwrite a recorded answer', async ({
+  page,
+}) => {
+  await page.goto('/#/lens')
+  await page.route('**/reader/worker.min.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    await route.continue()
+  })
+  await page.locator('input[type=file]').setInputFiles('tools/vision/examples/ticket.png')
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(page.getByText('Enter the figures')).toBeVisible()
+  await page.getByText('Read again').click()
+  await page.getByLabel('Example scoreboard').selectOption('1')
+  await expect(page.locator('#ml-net')).toHaveValue('+8.00')
+  await expect(page.locator('.ml-running')).toHaveCount(0)
 })

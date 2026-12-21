@@ -1,13 +1,14 @@
 # Run and publish Mirage Lens
 
-**[Open Mirage Lens](https://atharvdhiman.github.io/Mirage/)** at the root or `#/lens`. [Source](https://github.com/AtharvDhiman/Mirage/tree/codex/source) lives on `codex/source`. GitHub Pages serves a static build from [main](https://github.com/AtharvDhiman/Mirage/tree/main). Reviewing a fictional scorecard needs no payment, wallet or developer key.
+The [Mirage homepage](https://atharvdhiman.github.io/Mirage/) opens the 3D story. Choose **Analyse screenshot** or go straight to [Lens at `#/lens`](https://atharvdhiman.github.io/Mirage/#/lens). [Source](https://github.com/AtharvDhiman/Mirage/tree/codex/source) lives on `codex/source`. GitHub Pages serves a static build from [main](https://github.com/AtharvDhiman/Mirage/tree/main). Reviewing a fictional scorecard needs no launcher, payment, wallet or developer key.
 
 ## Choose how to run Lens
 
 | Viewer | What it can do |
 | --- | --- |
-| Public site or `npm run demo` | Review seven saved VisionPsy2 answers. Choose a PNG or JPEG and enter the figures manually in the browser. |
-| Standalone file | Run `npm run build` and open `dist/Mirage.html`. The build embeds the cards, recorded answers, simulation, fonts, notices and 3D scenes for offline use. |
+| Public site or `npm run demo` | Choose a PNG or JPEG up to 4 MiB and 8 megapixels. Self-hosted Tesseract.js 7 automatically reads English text on-device. Review the proposed Flash or Harbor figures, or inspect a summary of text and numbers on other images. |
+| Optional [browser VisionPsy2](../tools/vision/README.md#choose-a-reading-mode) | On a compatible WebGPU device, select VisionPsy2 to download about 810 MB of weights from Hugging Face and run the independent ONNX conversion in the browser. |
+| Standalone file | Run `npm run build` and open `dist/Mirage.html`. Review seven recorded answers or enter figures manually for a new image. The simulation, fonts, notices and 3D scenes work offline. |
 | [Local model](../tools/vision/README.md) | After installing the reader and downloading the pinned weights, run `Start-Lens.cmd` on Windows or follow the reader guide. On [port 4189](http://127.0.0.1:4189/#/lens), choose an image and select **Read image** to run VisionPsy2 on this machine. |
 
 Check each field against the image before comparing it with the simulation. A quality warning prompts you to review the figures and clear unreadable values. **Download report** saves a printable HTML record. Review the model text and corrections before sharing it. **Open this comparison** leads to the replay with the selected strategy and follower count.
@@ -64,9 +65,9 @@ The dry run compiles the pinned Solidity compiler locally, deploys controlled te
 ## GitHub Pages release
 
 1. Run `npm run check` on the source revision. Check the generated `dist/index.html`, hashed assets, notices and standalone viewer. Verify the recorded examples work with networking disabled. The app uses hash routes and relative asset paths.
-2. In a separate checkout of `main`, stage the generated `index.html`, `assets/`, `mirage.svg`, `Inter-LICENSE.txt`, `Manrope-LICENSE.txt`, `NOTICES.md` and an empty `.nojekyll`. Retain previous hashed JavaScript and CSS until cached pages have expired.
+2. In a separate checkout of `main`, stage the generated `index.html`, `assets/`, `reader/`, `mirage.svg`, `Inter-LICENSE.txt`, `Manrope-LICENSE.txt`, `NOTICES.md` and an empty `.nojekyll`. Keep the complete `reader/` folder beside `index.html` so workers can find the runtimes and English data. Retain previous hashed JavaScript and CSS until cached pages have expired.
 3. For an authorized release, push the reviewed changes to `main`, then check the [Pages build](https://github.com/AtharvDhiman/Mirage/actions) and compare published files with staged hashes. Keep the previous working revision for rollback.
-4. Visit the public URL signed out at desktop and phone widths. Check all seven examples, a manual review, a sign mismatch and an unreadable field. Save a report and open it offline. Visit Story and Compare, open Casebook, refresh each route and return to Lens. Verify that new images stay in the browser on the public site. Record the actual revision, time and results.
+4. Visit the public URL signed out at desktop and phone widths. Follow **Analyse screenshot** from the homepage and refresh `#/lens`. Run the [browser reading checks](VERIFICATION.md#browser-readers) with fresh files. Check the seven recorded examples, manual review, a sign mismatch and an unreadable field. Save a report and open it offline. Visit Compare, open Casebook, refresh each route and return to Lens. Record the actual revision, time and results.
 5. Save the final submitted revision, video and access links together. Recheck the [event brief](RULES.md) when submitting.
 
 ## Previous releases

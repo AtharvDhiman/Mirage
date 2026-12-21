@@ -2,13 +2,23 @@
 
 **Can a shared scorecard be reproduced?** Lens checks fictional Flash and Harbor screenshots against an independent order-book simulation. A $2.00 gain on a screenshot can turn into a $2.00 loss when you run the same strategy and crowd size.
 
-[Try Lens](https://atharvdhiman.github.io/Mirage/) · [Run VisionPsy2 locally](tools/vision/README.md) · [Seven measured examples](tools/vision/RESULTS.md) · [DoraHacks draft](submission/DORAHACKS.md) · [Submission status](submission/READINESS.md)
+[Mirage home](https://atharvdhiman.github.io/Mirage/) · [Try Lens](https://atharvdhiman.github.io/Mirage/#/lens) · [Reading modes](tools/vision/README.md) · [Seven measured examples](tools/vision/RESULTS.md) · [DoraHacks draft](submission/DORAHACKS.md) · [Submission status](submission/READINESS.md)
+
+## Check your own screenshot
+
+1. On the 3D homepage, select **Analyse screenshot**. In Lens, choose, drop or paste a PNG or JPEG up to 4 MiB and 8 megapixels. The public site needs no launcher, account, API key, payment or wallet.
+2. Lens automatically reads English text on your device using Tesseract.js 7. It suggests fields for Flash and Harbor scorecards. Other screenshots get a summary of detected text and numbers.
+3. Check the strategy, follower count, signed group net and filled orders against the image. Correct mistakes and leave unreadable values blank. Confirm your review if prompted and choose **Compare with replay**. A match only indicates agreement with this simulation.
+
+For a second reading on a compatible WebGPU device, expand **VisionPsy2** and choose **Run VisionPsy2 on this device**. First use downloads about 810 MB of model weights from Hugging Face plus 28 MB of runtime files. Both browser readers process the image on your device. [Desktop VisionPsy2](tools/vision/README.md#start-locally) is also available.
+
+## Try a recorded example
 
 1. Select **Flipped sign** and expand **Raw answer**. QVAC VisionPsy2-850M read the positive amount shown on the image.
 2. Choose **Compare with replay**. See which fields differ and compare the model output with your edits and the simulator.
 3. Try **Cropped amount**. Confirm what you can see and leave missing values blank. **Download report** gives you a printable HTML record without the screenshot or its filename.
 
-The public site and standalone file replay seven recorded model answers. Any new PNG or JPEG can be reviewed manually in your browser. For a fresh AI reading, follow the [local setup](tools/vision/README.md), then run **Start-Lens.cmd** on Windows. Select an image from disk and press **Read image**. No account, API key, paid service or wallet is needed. Use fictional scorecards. A match only indicates agreement with this simulation.
+The seven examples use saved answers from the desktop model. The [evaluation](tools/vision/RESULTS.md) covers those readings only. Reports identify the reader and your corrections. Browser OCR reports omit the full screenshot text for privacy. Check any model response for personal details before sharing.
 
 ## Behind the comparison
 
@@ -22,13 +32,13 @@ The simulation follows the crowd after the cheapest offers disappear. It gives e
 
 The default branch, [`codex/source`](https://github.com/AtharvDhiman/Mirage/tree/codex/source), contains the full project. GitHub Pages serves the [compiled site on `main`](https://github.com/AtharvDhiman/Mirage/tree/main). Pushing changes to the source branch leaves the live site in place.
 
-For offline use, [build the project](#run-from-source) and double-click `dist/Mirage.html`. The viewer works without an account, API key or wallet.
+For offline use, [build the project](#run-from-source) and double-click `dist/Mirage.html`. Lens in the standalone file supports the seven recorded examples and manual review of new files. Use the hosted site for automatic screenshot reading.
 
 Open [Story](https://atharvdhiman.github.io/Mirage/#/mirage). Scroll through the four chapters or choose one from the menu. The readout shows how much Flash and Harbor earn or lose **as a group** at the current follower count. Click the readout to open **Compare** at that exact count. The figures come from the same synthetic replay in both views.
 
 | Chapter | What to try |
 | --- | --- |
-| The signal | Start with one follower. Flash earns $0.50 and Harbor earns $0.20. **Start replay** and **Open app** open this comparison. |
+| The signal | Start with one follower. Flash earns $0.50 and Harbor earns $0.20. Select the readout to open this comparison. |
 | Order book | Drag sideways to rotate the price levels. Flash has eight units at $100 and twelve more at $101. Harbor has sixty at $100. |
 | Crossover | At 12 followers Harbor takes the lead, earning $2.40 against Flash's $2.00. **Replay rank 9** opens the first nine orders, including Flash's first loss. |
 | The crowd | Look for the 20 Flash fills among 100 orders. **Compare all 100** and the closing **Open replay** button open that full group. |
@@ -37,8 +47,8 @@ The browser draws the scenes locally and uses Canvas 2D if WebGL 2 is unavailabl
 
 | View | Route |
 | --- | --- |
-| Mirage Lens (default at `/`) | [`#/lens`](http://127.0.0.1:5173/#/lens) |
-| Story | [`#/mirage`](http://127.0.0.1:5173/#/mirage) |
+| Story (3D homepage) | [`/`](http://127.0.0.1:5173/) or [`#/mirage`](http://127.0.0.1:5173/#/mirage) |
+| Mirage Lens | [`#/lens`](http://127.0.0.1:5173/#/lens) |
 | Signal casebook | [`#/casebook/07`](http://127.0.0.1:5173/#/casebook/07) |
 | Compare | [`#/compare`](http://127.0.0.1:5173/#/compare) |
 
@@ -58,7 +68,7 @@ In Story, choose **Menu → Casebook**. Each spread pairs a line chart with a ci
 
 ## Try the replay in a minute
 
-Choose **Start replay** in Story or go straight to [Compare on the local server](http://127.0.0.1:5173/#/compare).
+Choose **Menu → Compare** in Story or go straight to [Compare on the local server](http://127.0.0.1:5173/#/compare).
 
 1. With one follower, Flash gains $0.50 and Harbor gains $0.20. Press **Try 100 followers**. Flash now loses $2 while Harbor gains $8. Click **Jump to 12** to find the first reversal, then return to 100.
 2. Expand **Why did the winner change?** or select Flash's losses. Rank 9 pays $101 and sells at $100.50. Rank 21 misses the trade because the next offer is $102. Check the $101 limit.

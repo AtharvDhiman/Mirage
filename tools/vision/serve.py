@@ -190,7 +190,7 @@ if __name__ == "__main__":
     with Server(ADDRESS, Handler) as server:
         print(f"Mirage Lens on {ORIGIN}/  |  Ctrl+C to stop", flush=True)
         if args.open:
-            webbrowser.open(ORIGIN + "/")
+            webbrowser.open(ORIGIN + "/#/lens")
         try:
             server.serve_forever()
         except KeyboardInterrupt:

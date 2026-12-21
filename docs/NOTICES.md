@@ -6,9 +6,13 @@ Keep this document with the static web build and source archive. The application
 
 The production browser bundle uses the React runtime, Lucide icons, Zod, abitype, viem and @noble/hashes, plus Vite's module preload helper. The source archive contains the dependency manifest and lockfile. It excludes installed dependencies, browser binaries, compilers and tool caches. Two command-line utilities are also acknowledged below. See package-lock.json for exact transitive versions and each installed package's own notices for any further distribution of those packages.
 
+## Screenshot reading
+
+The hosted viewer uses Tesseract.js 7, tesseract.js-core and English trained data from `@tesseract.js-data/eng` for on-device text recognition. The optional WebGPU reader uses Transformers.js and ONNX Runtime Web. The seven saved example responses were generated with [QVAC VisionPsy2-850M](https://huggingface.co/qvac/VisionPsy2-850M/tree/f394118eec4441c9a3f3e282402778f550ca8241). The browser downloads the [independent ONNX conversion by cynthiateeters](https://huggingface.co/cynthiateeters/VisionPsy2-850M-ONNX/tree/5ad0e427c20c9bb6b4c082f582412e0cdc16665b) from Hugging Face on request. VisionPsy2 weights are distributed separately from the site.
+
 ## Rendering and scrolling
 
-Mirage generates the market scenes, casebook diagrams and dashboard animation in the browser. The optional sound uses Web Audio. The current build contains no external scene illustrations, model files, video clips or recorded soundtrack.
+Mirage generates the market scenes, casebook diagrams and dashboard animation in the browser. The optional sound uses Web Audio. The current build contains no external scene illustrations, 3D model files, video clips or recorded soundtrack.
 
 Three.js 0.160.0 renders the WebGL scenes. Lenis 1.1.13 handles scrolling. The build appends the Three.js and Lenis MIT notices from the installed packages.
 

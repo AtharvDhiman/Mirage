@@ -30,6 +30,24 @@ async function launch(page: Page, url: string) {
   await expect(page).toHaveTitle(/Mirage/)
 }
 
+for (const [url, width, height, entry] of [
+  ['/', 1440, 900, 'Analyse screenshot'],
+  ['/#/', 320, 568, 'Analyse screenshot with Mirage Lens'],
+] as const) {
+  test(`The homepage at ${width}px opens Lens directly from the story`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await launch(page, url)
+    for (const name of ['Analyse screenshot', 'Analyse screenshot with Mirage Lens']) {
+      await expect(page.getByRole('link', { name, exact: true })).toBeInViewport({ ratio: 1 })
+    }
+    await page.getByRole('link', { name: entry, exact: true }).click()
+    await expect(page).toHaveURL(/#\/lens$/)
+    await expect(page.locator('.mirage-lens')).toBeVisible()
+    await expect(page.locator('html')).not.toHaveClass(/\blenis\b/)
+  })
+}
+
 test('The Mirage story opens by its own route and lets a user rotate the book and enter Compare', async ({
   page,
 }) => {
@@ -81,7 +99,8 @@ test('Offline file has four chapters on a phone and offers opt-in audio and the 
   await page.getByRole('dialog').getByRole('link', { name: 'Casebook' }).click()
   await expect(page.getByRole('button', { name: 'Open replay' })).toBeVisible({ timeout: 9000 })
   await page.getByRole('link', { name: 'Mirage home' }).click()
-  await expect(page.locator('.mirage-lens')).toBeVisible()
+  await expect(main(page)).toHaveAttribute('data-ready', 'true', { timeout: 20000 })
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
 
 test('A lost graphics context can fall back to Canvas without losing the current chapter', async ({
@@ -100,7 +119,7 @@ test('A lost graphics context can fall back to Canvas without losing the current
   }
   await expect(canvas(page)).toHaveAttribute('data-renderer', 'canvas', { timeout: 9000 })
   expect(await page.evaluate(() => scrollY)).toBe(before)
-  await page.getByRole('navigation').getByRole('button', { name: 'The signal' }).click()
+  await page.getByRole('button', { name: 'Mirage home' }).click()
   await expect(main(page)).toHaveAttribute('data-view', '1')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })

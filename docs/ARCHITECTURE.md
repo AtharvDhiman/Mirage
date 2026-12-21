@@ -15,11 +15,19 @@ Local registry events ──→ ABI checks ──→ book copy ──→ shared 
 Synthetic history or permitted relay ──→ shock ──→ copied exit book ──→ badge decision
 ```
 
+## From a screenshot to a replay
+
+The homepage’s **Analyse screenshot** link opens [Lens](../apps/web/src/lens/Lens.tsx) at `#/lens`. On the hosted site, selecting a PNG or JPEG up to 4 MiB and 8 megapixels starts [English OCR](../apps/web/src/lens/ocr.ts). The build serves Tesseract.js 7, its LSTM engine and English data from `reader/`. The browser extracts candidate Flash or Harbor fields and can summarize other screenshots as text and numbers.
+
+The optional [WebGPU worker](../tools/vision/vision-worker.mjs) runs an independent ONNX conversion of VisionPsy2-850M. Selecting that reader starts the model download from Hugging Face on compatible devices. Both browser readers process pixels locally. The separate [desktop service](../tools/vision/README.md) accepts images on loopback for the Python checkpoint. The standalone HTML viewer offers saved examples and manual review.
+
+After the user reviews the fields, [comparison logic](../apps/web/src/lens/review.ts) runs the synthetic replay for the chosen strategy and follower count. The [report](../apps/web/src/lens/report.ts) labels the source and distinguishes extracted, reviewed and simulated values. It omits the image, filename and full OCR text. VisionPsy2 reports include the original model answer.
+
 ## From a scene to a replay
 
 [The benchmark](../apps/web/src/story/benchmark.ts) replays the Flash and Harbor `crossing` fixtures. For each crowd size from 1 to 100 it stores the two formatted group totals and a Compare link. The first losing Flash rank comes from individual fills. The crossover comes from the first crowd size at which Harbor's group net exceeds Flash's.
 
-[Scroll controls](../apps/web/src/story/scroll.ts) use Lenis to smooth wheel input once. On each GSAP tick the four camera paths, masks and captions read the same scroll position. The signal introduces one follower. Order book lets the user rotate the price levels. Crossover shows the change of leader at 12 and the first loss at rank 9. The crowd pulls back from one order to 100, of which Flash fills 20. The [HTML overlay](../apps/web/src/story/Overlay.tsx) maps scroll progress to a whole follower count and updates both the readout and its link together. Clicking the readout opens Compare at that count. A direct replay link in the chapter text uses a fixed count of 1, 9 or 100.
+[Scroll controls](../apps/web/src/story/scroll.ts) use Lenis to smooth wheel input once. On each GSAP tick the four camera paths, masks and captions read the same scroll position. The signal introduces one follower. Order book lets the user rotate the price levels. Crossover shows the change of leader at 12 and the first loss at rank 9. The crowd pulls back from one order to 100, of which Flash fills 20. The [HTML overlay](../apps/web/src/story/Overlay.tsx) maps scroll progress to a whole follower count and updates both the readout and its link together. Clicking the readout opens Compare at that count. The chapter links to rank 9 and the full crowd use fixed counts.
 
 [Three.js](../apps/web/src/story/renderer.ts) renders the [procedural geometry](../apps/web/src/story/market.ts) in WebGL 2. The [compositor](../apps/web/src/story/compositor.ts) blends the chapter transitions and applies pointer effects. A [Canvas 2D renderer](../apps/web/src/story/canvasStory.ts) draws the same sequence if WebGL 2 is unavailable or animation would need software emulation. Sustained slow frames reduce the WebGL pixel budget. The replay values and links are independent of the renderer.
 

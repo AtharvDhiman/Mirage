@@ -1,8 +1,22 @@
 # Mirage Lens verification
 
-The [VisionPsy2 evaluation](../tools/vision/RESULTS.md) records the inputs, model readings and independent comparisons. Follow the [reader instructions](../tools/vision/README.md) to run a fresh local measurement. The [static viewer](https://atharvdhiman.github.io/Mirage/) uses recorded outputs for its seven examples and manual entry for new images.
+The [desktop VisionPsy2 evaluation](../tools/vision/RESULTS.md) records seven inputs, saved readings and independent comparisons. Follow the [reader instructions](../tools/vision/README.md) to run a fresh measurement. Keep separate results for desktop VisionPsy2, browser OCR and browser WebGPU.
 
 For each release check the [browser workflow](../tests/labs.spec.ts) and [deployment checklist](DEPLOY.md#github-pages-release). Verify clean, flipped, masked, cropped and blurred inputs. Check that a reviewer can clear uncertain figures and that the downloaded report preserves their corrections alongside the original answer. A matching comparison checks the simulation’s figures only.
+
+## Browser readers
+
+On 21 December 2026, a local Chrome run using WebGPU on an AMD adapter read
+[`flash.png`](../tools/vision/examples/flash.png) with the pinned ONNX weights.
+The decoded object was `{"strategy":"Flash","net":"-2.00","filled":20,"total":100}`.
+All four fields agreed with the card. This was one browser check. The seven-card desktop
+evaluation uses a different runtime. Chrome reported insufficient cache space for part of
+the model, so later runs can need another download.
+
+1. From [home](https://atharvdhiman.github.io/Mirage/) choose **Analyse screenshot**. Refresh [Lens](https://atharvdhiman.github.io/Mirage/#/lens) and select a fresh English PNG or JPEG. Check that Tesseract.js starts automatically, its assets load from the site and the screenshot stays on-device. Test files beyond the 4 MiB and 8 megapixel limits separately.
+2. Try a Flash or Harbor card and an unrelated screenshot with text and numbers. Inspect the suggested fields or summary. Correct a count and confirm the review. Check that the simulation uses the reviewed count and that the downloaded OCR report omits unrelated text.
+3. Check that the page only requests VisionPsy2 weights after a user selects that option. With a compatible device and sufficient data allowance, run the pinned WebGPU model. Record device, browser, raw answer and outcome. If the model cannot run, record that limitation. Verify that manual review is still possible.
+4. Disconnect and open `dist/Mirage.html`. Test a recorded example and manual review of a new screenshot. Compare each report’s source label with the path actually used.
 
 ## Historical simulator evidence
 

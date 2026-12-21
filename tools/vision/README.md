@@ -1,13 +1,21 @@
-# Mirage Lens · local screenshot reader
+# Mirage Lens · screenshot readers
 
-Read a synthetic Mirage replay card on your computer. [QVAC VisionPsy2-850M](https://huggingface.co/qvac/VisionPsy2-850M#usage) sees only the image pixels and a short transcription instruction. Check the sign, amount and counts against the card before comparing with the deterministic replay. A matching result does not authenticate a screenshot or establish a real return.
+From the [Mirage homepage](https://atharvdhiman.github.io/Mirage/), select **Analyse screenshot** or [open Lens directly](https://atharvdhiman.github.io/Mirage/#/lens). The public site can read a screenshot on your device without installing Python, launching a server or entering an API key.
 
 ## Choose a reading mode
 
-- **[Public demo](https://atharvdhiman.github.io/Mirage/)** opens Lens directly. Seven examples use the [three baseline answers](results.json) and [four extra answers](challenge-results.json). Choose your own screenshot for manual entry. It stays in the browser.
-- **Local AI** runs the model on your computer. After setup, choose a file and select **Read image**. Built-in examples initially show saved answers. Select **Read example locally** to run the model on that exact image again.
+- **Browser OCR** starts automatically when you choose a PNG or JPEG on the public site. The file must fit both limits of 4 MiB and 8 megapixels. Tesseract.js 7 reads English text using its LSTM engine. Mirage serves the worker, WebAssembly and English data from the same site. Lens suggests fields for Flash and Harbor scorecards and summarizes visible text and numbers on other images.
+- **Browser VisionPsy2** starts when you expand **VisionPsy2** and select **Run VisionPsy2 on this device**. A new reading replaces edits. It needs WebGPU with half-precision support (`shader-f16`), enough device memory and a connection to download roughly 810 MB of weights from Hugging Face plus 28 MB of runtime files. The [worker](vision-worker.mjs) uses Transformers.js and an [independent ONNX conversion by cynthiateeters](https://huggingface.co/cynthiateeters/VisionPsy2-850M-ONNX/tree/5ad0e427c20c9bb6b4c082f582412e0cdc16665b) with q4f16 and fp16 components. The screenshot stays in the browser. If the device cannot load the model, use OCR or review the figures manually.
+- **Desktop VisionPsy2** uses the [QVAC VisionPsy2-850M checkpoint](https://huggingface.co/qvac/VisionPsy2-850M#usage) with Python. After [setup](#start-locally), choose a file and select **Read image**. Both VisionPsy2 paths use the [same transcription prompt](RESULTS.md#original-baseline--20-december-2026). Outputs may vary between runtimes.
+- **Recorded examples** show [three baseline answers](results.json) and [four additional answers](challenge-results.json) from the desktop reader. The standalone `dist/Mirage.html` supports these examples and manual review of new images offline.
 
-Use fictional examples and keep personal information out of screenshots. Lens supports Flash and Harbor with Mirage's original simulation settings.
+## Review a reading
+
+Use a tightly cropped, upright card without personal information. For OCR, keep labels such as **Strategy**, **Total followers**, **Group net** and **Filled** visible. The [parser](../../apps/web/src/lens/extraction.ts) expects the sign and two decimal places in the amount. If Lens shows only a text summary for your card, choose **Review as a scorecard**.
+
+Check the strategy, sign, amount and counts beside the image. Clear unreadable values and confirm your review when prompted. The simulation takes your reviewed strategy and follower count and checks the group net and fills against the original Mirage settings. A match cannot authenticate the image or establish a real return.
+
+**Download report** excludes the image and filename. Browser OCR reports show extracted fields and omit the full OCR text. VisionPsy2 reports include the decoded response, so check it before sharing.
 
 ## Start locally
 
@@ -24,7 +32,7 @@ uv pip install --python .tmp/vision/Scripts/python.exe -r tools/vision/requireme
 
 On Linux or macOS use `.tmp/vision/bin/python` in place of `.tmp/vision/Scripts/python.exe`. The reader automatically uses CUDA if the installed PyTorch build supports the GPU. Otherwise it uses CPU float32, which needs more RAM and can be slower. See the [recorded configuration](RESULTS.md) for the tested CUDA build.
 
-Open [Mirage Lens](http://127.0.0.1:4189/) and select a card from disk. On Windows, after the first setup and build, double-click [Start-Lens.cmd](../../Start-Lens.cmd) to launch the server and browser together. Run one server at a time. Allow time for the first read to load the checkpoint. Subsequent reads reuse the in-memory model. Stop the local server with Ctrl+C.
+Open [Mirage Lens](http://127.0.0.1:4189/#/lens) and select a card from disk. On Windows, after the first setup and build, double-click [Start-Lens.cmd](../../Start-Lens.cmd) to launch the server and browser together. Run one server at a time. Allow time for the first read to load the checkpoint. Subsequent reads reuse the in-memory model. Stop the local server with Ctrl+C.
 
 1. Choose [the flipped-sign card](examples/reversed.png) from disk and select **Read image**. Expand **Raw answer** to inspect the response. The screenshot claims a $2.00 gain, so keep the positive sign.
 2. Select **Compare with replay**. The simulation gives a $2.00 loss. The comparison highlights the mismatch and shows the original reading beside your reviewed figures.

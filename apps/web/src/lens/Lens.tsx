@@ -17,6 +17,8 @@ import {
   Github,
   FileSearch,
 } from 'lucide-react'
+import { browserRead } from './ocr'
+import { highlights, parseText, parseVision } from './extraction'
 import { examples } from './examples'
 import { Optics } from './Optics'
 import { downloadReport, type LensReport } from './report'
@@ -36,7 +38,8 @@ import './lens.css'
 
 const local = location.origin === 'http://127.0.0.1:4189'
 const repo = 'https://github.com/AtharvDhiman/Mirage/tree/codex/source'
-const setup = repo + '/tools/vision'
+const offline = location.protocol === 'file:'
+const browser = !local && !offline
 type Result = Extract<ReturnType<typeof assess>, { report: LensReport }>
 
 function Comparison({ result, edited }: { result: Result; edited: boolean }) {
@@ -124,6 +127,57 @@ function Comparison({ result, edited }: { result: Result; edited: boolean }) {
   )
 }
 
+function Screenshot({ raw, start }: { raw: string; start: () => void }) {
+  const { lines, details, amounts, rates } = highlights(raw)
+  return (
+    <section className="ml-review ml-insights">
+      <h2>
+        <span>02</span>Screenshot analysis
+      </h2>
+      <p role="status">
+        {lines.length
+          ? 'English text detected. Check the lines below against the original.'
+          : 'No clear English text found. Try a larger image or crop around the text.'}
+      </p>
+      {lines.length > 0 && (
+        <>
+          <div className="ml-metrics">
+            <div>
+              <strong>{lines.length}</strong>Text lines
+            </div>
+            <div>
+              <strong>{amounts}</strong>With currency
+            </div>
+            <div>
+              <strong>{rates}</strong>With %
+            </div>
+          </div>
+          {details.length > 0 && (
+            <ul>
+              {details.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+          <details open={!details.length}>
+            <summary>
+              Extracted text <ChevronDown />
+            </summary>
+            <pre>{raw}</pre>
+          </details>
+        </>
+      )}
+      <div className="ml-note">
+        Replay needs a Flash or Harbor scorecard with a follower count. Crop to one card or enter
+        its figures.
+      </div>
+      <button className="ml-repeat" onClick={start}>
+        Review as a scorecard <ArrowRight />
+      </button>
+    </section>
+  )
+}
+
 function Review({ reading, source }: { reading: Reading; source: LensReport['source'] }) {
   const manual = source === 'manual'
   const original = valuesOf(reading)
@@ -133,6 +187,10 @@ function Review({ reading, source }: { reading: Reading; source: LensReport['sou
   const [result, setResult] = useState<Result | null>(null)
   const edited = keys.some((k) => values[k] !== original[k])
   const warnings = reading.quality ?? []
+  const isBrowser = source === 'browser' || source === 'webgpu'
+  const count = keys.filter((k) => original[k]).length
+  const ratio =
+    reading.total && reading.filled !== null ? (reading.filled / reading.total) * 100 : null
   function change(next: typeof original) {
     setResult(null)
     setMessage('')
@@ -162,6 +220,25 @@ function Review({ reading, source }: { reading: Reading; source: LensReport['sou
             ? 'Manual review in this browser. Copy only what you can see.'
             : 'Check the sign and counts. Leave unreadable figures blank.'}
         </p>
+        {isBrowser && (
+          <div className="ml-summary" role="status">
+            <strong>{count} of 4 fields read</strong>
+            <span>
+              {ratio !== null
+                ? ratio > 100
+                  ? 'Fills exceed followers'
+                  : ratio.toLocaleString('en-US', { maximumFractionDigits: 1 }) + '% filled'
+                : 'Check missing counts'}
+            </span>
+            <span>
+              {reading.net
+                ? reading.net.startsWith('-')
+                  ? 'Negative net'
+                  : 'Positive sign'
+                : 'Check the signed amount'}
+            </span>
+          </div>
+        )}
         {!!warnings.length && (
           <div className="ml-quality" role="status">
             <strong>
@@ -261,7 +338,13 @@ export function Lens() {
   const [busy, waiting] = useState(false)
   const [loaded, ready] = useState(false)
   const [error, warn] = useState('')
-  const [manual, setManual] = useState(!local)
+  const [manual, setManual] = useState(offline)
+  const [engine, setEngine] = useState<'browser' | 'webgpu' | 'local'>(local ? 'local' : 'browser')
+  const [progress, describe] = useState('')
+  const [readingId, nextReading] = useState(0)
+  const [asCard, setAsCard] = useState(false)
+  const displayed = useRef<HTMLImageElement>(null)
+  const lastAuto = useRef('')
   const [quality, setQuality] = useState<Quality[]>([])
   const [dragging, drag] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -275,13 +358,26 @@ export function Lens() {
         ? { ...empty, quality }
         : live
       : null
-    : error || busy
+    : (!browser && (error || busy)) || (error && !loaded)
       ? null
       : (live ?? example.reading)
-  const source = !upload && !live ? 'example' : manual ? 'manual' : 'local'
+  const source = !upload && !live ? 'example' : manual ? 'manual' : engine
+  const general = source === 'browser' && live && !live.strategy && !asCard
+  useEffect(() => {
+    const paste = (e: ClipboardEvent) => {
+      const file = e.clipboardData?.files[0]
+      if (!file || !file.type.startsWith('image/')) return
+      e.preventDefault()
+      select(file)
+    }
+    window.addEventListener('paste', paste)
+    return () => {
+      window.removeEventListener('paste', paste)
+      controller.current?.abort()
+    }
+  }, [])
   useEffect(
     () => () => {
-      controller.current?.abort()
       if (upload) URL.revokeObjectURL(upload.url)
     },
     [upload],
@@ -294,7 +390,9 @@ export function Lens() {
     ready(false)
     receive(null)
     setQuality([])
-    setManual(!local)
+    setManual(offline)
+    setAsCard(false)
+    describe('')
   }
   function show(i: number) {
     reset()
@@ -309,6 +407,48 @@ export function Lens() {
       return
     }
     preview({ file, url: URL.createObjectURL(file) })
+  }
+  async function analyse(img: HTMLImageElement, flags: Quality[], vision = false) {
+    if (!browser || controller.current) return
+    const request = new AbortController()
+    controller.current = request
+    waiting(true)
+    warn('')
+    describe(vision ? 'Checking WebGPU…' : 'Preparing the on-device reader…')
+    try {
+      if (upload) {
+        const head = new Uint8Array(await upload.file.slice(0, 8).arrayBuffer())
+        if (request.signal.aborted) return
+        const signature =
+          upload.file.type === 'image/png' ? [137, 80, 78, 71, 13, 10, 26, 10] : [255, 216, 255]
+        if (!signature.every((b, i) => head[i] === b)) {
+          ready(false)
+          warn('The file contents do not match the selected image format.')
+          return
+        }
+      }
+      const raw = await browserRead(img, vision, request.signal, describe)
+      if (request.signal.aborted) return
+      const result = vision ? parseVision(raw) : parseText(raw)
+      setAsCard(false)
+      setEngine(vision ? 'webgpu' : 'browser')
+      setManual(false)
+      nextReading((id) => id + 1)
+      receive({ ...result, quality: flags })
+      if (vision && !keys.some((k) => result[k] !== null))
+        warn(
+          'VisionPsy2 could not identify any scorecard fields. Try a closer crop or use the text reader.',
+        )
+    } catch (err) {
+      if (request.signal.aborted) return
+      warn(err instanceof Error ? err.message : 'Could not read this screenshot.')
+      if (!live && upload) setManual(true)
+    } finally {
+      if (controller.current === request) {
+        waiting(false)
+        controller.current = null
+      }
+    }
   }
   async function read() {
     if (!local || !loaded || busy || controller.current) return
@@ -381,7 +521,7 @@ export function Lens() {
     <main className="mirage-lens" data-experience="">
       <div className="ml-wrap">
         <div className="ml-top">
-          <a className="ml-brand" href="#/lens" aria-label="Mirage home">
+          <a className="ml-brand" href="#/mirage" aria-label="Mirage home">
             <img alt="" src="./mirage.svg" /> Mirage
           </a>
           <nav aria-label="Mirage">
@@ -400,14 +540,15 @@ export function Lens() {
         <div className="ml-intro">
           <div>
             <div className="ml-eyebrow">
-              <ScanLine /> Scorecard review <i /> QVAC VisionPsy2
+              <ScanLine /> {browser ? 'On-device AI' : 'Scorecard review'} <i /> QVAC VisionPsy2
             </div>
             <h1>
               Mirage <em>Lens</em>
             </h1>
             <p>
-              Check a screenshot against a simulated order book. Spot flipped signs, missing amounts
-              and mismatched fills.
+              {browser
+                ? 'Choose, drop or paste a screenshot. Lens reads English text and figures on your device. Compare a Flash or Harbor card with the simulation.'
+                : 'Check a screenshot against a simulated order book. Spot flipped signs, missing amounts and mismatched fills.'}
             </p>
           </div>
           <Optics />
@@ -468,6 +609,7 @@ export function Lens() {
             {(!error || upload || loaded) && (
               <div className="ml-image" aria-busy={busy}>
                 <img
+                  ref={displayed}
                   key={image}
                   alt={upload ? 'Local scoreboard preview' : example.title}
                   src={image}
@@ -482,7 +624,14 @@ export function Lens() {
                       )
                       return
                     }
-                    if (upload) setQuality(checkPreview(currentTarget))
+                    if (upload) {
+                      const flags = checkPreview(currentTarget)
+                      setQuality(flags)
+                      if (browser && lastAuto.current !== image) {
+                        lastAuto.current = image
+                        void analyse(currentTarget, flags)
+                      }
+                    }
                     ready(true)
                   }}
                   onError={() => {
@@ -516,38 +665,90 @@ export function Lens() {
               <button aria-label="Next example" onClick={() => show(index + 1)}>
                 <ChevronRight />
               </button>
-              {reading && source !== 'manual' && (
-                <details className="ml-raw" key={index}>
+              {reading && source !== 'manual' && !general && (
+                <details className="ml-raw" key={image + source}>
                   <summary>
                     <ChevronDown />
-                    Raw answer
+                    {source === 'browser' ? 'Extracted text' : 'Raw answer'}
                   </summary>
                   <pre>{reading.raw || 'Empty response'}</pre>
                 </details>
               )}
             </div>
-            <p className="ml-note">
-              {live
-                ? 'Live model output'
-                : upload
-                  ? manual
-                    ? 'This image stays in your browser.'
-                    : 'Only the local reader receives this file when you choose Read image.'
-                  : busy
-                    ? 'Reading example on this computer…'
-                    : error
-                      ? 'Choose another example or retry.'
-                      : 'Recorded model output · VisionPsy2-850M'}
-              {!local && (
-                <>
-                  {' '}
-                  ·{' '}
-                  <a href={setup}>
-                    Set up local AI <ArrowUpRight />
-                  </a>
-                </>
-              )}
-            </p>
+            {browser ? (
+              <>
+                {busy ? (
+                  <div className="ml-running">
+                    <span role="status">{progress}</span>
+                    <button
+                      onClick={() => {
+                        controller.current?.abort()
+                        if (upload && !live) setManual(true)
+                      }}
+                    >
+                      Stop
+                    </button>
+                  </div>
+                ) : (
+                  <p className="ml-note" role="status">
+                    {live
+                      ? engine === 'webgpu'
+                        ? 'VisionPsy2 · WebGPU'
+                        : 'Tesseract · Browser AI'
+                      : upload
+                        ? 'Manual review'
+                        : loaded
+                          ? 'Recorded example · VisionPsy2-850M'
+                          : ''}
+                    {loaded && ' · Your image stays on this device.'}
+                  </p>
+                )}
+                {loaded && !busy && (
+                  <div className="ml-readers">
+                    <button
+                      className="ml-repeat"
+                      onClick={() => displayed.current && void analyse(displayed.current, quality)}
+                    >
+                      <ScanLine />
+                      {upload ? 'Read again' : 'Read example with AI'}
+                    </button>
+                    <details>
+                      <summary>
+                        VisionPsy2 <ChevronDown />
+                      </summary>
+                      <p className="ml-note">
+                        Optional WebGPU model for scorecards. First use downloads about 810 MB of
+                        weights from Hugging Face plus 28 MB of runtime files. Downloads can repeat
+                        if browser storage is limited. Requires a compatible GPU. A new reading
+                        replaces edits.
+                      </p>
+                      <button
+                        className="ml-repeat"
+                        onClick={() =>
+                          displayed.current && void analyse(displayed.current, quality, true)
+                        }
+                      >
+                        Run VisionPsy2 on this device <ArrowRight />
+                      </button>
+                    </details>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="ml-note">
+                {live
+                  ? 'Live model output'
+                  : upload
+                    ? manual
+                      ? 'This image stays in your browser.'
+                      : 'Only the local reader receives this file when you choose Read image.'
+                    : busy
+                      ? 'Reading example on this computer…'
+                      : error
+                        ? 'Choose another example or retry.'
+                        : 'Recorded model output · VisionPsy2-850M'}
+              </p>
+            )}
             {local && !upload && loaded && !busy && (
               <button className="ml-repeat" onClick={read}>
                 <ScanLine /> Read example locally
@@ -566,9 +767,11 @@ export function Lens() {
               </button>
             )}
           </section>
-          {reading ? (
+          {general && live ? (
+            <Screenshot raw={live.raw} start={() => setAsCard(true)} />
+          ) : reading ? (
             <Review
-              key={(upload ? upload.url : index) + source}
+              key={(upload ? upload.url : index) + source + readingId}
               reading={reading}
               source={source}
             />
@@ -576,12 +779,14 @@ export function Lens() {
             <section className="ml-review">
               <h2>
                 <span>02</span>
-                {local ? 'Local reading' : 'Review'}
+                {busy && browser ? 'Analysing screenshot' : local ? 'Local reading' : 'Review'}
               </h2>
               <p>
-                {local && (upload || busy)
-                  ? 'Run VisionPsy2 on your computer. The first read can take a minute.'
-                  : 'Choose a clear image or try one of the examples.'}
+                {browser && busy
+                  ? 'Lens is reading the image here in your browser. You can stop at any time.'
+                  : local && (upload || busy)
+                    ? 'Run VisionPsy2 on your computer. The first read can take a minute.'
+                    : 'Choose a clear image or try one of the examples.'}
               </p>
               {(upload || busy) && local && (
                 <>
@@ -625,7 +830,9 @@ export function Lens() {
               <FileSearch />{' '}
               {local
                 ? 'Drop a Flash or Harbor scorecard for local AI reading.'
-                : 'Drop a Flash or Harbor scorecard for manual review.'}{' '}
+                : browser
+                  ? 'Free on-device reading · No sign-in.'
+                  : 'Drop a Flash or Harbor scorecard for manual review.'}{' '}
               PNG or JPEG up to 4 MiB and 8 MP.
             </p>
             <a href={repo.replace('/tree/', '/blob/') + '/tools/vision/RESULTS.md'}>
@@ -638,15 +845,18 @@ export function Lens() {
             How does Lens check a scorecard? <ChevronDown />
           </summary>
           <p>
-            Use the original Flash or Harbor simulation. The local VisionPsy2 model reads the
-            strategy, follower count, signed group net and filled orders from the pixels. The
-            examples show saved responses. On the public site you can enter your own image’s numbers
-            manually.
+            {browser
+              ? 'Lens uses Tesseract to read English text in your browser, then looks for the labels Strategy, Total followers, Group net and Filled. A signed amount needs two decimal places. You can also run the independent WebGPU conversion of VisionPsy2 on a compatible device.'
+              : local
+                ? 'VisionPsy2 reads the card on your local server.'
+                : 'Enter the numbers manually in this offline copy.'}{' '}
+            Examples open with saved model answers.
           </p>
           <p>
             Check each value, then compare. Mirage runs a separate simulation with the chosen
-            strategy and crowd size. Missing numbers stay unknown. The report includes the model
-            text and your edits, without the image. Keep personal information out of the source.
+            strategy and crowd size. Missing numbers stay unknown. Reports include the reviewed
+            figures and any VisionPsy2 answer. The image and full OCR transcript stay out of the
+            report.
           </p>
           <a href="#/method">
             Explore the replay method <ArrowUpRight />

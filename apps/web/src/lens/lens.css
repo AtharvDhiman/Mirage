@@ -723,3 +723,97 @@
     padding-inline: 7px;
   }
 }
+.ml-body .ml-pick button {
+  background: var(--gold);
+  color: #201c1a;
+  border-color: transparent;
+  font-weight: 580;
+}
+.ml-body .ml-pick button:hover {
+  background: #ffdbb9;
+  color: #201c1a;
+}
+.ml-readers,
+.ml-running,
+.ml-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13px;
+  color: var(--sky);
+}
+.ml-readers details[open] {
+  flex: 1 0 100%;
+  border-top: 1px solid var(--rule);
+}
+.ml-readers summary,
+.ml-insights summary {
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sky);
+  text-transform: none;
+  letter-spacing: normal;
+  justify-content: space-between;
+}
+.ml-body button.ml-repeat {
+  font-size: 13px;
+  padding-inline: 0;
+}
+.ml-summary {
+  margin: -8px 0 19px;
+  padding: 10px 0;
+  border-block: 1px solid var(--rule);
+}
+.ml-summary strong {
+  color: var(--gold);
+  font-weight: 550;
+}
+.ml-body .ml-running button {
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--gold);
+}
+.ml-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 12px;
+  color: #d2d1d5;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+.ml-metrics strong {
+  display: block;
+  color: var(--sky);
+  font:
+    440 30px/1.4 'Manrope Variable',
+    sans-serif;
+}
+.ml-insights ul {
+  font-size: 14px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.ml-insights li {
+  border-top: 1px solid var(--rule);
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.ml-insights details {
+  border-top: 1px solid var(--rule);
+  margin-bottom: 14px;
+}
+.ml-insights pre,
+.ml-raw pre {
+  overflow: auto;
+  max-height: 260px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    13px/1.6 ui-monospace,
+    Consolas,
+    monospace;
+}

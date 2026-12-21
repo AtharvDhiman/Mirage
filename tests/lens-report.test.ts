@@ -24,6 +24,7 @@ test('a local report shows the model, correction, simulation and UTC time', () =
   expect(page).toContain('Local model reading')
   expect(page).toContain('2026-12-20 · 05:05:02 UTC')
   expect(page).toContain('QVAC VisionPsy2-850M')
+  expect(page).toContain('Processed on the local desktop reader.')
   expect(page).toContain('Transcribe the scoreboard')
   expect(page).toContain('1 reviewer change after normalization.')
   expect(page).toContain('Check the sign.')
@@ -54,12 +55,48 @@ test('recorded responses distinguish missing, added, and cleared values', () => 
     ],
   })
   expect(page).toContain('Recorded example')
+  expect(page).toContain('Saved answer from an example card.')
+  expect(page).toContain('QVAC VisionPsy2-850M')
   expect(page).toContain('Incomplete reading')
   expect(page).toContain('0<small>Added</small>')
   expect(page).toContain('—<small>Cleared</small>')
   expect(page).toContain('2 reviewer changes')
   expect(page).not.toContain('Review notes')
   expect(page).not.toContain('Local model reading')
+})
+
+test('browser OCR exports reviewed fields and omits the full screenshot text', () => {
+  const page = renderReport({
+    ...sample,
+    source: 'browser',
+    raw: 'Account name from a sidebar\nFlash +$2.00\n<script>alert(1)</script>',
+    rows: [{ ...sample.rows[0], original: 'Flash <img src=x> & "test"' }, sample.rows[1]],
+  })
+  expect(page).toContain('Browser OCR')
+  expect(page).toContain('Tesseract.js · English LSTM')
+  expect(page).toContain('on this device in the browser')
+  expect(page).toContain('>OCR</th>')
+  expect(page).toContain('Flash &lt;img src=x&gt; &amp; &quot;test&quot;')
+  expect(page).toContain('+$2.00</td>')
+  expect(page).toContain('−$2.00<small>Edited</small>')
+  expect(page).toContain('with the reviewed strategy and follower count')
+  expect(page).toContain('omits the full screenshot text')
+  expect(page).not.toMatch(/sidebar|alert\(1\)|<img|<script|<pre>|QVAC|VisionPsy|Prompt|>Model</)
+})
+
+test('WebGPU reports identify the browser conversion and preserve the model answer as text', () => {
+  const page = renderReport({
+    ...sample,
+    source: 'webgpu',
+    raw: '{"strategy":"Flash</pre><script>test</script>"}',
+  })
+  expect(page).toContain('Browser WebGPU reading')
+  expect(page).toContain('QVAC VisionPsy2-850M')
+  expect(page).toContain('independent cynthiateeters/VisionPsy2-850M-ONNX conversion (q4f16/fp16)')
+  expect(page).toContain('Transcribe the scoreboard')
+  expect(page).toContain('>Model</th>')
+  expect(page).toContain('Flash&lt;/pre&gt;&lt;script&gt;test&lt;/script&gt;')
+  expect(page).not.toMatch(/<script|Tesseract|Browser OCR|local desktop reader|Saved answer/)
 })
 
 test('manual entry omits stale raw text and model values', () => {

@@ -1,5 +1,7 @@
 # Mirage Lens · Pre-event evaluation
 
+These measurements cover the [desktop Python reader](README.md#start-locally). Lens replays its saved responses when you open the seven examples. [Browser OCR and WebGPU](README.md#choose-a-reading-mode) require separate evaluation on fresh inputs.
+
 **December 2026 · Seven controlled, fictional cards.** All seven readings predate the January event. The model transcribed 26 fully visible fields correctly after normalization. On the two incomplete amounts, the model returned one explicit `null` and one fragment that the parser rejected. The seven comparisons yielded four matches, one discrepancy and two incomplete readings. This small test covers two simulated strategies and cannot estimate accuracy on general screenshots.
 
 ## Original baseline · 20 December 2026
